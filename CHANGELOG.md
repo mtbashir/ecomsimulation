@@ -10,6 +10,19 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Modular simulation, step 2 — 2026-12-20 (branch `modular-sim`)
+
+Applies to the modular site only (`bizsim`); the live site is unchanged.
+
+- Every decision now carries a business function and a depth (core,
+  detailed, specialist) - `decisions.TAGS`.
+- `ecomsim/learning_modules.py`: a module registry. The four presets are the
+  e-commerce modules with identical decision sets; `strategy` is new (every
+  function at core level, 12 decisions).
+- The resolver and the handbook's "in this game" flag read the module.
+- `tests/test_modules.py`; `docs/19-modules.md`. All 512 existing tests and
+  the thirteen invariants give the same results.
+
 ## Engine 2.3.0 — 2026-10-25
 
 ### Documentation brought up to date with the engine

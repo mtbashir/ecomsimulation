@@ -16,6 +16,7 @@ from .. import (assortment, bootstrap, console, founding as founding_mod, naming
                params as P, version,
                 report, scoring, targeting)
 from ..decisions import LOAN_DECISIONS, REGISTRY, RETURN_DECISION, Resolver
+from ..learning_modules import get_module
 from ..engine import run_round
 from ..io_csv import LIST_DECISIONS
 from . import db
@@ -550,7 +551,7 @@ def handbook_page(con) -> dict:
             "name": spec.name, "help": spec.help, "range": spec.guide,
             "unit": spec.unit, "options": [o for o in spec.options if o[0] != ""],
             "unlock": spec.unlock_round,
-            "in_game": g["preset"] in spec.presets,
+            "in_game": get_module(g["preset"]).enables(spec.code),
             "open_now": spec.code in open_now,
             "does": entry.get("does", ""), "tradeoff": entry.get("tradeoff", ""),
             "watch": entry.get("watch", ""), "mistake": entry.get("mistake", ""),

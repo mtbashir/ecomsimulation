@@ -12,7 +12,7 @@ product than Foundation on a Foundation engine.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 PRESETS = {
     "foundation": 24,
@@ -43,6 +43,11 @@ class DecisionSpec:
     guide: str = ""           # a typical range, so a blank field is not a guess
     options: tuple = ()       # ((value, label, note), ...) for a select
     catalogue: str = ""       # skus | studies | couriers | suppliers - option source
+    # Which business function the lever belongs to, and how deep it goes:
+    # 1 core (the headline lever of the function), 2 detailed, 3 specialist.
+    # Modules (ecomsim.modules) choose decisions by function and depth.
+    function: str = ""
+    depth: int = 2
 
 
 # Every preset. Most levers are on from Foundation upward; the ones that are
@@ -379,6 +384,32 @@ REGISTRY: dict[str, DecisionSpec] = {
             unit="PKR", guide="Optional"),
     ]
 }
+
+# Business function and depth of every lever (docs/19-modules.md). Kept apart
+# from the rows above so the help text stays readable; tests/test_modules.py
+# fails if a decision is added without one.
+FUNCTIONS = ("pricing", "range", "marketing", "channels", "supply", "fulfilment",
+             "payments", "service", "technology", "finance", "governance")
+TAGS: dict[str, tuple[str, int]] = {
+    "1.1": ("pricing", 2), "2.2": ("pricing", 1), "1.2": ("pricing", 3), "2.4": ("pricing", 3),
+    "1.5": ("range", 1), "1.3": ("range", 2),
+    "3.1": ("marketing", 1), "3.2": ("marketing", 2), "3.4": ("marketing", 2),
+    "6.1": ("marketing", 2), "3.8": ("marketing", 3), "3.9": ("marketing", 2),
+    "3.10": ("marketing", 3), "3.6": ("marketing", 3),
+    "4.1": ("channels", 1),
+    "7.2": ("supply", 1), "7.1": ("supply", 2), "7.5": ("supply", 2), "7.6": ("supply", 3),
+    "7.4": ("supply", 3),
+    "8.2": ("fulfilment", 1), "8.3": ("fulfilment", 2), "8.5": ("fulfilment", 3),
+    "9.1": ("payments", 1), "9.2": ("payments", 2), "9.3": ("payments", 2),
+    "10.1": ("service", 1), "10.4": ("service", 2),
+    "5.1": ("technology", 1), "11.1": ("technology", 3), "11.2": ("technology", 3),
+    "11.3": ("technology", 3), "11.4": ("technology", 3), "11.5": ("technology", 3),
+    "12.6": ("finance", 1), "12.7": ("finance", 2),
+    "12.1": ("governance", 1), "12.5": ("governance", 1),
+}
+REGISTRY = {code: replace(spec, function=TAGS[code][0], depth=TAGS[code][1])
+            for code, spec in REGISTRY.items()}
+
 LOAN_DECISIONS = ("12.6", "12.7")
 RETURN_DECISION = "7.6"     # stock back to the supplier, in games that offer it
 
@@ -388,7 +419,11 @@ class Resolver:
 
     def __init__(self, preset: str = "advanced", round_: int = 1,
                  overrides: dict[str, dict] | None = None):
+        # ``preset`` names the game's module. The four original presets are
+        # e-commerce modules with exactly their old decision sets.
+        from .learning_modules import get_module
         self.preset = preset
+        self.module = get_module(preset)
         self.round = round_
         self.overrides = overrides or {}
 
@@ -397,7 +432,7 @@ class Resolver:
         cfg = self.overrides.get(code, {})
         if "enabled" in cfg:
             return bool(cfg["enabled"])
-        return self.preset in spec.presets
+        return self.module.enables(spec.code)
 
     def unlocked(self, code: str) -> bool:
         spec = REGISTRY[code]

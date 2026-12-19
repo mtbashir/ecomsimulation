@@ -77,6 +77,7 @@ all passing) and `calibrate.py` (the baseline holds).
 | [`docs/16-lecture-decks.md`](docs/16-lecture-decks.md) | Rules for the lecture decks and where each deck's generator lives |
 | [`docs/17-instructor-guide.md`](docs/17-instructor-guide.md) | Running a live cohort: a month step by step, report detail, rollback, rule cards |
 | [`docs/18-questions.md`](docs/18-questions.md) | Every question asked while running the course, and the doc that answers it |
+| [`docs/19-modules.md`](docs/19-modules.md) | Learning modules: decisions tagged by function and depth, and the module registry that replaces presets |
 
 ## Design principles
 
