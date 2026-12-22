@@ -396,8 +396,8 @@ def product_catalogue(params, f: founding_mod.Founding, pools: bool = False) -> 
 
     Cost moves with how the team sources and positions, so the catalogue is
     built against this team's current choices rather than being a static list.
-    Demand share is the product's weight within the category - which is what a
-    category manager would actually be handed.
+    Demand share is the product's weight within its own category - which is
+    what a category manager would actually be handed.
     """
     from .. import mix
     demand = mix.expected_shares([s["code"] for s in params.skus], params, pools)
@@ -413,7 +413,11 @@ def product_catalogue(params, f: founding_mod.Founding, pools: bool = False) -> 
                                       baseline_supplier)
         reference = founding_mod.reference_price(sku, f.tier)
         price = float((f.prices or {}).get(code) or reference)
-        share = demand[code]
+        # Share of its own category. How the categories compare in size is
+        # what MR-01 sells, so this page does not give it away.
+        own = [s["code"] for s in params.skus if s["category"] == sku["category"]]
+        share = demand[code] / (sum(demand[c] for c in own) or 1.0)
+        against = share * len(own)          # 1.0 = an average line of its category
         returns = float(sku["return_propensity"])
         rows.append({
             "code": code, "name": sku["name"], "category": sku["category"],
@@ -429,9 +433,9 @@ def product_catalogue(params, f: founding_mod.Founding, pools: bool = False) -> 
                 sku, "mixed", f.tier, params, baseline_supplier),
             "lead_days": founding_mod.SOURCING[sourcing][1],
             "price": price, "chosen": code in f.assortment,
-            "demand_share": share,
-            "demand": ("a large share of the category" if share >= 0.075
-                       else "a mid-sized line" if share >= 0.045
+            "weight": demand[code], "demand_share": share,
+            "demand": ("a leading line" if against >= 1.15
+                       else "a mid-sized line" if against >= 0.85
                        else "a small line"),
             # Worded so it cannot be misread as customer loyalty. This is the
             # parcel coming back, not the customer.
@@ -446,10 +450,10 @@ def product_catalogue(params, f: founding_mod.Founding, pools: bool = False) -> 
 def blended_margin(rows: list[dict]) -> dict:
     """Gross margin across what the team has actually selected."""
     chosen = [r for r in rows if r["chosen"]]
-    weight = sum(r["demand_share"] for r in chosen) or 1.0
-    revenue = sum(r["price"] * r["demand_share"] for r in chosen)
-    cost = sum(r["cost"] * r["demand_share"] for r in chosen)
-    imported = sum(r["demand_share"] for r in chosen
+    weight = sum(r["weight"] for r in chosen) or 1.0
+    revenue = sum(r["price"] * r["weight"] for r in chosen)
+    cost = sum(r["cost"] * r["weight"] for r in chosen)
+    imported = sum(r["weight"] for r in chosen
                    if r["sourcing"] == "import")
     return {
         "lines": len(chosen),
@@ -457,7 +461,7 @@ def blended_margin(rows: list[dict]) -> dict:
         "avg_cost": cost / weight,
         "gross_margin": (revenue - cost) / revenue if revenue > 0 else 0.0,
         "imported_share": imported / weight if weight else 0.0,
-        "avg_lead_days": (sum(r["lead_days"] * r["demand_share"] for r in chosen)
+        "avg_lead_days": (sum(r["lead_days"] * r["weight"] for r in chosen)
                           / weight) if chosen else 0.0,
     }
 
@@ -479,7 +483,8 @@ def founding_preview(con, f: founding_mod.Founding) -> dict | None:
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1))
     subject = next(iter(world.teams))
-    founding_mod.apply(f, world.teams[subject], params, launch_order=db.launch_order(con))
+    founding_mod.apply(f, world.teams[subject], params, launch_order=db.launch_order(con),
+                       charge_research=db.setup_research(con))
     run_round(world, params, {}, preset=g["preset"])
     h = world.teams[subject].history[-1]
     burn = -min(0.0, h["ebitda"])
@@ -492,6 +497,30 @@ def founding_preview(con, f: founding_mod.Founding) -> dict | None:
         "conversion_rate": h["conversion_rate"],
         "runway": (h["cash_balance"] / burn) if burn > 0 else None,
     }
+
+
+def founding_reports(con, params, team_id: str, codes) -> dict[str, dict]:
+    """The studies a team bought at set-up, as they read before trading.
+
+    There is no business to measure yet, so they describe the market an
+    average store would open into: the same month-1 market the projection on
+    the set-up page runs. Seeded on the game, the team and month 0, so reading
+    the page again never changes a number.
+    """
+    codes = [c for c in founding_mod.FOUNDING_RESEARCH if c in set(codes or [])]
+    if not codes or not db.setup_research(con):
+        return {}
+    from ..modules import m16_research
+    g = db.game(con)
+    world = bootstrap.new_world(
+        params, run_id=g["name"],
+        ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
+        category_pools=db.category_pools(con, 1))
+    if team_id not in world.teams:
+        return {}
+    ctx = run_round(world, params, {}, preset=g["preset"])
+    world.round = 0
+    return {c: m16_research.read_study(world, params, ctx, team_id, c) for c in codes}
 
 
 def apply_foundings(con, world, params) -> None:
@@ -510,7 +539,11 @@ def apply_foundings(con, world, params) -> None:
         f = (founding_from_dict(record["config"], params) if record
              else founding_mod.Founding.default(params))
         if not founding_mod.validate(f, params):
-            founding_mod.apply(f, team, params, launch_order=db.launch_order(con))
+            founding_mod.apply(f, team, params, launch_order=db.launch_order(con),
+                               charge_research=db.setup_research(con))
+            held = founding_reports(con, params, row["team_id"], f.research)
+            if held:
+                team.reports[0] = held
         team.brand_name = naming.clean_brand(f.brand_name) if record else ""
 
 
@@ -1895,9 +1928,14 @@ def export_decisions(con, round_: int) -> str:
 # a number with no decision attached is trivia.
 
 STUDY_READS = {
-    "MR-01": dict(kind="seasonal", asks="How big is the category about to get?",
-                  bears_on=["3.1", "3.2", "7.5", "7.1"],
-                  read="An index above 1.0 is a month the whole category buys "
+    "MR-01": dict(kind="seasonal",
+                  asks="How big is each category, and when does the market peak?",
+                  bears_on=["1.3", "3.1", "3.2", "7.5", "7.1"],
+                  read="A category's orders are shared by every store and rival "
+                       "selling it, and you compete only in the categories you "
+                       "stock. Repeat orders from your own customers come on top. "
+                       "The biggest is not automatically the best: your rivals "
+                       "can buy this report too. An index above 1.0 is a month the whole category buys "
                        "more. It does not move YOUR share - it moves the pool "
                        "your share is taken from. Spend and stock into a peak "
                        "you can actually serve; a peak you cannot serve is "
@@ -2041,6 +2079,17 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
                            if peak else "No forecast")
         out["series"] = [{"label": f"Month {m}", "value": f"{v:.2f}x",
                           "hot": v >= 1.15, "cold": v <= 0.95} for m, v in months]
+        if payload.get("categories"):
+            top = payload["categories"][0]
+            out["size_month"] = max(out["as_of"] or 1, 1)      # bought at set-up: month 1
+            out["verdict"] = (
+                f"Shoppers choosing a store spend about PKR {payload['market'] / 1e6:,.0f}M "
+                f"in month {out['size_month']}. {top['category'].title()} is the largest "
+                f"category, at {top['share']:.0%}.")
+            out["categories"] = [
+                {"name": c["category"].title(), "orders": f"{round(c['orders'], -1):,.0f}",
+                 "basket": f"{c['items']:.1f}", "size": f"{c['size'] / 1e6:,.1f}M",
+                 "share": f"{c['share']:.0%}"} for c in payload["categories"]]
     elif kind == "leadtime":
         view = payload.get("lead_time_forecast", {})
         months = [(int(r), v.get("lead_time_mult", 1.0))
@@ -2111,6 +2160,14 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
     return out
 
 
+def setup_findings(con, team_id: str) -> list[dict]:
+    """The studies bought at set-up, ready to read on the set-up page."""
+    params = load_params(con)
+    config = (db.founding(con, team_id) or {}).get("config", {}) or {}
+    held = founding_reports(con, params, team_id, config.get("research"))
+    return [f for f in (_finding(c, p, params, None) for c, p in held.items()) if f]
+
+
 def research_desk(con, team_id: str) -> dict:
     """Every finding this team has paid for, and what is still on the shelf."""
     params = load_params(con)
@@ -2121,6 +2178,11 @@ def research_desk(con, team_id: str) -> dict:
 
     findings, seen = [], set()
     reports = dict(getattr(team, "reports", {}) or {}) if team else {}
+    if team is None and game["start_mode"] == "founding":
+        # Bought at set-up and readable before the first month runs.
+        config = (db.founding(con, team_id) or {}).get("config", {}) or {}
+        held = founding_reports(con, params, team_id, config.get("research"))
+        reports = {0: held} if held else {}
     for rnd in sorted(reports, reverse=True):
         for code, payload in sorted(reports[rnd].items()):
             if code in seen:
@@ -2174,7 +2236,9 @@ def _research_spend(con, team_id: str, params, upto: int) -> float:
     price = {s["code"]: float(s["price"]) for s in params.studies}
     total = 0.0
     record = db.founding(con, team_id)
-    for code in ((record or {}).get("config", {}) or {}).get("research", []):
+    # Before set-up research was charged (db.setup_research) it cost nothing.
+    at_setup = ((record or {}).get("config", {}) or {}).get("research", [])
+    for code in set(at_setup) if db.setup_research(con) else ():
         total += price.get(code, 0.0) * founding_mod.FOUNDING_RESEARCH_DISCOUNT
     for rnd in range(1, (upto or 0) + 1):
         for code in (db.submission(con, rnd, team_id) or {}).get("12.1", []) or []:

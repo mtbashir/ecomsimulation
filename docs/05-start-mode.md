@@ -99,7 +99,7 @@ it (`game.launch_order = 0`); a new game opens with the launch order.
 | D0.10 | Fulfilment model | SELECT | 3PL (variable, no capex) / Own warehouse (PKR 5M capex, lower variable) |
 | D0.11 | Payment setup | SELECT ×2 | COD on/off; gateway A/B/C |
 | D0.12 | Headcount allocation | NUM ×4 | Marketing / Ops / CS / Analytics within payroll budget |
-| D0.13 | Founding research | MULTI | Reduced menu — MR-01, MR-06, MR-11, MR-15 at **50% price** |
+| D0.13 | Founding research | MULTI | Reduced menu — MR-01, MR-06, MR-11, MR-15 at **50% price**, paid from opening cash, readable at once, not returnable. They describe the market an average store would open into |
 | D0.14 | Business plan memo | TEXT | 600 words with explicit Round-6 and Round-12 targets |
 
 ### The pro-forma preview

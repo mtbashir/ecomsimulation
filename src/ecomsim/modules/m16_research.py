@@ -64,6 +64,11 @@ def _exists(params, code: str) -> bool:
     return any(s["code"] == code for s in params.studies)
 
 
+def read_study(world, params, ctx, tid: str, code: str) -> dict:
+    """One study, read now: what a team buying it at set-up is handed."""
+    return _generate(world, params, ctx, tid, params.study(code))
+
+
 def _generate(world, params, ctx, tid: str, study: dict) -> dict:
     code = str(study["code"])
     forward = _forward_view(world, params, ctx, tid, code)
@@ -103,7 +108,7 @@ def _forward_view(world, params, ctx, tid: str, code: str):  # noqa: C901
             raw = SEASON[(r - 1) % len(SEASON)]
             eps = rng.normal(world.run_id, world.round, tid, "study", 0.0, 0.04, code, r)
             idx[r] = round(raw * (1 + eps), 3)
-        return {"seasonal_index": idx}
+        return {"seasonal_index": idx} | _category_sizes(world, params, ctx, tid)
 
     if code == "MR-17":
         view = {}
@@ -147,6 +152,38 @@ def _forward_view(world, params, ctx, tid: str, code: str):  # noqa: C901
         return {"bundles": parts, "competitor_stock": _rival_cover(world, params, ctx, tid)}
 
     return None
+
+
+def _category_sizes(world, params, ctx, tid: str) -> dict:
+    """MR-01's other half: the orders each category has to give this month.
+
+    Only in a game where categories are markets of their own (M7, category
+    pools). These are the orders M7 opened to every store and rival, so repeat
+    orders from a store's own customers come on top. They are valued at the
+    catalogue's prices, so orders x items x price gives the rupees shown. Each
+    category carries its own error within the study's band.
+    """
+    pools = ctx.get("share_detail", {}).get("category_pools") or {}
+    if not pools:
+        return {}
+    from .. import mix
+
+    band = float(params.study("MR-01")["error_band"])
+    units, basket = mix.market_units(params), mix.category_basket(params)
+    rows = []
+    for cat, orders in pools.items():
+        price = (sum(w * float(params.sku(c)["list_price"]) for c, w in units[cat].items())
+                 / (sum(units[cat].values()) or 1.0))
+        read = orders * (1 + rng.normal(world.run_id, world.round, tid, "study",
+                                        0.0, band / 2, "MR-01", cat))
+        items = basket[cat] * params["units_per_order"]
+        rows.append({"category": cat, "orders": read, "items": items,
+                     "size": read * items * price})
+    market = sum(r["size"] for r in rows) or 1.0
+    for r in rows:
+        r["share"] = r["size"] / market
+    return {"error_band": band, "market": market,
+            "categories": sorted(rows, key=lambda r: -r["size"])}
 
 
 def _rival_cover(world, params, ctx, tid: str) -> float | None:

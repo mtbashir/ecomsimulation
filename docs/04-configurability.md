@@ -184,6 +184,7 @@ month re-runs it on the rules that month had.
 | Working affiliates | `affiliates_from` | Partners bring visitors; commission only on tracked sales | Working affiliates card |
 | Returns to the supplier (7.6) | `returns_from` | Teams send stock back for 50% of its cost | Returns to the supplier card |
 | Starting capital | `capital` | PKR 13M for new games; a game that began on PKR 12M keeps it | New games only |
+| Paid set-up research | `setup_research` | Studies bought at set-up are charged and delivered (`05`, D0.13) | New games only |
 
 ### Other instructor controls
 

@@ -15,6 +15,9 @@ instructor closes the setup round.</div>
 {% endif %}
 
 <form method="post">
+{# Enter in a text box presses the first button in the form: make that a save. #}
+<button type="submit" name="action" value="save" style="display:none"
+        tabindex="-1" aria-hidden="true"></button>
 
 {# 1 --- Identity ------------------------------------------------------------ #}
 <section>
@@ -36,6 +39,34 @@ rather than the shop next door.</p>
 </div>
 </section>
 
+{# Evidence --------------------------------------------------------------------- #}
+{% if evidence %}<section id="evidence">
+<h2>Evidence before you commit</h2>
+<p class="stage-intro">Four studies are on offer at
+{{ '{:.0%}'.format(research_discount) }} off until trading starts. A study you buy is
+readable here at once, so buy it before the choice it bears on. It is paid from your
+opening cash and cannot be returned. Buying nothing is allowed too.</p>
+<div class="field">
+<div class="checks">
+{% for st in studies %}
+<label class="check"><input type="checkbox" name="research" value="{{ st['code'] }}"
+  {% if st['code'] in f.research %}checked disabled{% endif %}>
+  <span>{{ st['name'] }}{% if st['code'] in f.research %}
+  <span class="pill good">bought</span>{% endif %}<br><span class="note">PKR
+  {{ '{:,.0f}'.format(st['price']|float * research_discount) }}
+  &middot; {{ st['note'] }}</span></span></label>
+{% endfor %}
+</div>
+<button type="submit" name="action" value="research" class="ghost"
+  onclick="return confirm('Buy the ticked studies? They are paid from your opening cash and cannot be returned.')">
+  Buy the ticked studies</button>
+<span class="note">Your other choices on this page are saved as well.</span>
+</div>
+</section>
+{% from "_finding.html" import finding %}
+{% for reading in findings %}{{ finding(reading, links=False) }}{% endfor %}
+{% endif %}
+
 {# 2 --- Market -------------------------------------------------------------- #}
 <section>
 <h2>{{ stages[1][1] }}</h2>
@@ -45,9 +76,11 @@ rather than the shop next door.</p>
 <label>Category focus</label>
 <p class="help">Set by the products you choose in step 3, not ticked here: your
 focus is the two categories your range leans on most. It is the products that
-set your margins, your return rate and what customers think of your quality -
-a category nobody else sells is not an empty market, because every team
-competes for the same shoppers.</p>
+set your margins, your return rate and what customers think of your quality.
+{% if pools %}Shoppers come for a category, so you compete only in the ones you
+stock. Categories differ in size; market research says by how much.
+{% else %}A category nobody else sells is not an empty market, because every team
+competes for the same shoppers.{% endif %}</p>
 <p><strong>{{ f.categories|map('title')|join(' and ') or 'Choose your range in step 3' }}</strong></p>
 </div>
 
@@ -128,7 +161,7 @@ buy.</p>
        {% if row.chosen %}checked{% endif %}></td>
   <td><strong>{{ row.name }}</strong><br><span class="note">{{ row.category }}
     &middot; {{ row.tier }} &middot; {{ row.demand }}
-    ({{ '{:.0%}'.format(row.demand_share) }} of category)
+    ({{ '{:.0%}'.format(row.demand_share) }} of {{ row.category }})
     &middot; {{ row.returns }}</span></td>
   <td><select name="sourcing_{{ row.code }}" class="src-input"
        data-local="{{ '%.2f'|format(row.cost_local) }}"
@@ -276,23 +309,6 @@ that shows up fastest in your ratings.</p>
 <section>
 <h2>{{ stages[6][1] }}</h2>
 <p class="stage-intro">{{ stages[6][2] }}</p>
-
-<div class="field">
-<label>Founding research <span class="note">(half price this month
-  only)</span></label>
-<p class="help">Evidence before you commit, at
-{{ '{:.0%}'.format(research_discount) }} off. It comes out of your capital like
-anything else.</p>
-<div class="checks">
-{% for st in studies %}
-<label class="check"><input type="checkbox" name="research" value="{{ st['code'] }}"
-  {% if st['code'] in f.research %}checked{% endif %}>
-  <span>{{ st['name'] }}<br><span class="note">PKR
-  {{ '{:,.0f}'.format(st['price']|float * research_discount) }}
-  &middot; {{ st['note'] }}</span></span></label>
-{% endfor %}
-</div>
-</div>
 
 <div class="field">
 <label for="business_plan">Business plan</label>

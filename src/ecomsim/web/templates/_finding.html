@@ -1,0 +1,98 @@
+{# One study's reading: on the research desk, and on the set-up page for studies
+   bought there. `links` points at the decisions it bears on, which only exist
+   once the business is trading. #}
+{% macro finding(f, links=True) %}
+<section class="finding">
+  <div class="f-head">
+    <div>
+      <h2>{{ f.name }}</h2>
+      <p class="cap">{{ f.asks }}</p>
+    </div>
+    <div class="f-figure">
+      <div class="f-value {{ 'quiet' if f.quiet or f.no_data }}">{{ f.headline }}</div>
+      <div class="f-meta">
+        {% if f.scale %}<span class="pill">{{ f.scale }}</span>{% endif %}
+        {% if f.confidence %}<span class="pill">{{ f.confidence }}</span>{% endif %}
+        {% if f.lagged %}<span class="pill warn">measured month {{ f.as_of }}</span>
+        {% elif f.as_of %}<span class="pill">month {{ f.as_of }}</span>
+        {% elif f.as_of == 0 %}<span class="pill">before trading</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if f.verdict %}<p class="verdict">{{ f.verdict }}</p>{% endif %}
+
+  {% if f.compare %}
+  <div class="compare">
+    <div><span class="lab">{{ f.compare.label }}</span>
+      <span class="num free">{{ f.compare.value }}</span></div>
+    <div class="arrow">&rarr;</div>
+    <div><span class="lab">{{ f.compare.label2 }}</span>
+      <span class="num true">{{ f.compare.value2 }}</span></div>
+    <div class="delta">{{ f.compare.delta }}</div>
+  </div>
+  {% endif %}
+
+  {% if f.categories %}
+  <table class="segs">
+  <thead><tr><th>Category</th><th class="num">Orders, month {{ f.size_month }}</th>
+    <th class="num">Items in an order</th>
+    <th class="num">Worth, PKR</th><th class="num">Share of the market</th></tr></thead>
+  <tbody>
+  {% for c in f.categories %}
+  <tr><td><strong>{{ c.name }}</strong></td><td class="num">{{ c.orders }}</td>
+    <td class="num">{{ c.basket }}</td><td class="num">{{ c.size }}</td>
+    <td class="num">{{ c.share }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  <p class="note">Orders from shoppers still choosing a store, valued at the
+  market's reference prices. Below, demand against an ordinary month.</p>
+  {% endif %}
+
+  {% if f.series %}
+  <div class="series">
+    {% for s in f.series %}
+    <div class="s-cell {{ 'hot' if s.hot }}{{ ' cold' if s.cold }}">
+      <span class="s-lab">{{ s.label }}</span>
+      <span class="s-val">{{ s.value }}</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if f.segments %}
+  <table class="segs">
+  <thead><tr><th>Segment</th><th class="r">Share</th><th class="r">Repeat rate</th>
+    <th>Cares most about</th></tr></thead>
+  <tbody>
+  {% for s in f.segments %}
+  <tr><td><strong>{{ s.name }}</strong></td>
+    <td class="num">{{ s.share }}</td><td class="num">{{ s.repeat }}</td>
+    <td>{% for name, w in s.weights %}<span class="pill">{{ name }}
+      {{ '%.2f'|format(w) }}</span>{% endfor %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% endif %}
+
+  {% if f.parts %}
+  <div class="series">
+    {% for part in f.parts %}
+    <div class="s-cell"><span class="s-lab">{{ part.name }}{% if part.confidence %}
+      &middot; {{ part.confidence }}{% endif %}</span>
+      <span class="s-val">{{ part.headline }}</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <p class="read">{{ f.read }}</p>
+
+  {% if links and f.bears_on %}
+  <div class="bears">
+    <span class="bears-lab">Bears on</span>
+    {% for d in f.bears_on %}
+    <a class="pill link" href="{{ url_for('submit') }}#d{{ d.code|replace('.', '-') }}">
+      {{ d.code }} {{ d.name }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endmacro %}

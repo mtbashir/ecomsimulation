@@ -10,6 +10,29 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.6.0 — 2026-12-23
+
+### Category sizes are sold as research (MR-01, set-up)
+
+*Applies to:* the category table, to games on category pools. Paid set-up
+research, to new games and games not yet started (`setup_research`); a game
+already trading keeps its cash and has nothing added.
+
+- **MR-01 Category Demand & Seasonality** now reports each category's orders,
+  items per order, worth and share of the market, within its 8% band. Its menu
+  entry promised category size; only the seasonal index was ever delivered.
+  The figures are the orders M7 opens to every store and rival, valued at
+  catalogue prices; repeat orders come on top.
+- **Set-up research works.** Ticking a study at set-up was never charged and
+  never delivered, while the desk showed it as spent. It now has its own Buy
+  button, is paid from opening cash at half price, is readable on the set-up
+  page at once and on the research desk afterwards, and cannot be returned.
+- **The set-up page no longer gives sizes away.** Each product's demand hint is
+  its share of its own category, not of the whole market.
+- **Fixed from 2.4.0: New game.** A game created over a trading one kept that
+  game's "no category markets" setting. New games now start on it, and a game
+  created with the fault is put right if it has not started.
+
 ## Engine 2.5.0 — 2026-12-23
 
 ### Category markets: size, baskets and price (M7, M8, M9)

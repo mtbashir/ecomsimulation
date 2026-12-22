@@ -249,7 +249,7 @@ quality, delivery, availability, brand, segment fit), segment by segment.
 - New customers' baskets follow the category they came for; repeat customers
   buy across the store's range.
 - Opening stock, launch orders, first listings and automatic orders are split
-  on the same market sizes, and the set-up page quotes them.
+  on the same market sizes. Teams learn the sizes from MR-01, not the set-up page.
 
 **Price above the market.** A store's net price (after its discount) is
 compared, category by category and like for like, with the rest of the market.

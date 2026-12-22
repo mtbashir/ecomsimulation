@@ -192,6 +192,7 @@ def migrate(con) -> None:
         ("game", "affiliates_from", "INTEGER"),
         ("game", "returns_from", "INTEGER"),
         ("game", "pools_from", "INTEGER"),
+        ("game", "setup_research", "INTEGER"),
         ("game", "capital", "INTEGER"),
     ]:
         have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
@@ -231,6 +232,13 @@ def migrate(con) -> None:
     # competes only for the categories it sells.
     con.execute("UPDATE game SET pools_from = CASE WHEN round >= 1 THEN 0 ELSE 1 END "
                 "WHERE pools_from IS NULL")
+    # New game did not reset pools_from in 2.4.0 and 2.5.0, so a game created
+    # over an old one kept that game's "never". Put right any not yet started.
+    con.execute("UPDATE game SET pools_from = 1 WHERE pools_from = 0 AND round < 1 "
+                "AND created_at >= '2026-12-22'")
+    # And set-up research that is charged and delivered (docs/05, D0.13).
+    con.execute("UPDATE game SET setup_research = CASE WHEN round >= 1 THEN 0 ELSE 1 END "
+                "WHERE setup_research IS NULL")
     # And PKR 13M of starting capital (it was 12M): a game already trading keeps
     # the capital it started with, or every team's free cash would be rebased.
     con.execute(f"UPDATE game SET capital = CASE WHEN round >= 1 THEN {OLD_CAPITAL} "
@@ -250,9 +258,9 @@ def init(path: str | Path, name: str, teams: int, preset: str = "advanced",
             "INSERT OR REPLACE INTO game "
             "(id, name, preset, round, total_rounds, open_round, start_mode, "
             "rules_from, launch_order, range_changes, scaled_purchases, fair_pricing_from, "
-            "loans_from, costs_from, affiliates_from, returns_from, pools_from, capital, "
-            "created_at) "
-            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, ?)",
+            "loans_from, costs_from, affiliates_from, returns_from, pools_from, "
+            "setup_research, capital, created_at) "
+            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, ?)",
             (name, preset, rounds, start_mode, _now()))
         con.execute(
             "INSERT OR REPLACE INTO account "
@@ -443,6 +451,20 @@ def launch_order(con) -> bool:
         return True
     if "launch_order" in row.keys() and row["launch_order"] is not None:
         return bool(row["launch_order"])
+    return int(row["round"]) < 1
+
+
+def setup_research(con) -> bool:
+    """Whether research bought at set-up is charged and delivered.
+
+    True for a game set up from now on. Before, ticking a study at set-up did
+    neither, so a game already trading when this arrived stays that way.
+    """
+    row = game(con)
+    if row is None:
+        return True
+    if "setup_research" in row.keys() and row["setup_research"] is not None:
+        return bool(row["setup_research"])
     return int(row["round"]) < 1
 
 
@@ -1053,7 +1075,7 @@ def new_game(con, db_path: str | Path, name: str, teams: int, rounds: int,
             "open_round = NULL, start_mode = ?, overrides = ?, epoch = ?, "
             "rules_from = 1, launch_order = 1, range_changes = 1, scaled_purchases = 1, "
             "fair_pricing_from = 1, loans_from = 1, costs_from = 1, affiliates_from = 1, "
-            "returns_from = 1, capital = 0, "
+            "returns_from = 1, pools_from = 1, setup_research = 1, capital = 0, "
             "created_at = ? WHERE id = 1",
             (name, rounds, start_mode,
              old["overrides"] if keep_overrides else "{}",

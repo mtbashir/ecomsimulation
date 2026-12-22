@@ -69,8 +69,7 @@ FOUNDING_STAGES = [
      "floors and ceilings exist because an all-in bet on stock puts most teams "
      "out of cash by month three."),
     ("plan", "6. What you are promising",
-     "Buy the founding research at half price if you want evidence first. Then "
-     "write down the targets you expect to hit - you will be asked to explain "
+     "Write down the targets you expect to hit - you will be asked to explain "
      "the variance against them at the end."),
 ]
 
@@ -469,6 +468,15 @@ def register_routes(app: Flask) -> None:
                     seen.add(code)
                     out.append({"round": rnd, "name": row["name"],
                                 "price": float(row["price"]), "code": code})
+        config = (db.founding(con, team_id) or {}).get("config", {}) or {}
+        if db.setup_research(con):
+            for code in config.get("research", []):
+                row = by_code.get(code)
+                if row and code not in seen:
+                    seen.add(code)
+                    out.append({"round": 0, "name": row["name"], "code": code,
+                                "price": float(row["price"])
+                                * founding.FOUNDING_RESEARCH_DISCOUNT})
         return out
 
     @app.get("/research")
@@ -690,14 +698,29 @@ def register_routes(app: Flask) -> None:
 
         if request.method == "POST":
             f = service.founding_from_form(request.form, params)
+            # Studies are bought by their own button and stay bought: a team
+            # cannot read one and then un-tick it.
+            action = request.form.get("action")
+            held = [c for c in ((record or {}).get("config") or {}).get("research", [])
+                    if c in founding.FOUNDING_RESEARCH]
+            ticked = [c for c in f.research
+                      if c in founding.FOUNDING_RESEARCH and c not in held]
+            buying = action == "research"
+            f.research = held + (ticked if buying else [])
             problems = founding.validate(f, params)
-            committing = request.form.get("action") == "submit"
+            committing = action == "submit"
+            if ticked and not buying:
+                flash("The studies you ticked were not bought. Use the button under "
+                      "them if you want them.", "error")
             if problems and committing:
                 for problem in problems:
                     flash(problem, "error")
             else:
+                # Buying a study does not take back a set-up already submitted.
+                stands = bool(buying and not problems and record
+                              and record["submitted_at"])
                 db.save_founding(g.db, tid, service.founding_to_dict(f),
-                                 session["user"], submitted=committing)
+                                 session["user"], submitted=committing or stands)
                 with g.db:
                     db.log(g.db, session["user"],
                            "founding.submit" if committing else "founding.save",
@@ -706,8 +729,16 @@ def register_routes(app: Flask) -> None:
                     flash("Your business is set up. You can still change it "
                           "until the instructor closes setup.", "ok")
                     return redirect(url_for("home"))
-                flash("Draft saved. The projection below is from what you have "
-                      "chosen so far.", "ok")
+                if buying and ticked:
+                    with g.db:
+                        db.log(g.db, session["user"], "founding.research",
+                               ", ".join(ticked))
+                    flash("Bought. What the study says is below.", "ok")
+                elif buying:
+                    flash("Tick a study first.", "error")
+                else:
+                    flash("Draft saved. The projection below is from what you have "
+                          "chosen so far.", "ok")
             record = db.founding(g.db, tid) or {"config": service.founding_to_dict(f),
                                                 "submitted_at": None}
             current = f
@@ -739,6 +770,9 @@ def register_routes(app: Flask) -> None:
             studies=[st for st in params.studies
                      if st["code"] in founding.FOUNDING_RESEARCH],
             research_discount=founding.FOUNDING_RESEARCH_DISCOUNT,
+            findings=service.setup_findings(g.db, tid),
+            evidence=db.setup_research(g.db),
+            pools=db.category_pools(g.db, 1),
             capital=params["starting_cash"],
             payroll=params["payroll_base"],
             launch=launch,
