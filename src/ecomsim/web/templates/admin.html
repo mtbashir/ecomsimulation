@@ -178,6 +178,35 @@ sales they track.</p>
 
 {# Returns to the supplier. New games offer decision 7.6 from month 1; a game
    already trading from a month picked here. #}
+{# Category demand pools. New games run them from month 1; a game already
+   trading keeps one shared pool unless switched here, from a month not yet run. #}
+{% set pools_active = pools_from and game['round'] >= pools_from %}
+{% if pools_from != 1 and not pools_active and game['round'] < game['total_rounds'] %}
+<section>
+<h2>Demand by category</h2>
+{% if pools_from %}
+<p class="note" style="margin:0">Category demand pools start in month
+<strong>{{ pools_from }}</strong>. Months before it run, and stay, on one shared pool.</p>
+{% else %}
+<p class="note">In this game all shoppers are one pool, so a store selling only
+homecare competes for skincare shoppers too. With category pools each category is its
+own market, sized by the catalogue, and a store competes only for the categories it
+sells. Months already played stay exactly as they were.</p>
+<form method="post" action="{{ url_for('admin_category_pools') }}"
+      style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"
+      onsubmit="return confirm('Switch to category demand pools from this month? Tell the teams before they submit it.')">
+  <label for="cp" style="margin:0">Category pools from month</label>
+  <select id="cp" name="month" style="width:auto">
+    {% for m in range(game['round'] + 1, game['total_rounds'] + 1) %}
+    <option value="{{ m }}" {{ 'selected' if m == game['round'] + 1 }}>{{ m }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="ghost">Switch</button>
+</form>
+{% endif %}
+</section>
+{% endif %}
+
 {% set ret_active = returns_from and game['round'] >= returns_from %}
 {% if returns_from != 1 and not ret_active and game['round'] < game['total_rounds'] %}
 <section>

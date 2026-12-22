@@ -44,6 +44,36 @@ def catalogue_shares(team, params) -> dict[str, float]:
     return {c: float(params.sku(c)["revenue_weight"]) / total for c in codes}
 
 
+def category_shares(team, params, ctx) -> dict[str, float]:
+    """Each line's share of units when orders arrive by category.
+
+    With category pools (M7), new customers came for a category: their orders
+    go to that category's products, by catalogue weight within it. Repeat
+    customers buy across the range as before. Without pools, or before M7 has
+    run, this is the catalogue share.
+    """
+    shares = catalogue_shares(team, params)
+    won = (ctx.get("category_won") or {}).get(team.team_id)
+    if not won:
+        return shares
+    by_cat: dict[str, float] = {}
+    for code, w in shares.items():
+        by_cat[str(params.sku(code)["category"])] = by_cat.get(
+            str(params.sku(code)["category"]), 0.0) + w
+    new = sum(won.values())
+    repeat = ctx.get("repeat_demand", {}).get(team.team_id, 0.0)
+    if new + repeat <= 0:
+        return shares
+    out = {}
+    for code, w in shares.items():
+        cat = str(params.sku(code)["category"])
+        within = w / by_cat[cat] if by_cat.get(cat) else 0.0
+        mix_cat = (won.get(cat, 0.0) + repeat * by_cat.get(cat, 0.0)) / (new + repeat)
+        out[code] = mix_cat * within
+    total = sum(out.values()) or 1.0
+    return {c: v / total for c, v in out.items()}
+
+
 def unit_net_price(team, params, d, code: str) -> float:
     """What one unit sells for this month, after its discount.
 
@@ -129,7 +159,7 @@ def demand(team, params, ctx, d, reference: dict[str, float]) -> dict[str, dict]
     against the rest of the range, renormalised over the range.
     """
     tid = team.team_id
-    base = catalogue_shares(team, params)
+    base = category_shares(team, params, ctx)
     segs = ctx.get("order_segments", {}).get(tid) or reference
     w_price = {s["code"]: float(s["w_price"]) for s in params.segments}
     rel = {c: unit_net_price(team, params, d, c) / float(params.sku(c)["list_price"])

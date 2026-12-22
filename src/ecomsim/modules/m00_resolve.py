@@ -46,6 +46,7 @@ def run(world, params, resolved, ctx) -> None:
     net_prices: dict[str, float] = {}
     ref_prices: dict[str, float] = {}
     ctx["fair_pricing"] = bool(getattr(world, "fair_pricing", False))
+    ctx["category_pools"] = bool(getattr(world, "category_pools", False))
 
     for team in world.teams.values():
         tid = team.team_id

@@ -1045,7 +1045,23 @@ def register_routes(app: Flask) -> None:
                          for m in range(1, game["total_rounds"] + 1)},
             fair_from=db.fair_pricing_from(g.db),
             loans_from=db.loans_from(g.db), costs_from=db.costs_from(g.db),
-            affiliates_from=db.affiliates_from(g.db), returns_from=db.returns_from(g.db))
+            affiliates_from=db.affiliates_from(g.db), returns_from=db.returns_from(g.db),
+            pools_from=db.pools_from(g.db))
+
+    @app.post("/admin/category-pools")
+    @login_required("admin")
+    def admin_category_pools():
+        """Move a running game onto category demand pools from a later month."""
+        try:
+            month = int(request.form.get("month", ""))
+            db.set_pools_from(g.db, month, session["user"])
+        except ValueError as exc:
+            flash(f"Not changed: {exc}.", "error")
+        else:
+            flash(f"Category demand pools from month {month}: each store competes only "
+                  f"for the categories it sells. Months before it stay exactly as they "
+                  f"were played. Tell the teams before they submit month {month}.", "ok")
+        return redirect(url_for("admin"))
 
     @app.post("/admin/supplier-returns")
     @login_required("admin")

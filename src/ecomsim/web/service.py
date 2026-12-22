@@ -1101,6 +1101,7 @@ def _prepare_month(con, world, g, nxt: int) -> tuple[dict, int, dict]:
     world.full_costs = db.full_costs(con, nxt)
     world.affiliates = db.affiliates(con, nxt)
     world.supplier_returns = db.supplier_returns(con, nxt)
+    world.category_pools = db.category_pools(con, nxt)
     if nxt < world.rules_from:
         # Rules v1: only campaigns carry; every other lever left blank runs
         # on its default, as the months already played did.

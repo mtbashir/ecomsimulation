@@ -10,6 +10,35 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.4.0 — 2026-12-22
+
+### Category demand pools (M7, M9)
+
+*Applies to:* new games from month 1. A game already trading keeps one shared
+pool unless the instructor switches it on (admin, *Demand by category*) from a
+month not yet run; months already played stay as they were.
+
+- **Before:** every shopper was in one pool. A store's order count did not
+  depend on which categories it sold; category choice only changed what each
+  order was worth.
+- **Now:** each category is its own pool, sized by its products' catalogue
+  weights (skincare 34%, haircare 24%, hygiene 24%, homecare 14%, baby 4% of
+  the market's orders). A store competes only in the categories it sells, and
+  pulls in proportion to the share of the category's range it carries, raised
+  to `category_depth_exponent` (0.5). Incumbents compete in every category, so
+  a category no team sells goes to them.
+- The basket follows: new customers' orders go to the products of the
+  category they came for; repeat customers buy across the range as before.
+- Engine-only runs follow the new `category_pools` parameter (off by
+  default); `python validate.py --set category_pools=1` runs the balance
+  suite on pools. All thirteen invariants pass both ways, and with pools off
+  the results are identical to engine 2.3.0.
+- `tools/category_check.py`: plays games where teams differ only in range.
+  It shows a balance gap that predates pools: low-price ranges (hygiene,
+  homecare, baby) score about half of skincare ranges, with or without pools,
+  because each order is worth less while fixed costs are not. Not yet fixed.
+- `tests/test_category_pools.py`.
+
 ## Engine 2.3.0 — 2026-10-25
 
 ### Documentation brought up to date with the engine
