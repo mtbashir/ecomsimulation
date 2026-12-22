@@ -151,6 +151,9 @@ class WorldState:
     # catalogue price - with no floor under the price response (ecomsim.pricing).
     # Same pattern: new worlds say so, older saved worlds read False.
     fair_pricing: bool = False
+    # Category demand pools (docs/03): shoppers come for a category, so a store
+    # competes only for the categories it sells. Off for games already trading.
+    category_pools: bool = False
     # Whether borrowing is a decision (ecomsim.loans): the team approves a loan
     # each month, spending is cut to what it can fund, and spare cash repays.
     # Older saved worlds read False and keep the automatic credit line.

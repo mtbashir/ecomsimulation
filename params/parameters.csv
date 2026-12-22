@@ -36,6 +36,8 @@ organic_cust_coef,M6,0.25,0.10,0.45,0.0,0.80,coefficient,,Log uplift from active
 organic_ux_coef,M6,0.30,0.15,0.50,0.0,0.80,coefficient,,Organic uplift from UX score
 mp_pool_share,M6,0.18,0.08,0.30,0.0,0.50,ratio,,Marketplace session pool as share of category traffic
 share_sensitivity,M7,2.0,1.2,3.0,0.6,4.5,exponent,HIGH,Above 4.5 winner-take-all; below 0.6 decisions feel inert
+category_pools,M7,0,0,1,0,1,switch,,Category demand pools for engine-only runs (validate.py --set category_pools=1); web games set it per game and new games start with it on
+category_depth_exponent,M7,0.5,0.25,1.0,0.0,2.0,exponent,,Category pools: how far a store's pull in a category follows the share of that category's range it carries (0 means one product competes fully; 1 means in proportion)
 price_index_floor,M7,0.5,0.3,0.8,0.1,0.9,ratio,,Lower clamp on price index
 price_index_cap,M7,2.0,1.4,3.0,1.1,5.0,ratio,,Upper clamp on price index
 redistribution_iterations,M7,2,1,3,1,5,count,,Unmet demand redistribution passes; not to convergence

@@ -216,6 +216,43 @@ return lever is the exit, at half price.
 
 ---
 
+## Mechanism 8 — Category demand pools (engine 2.4.0)
+
+Shoppers come for a category. With category pools on (every new game), the
+market's orders are split into one pool per category, sized by the combined
+catalogue weight of that category's products:
+
+| Category | Share of the market's orders |
+|---|---|
+| Skincare | 34% |
+| Haircare | 24% |
+| Hygiene | 24% |
+| Homecare | 14% |
+| Baby | 4% |
+
+Within each pool the usual share logic applies (price, quality, delivery,
+availability, brand, segment fit), segment by segment. Two things are new:
+
+- **A store competes only in the categories it sells.** One that carries no
+  homecare wins no homecare orders.
+- **Depth counts, with diminishing returns.** A store's pull in a category is
+  multiplied by (its share of that category's catalogue weight) ^ 0.5, so one
+  product of five competes, but less than the full line.
+
+Incumbent brands compete in every category at full depth. A category no team
+sells goes entirely to them.
+
+New customers' baskets follow the category they came for; repeat customers
+buy across the store's range. Repeat demand is not split by category.
+
+**What it changes for teams.** Category choice now sets how many shoppers a
+store can reach, not only what each order is worth. A narrow or small-category
+range faces a smaller market, with fewer rivals in it if few teams chose it.
+
+**Known gap.** Low-price ranges score about half of skincare ranges, pools on
+or off (`tools/category_check.py`), because a cheaper order carries the same
+fixed costs. Pools do not cause this; it needs a separate fix.
+
 ## Interaction summary
 
 As designed, the four mechanisms reinforce each other (private label and

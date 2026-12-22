@@ -191,6 +191,7 @@ def migrate(con) -> None:
         ("game", "costs_from", "INTEGER"),
         ("game", "affiliates_from", "INTEGER"),
         ("game", "returns_from", "INTEGER"),
+        ("game", "pools_from", "INTEGER"),
         ("game", "capital", "INTEGER"),
     ]:
         have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
@@ -226,6 +227,10 @@ def migrate(con) -> None:
     # And returning stock to the supplier as a decision (7.6, m03).
     con.execute("UPDATE game SET returns_from = CASE WHEN round >= 1 THEN 0 ELSE 1 END "
                 "WHERE returns_from IS NULL")
+    # And category demand pools (M7): shoppers come for a category, so a store
+    # competes only for the categories it sells.
+    con.execute("UPDATE game SET pools_from = CASE WHEN round >= 1 THEN 0 ELSE 1 END "
+                "WHERE pools_from IS NULL")
     # And PKR 13M of starting capital (it was 12M): a game already trading keeps
     # the capital it started with, or every team's free cash would be rebased.
     con.execute(f"UPDATE game SET capital = CASE WHEN round >= 1 THEN {OLD_CAPITAL} "
@@ -245,8 +250,9 @@ def init(path: str | Path, name: str, teams: int, preset: str = "advanced",
             "INSERT OR REPLACE INTO game "
             "(id, name, preset, round, total_rounds, open_round, start_mode, "
             "rules_from, launch_order, range_changes, scaled_purchases, fair_pricing_from, "
-            "loans_from, costs_from, affiliates_from, returns_from, capital, created_at) "
-            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, ?)",
+            "loans_from, costs_from, affiliates_from, returns_from, pools_from, capital, "
+            "created_at) "
+            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, ?)",
             (name, preset, rounds, start_mode, _now()))
         con.execute(
             "INSERT OR REPLACE INTO account "
@@ -583,6 +589,37 @@ def set_affiliates_from(con, month: int, actor: str = "admin") -> None:
     with con:
         con.execute("UPDATE game SET affiliates_from = ? WHERE id = 1", (month,))
         log(con, actor, "affiliates.working", f"from month {month}")
+
+
+def pools_from(con) -> int:
+    """The first month this game runs category demand pools (M7); 0 means never.
+
+    1 for a game set up from now on; 0 for one already trading when it
+    arrived, until the instructor picks a month not yet run. Months before it
+    stay exactly as they were played.
+    """
+    row = game(con)
+    if row is None:
+        return 1
+    if "pools_from" in row.keys() and row["pools_from"] is not None:
+        return int(row["pools_from"])
+    return 1 if int(row["round"]) < 1 else 0
+
+
+def category_pools(con, month: int) -> bool:
+    """Whether `month` runs on category demand pools."""
+    start = pools_from(con)
+    return bool(start) and month >= start
+
+
+def set_pools_from(con, month: int, actor: str = "admin") -> None:
+    """Move a running game onto category demand pools from a month not yet run."""
+    g = game(con)
+    if not g["round"] < month <= g["total_rounds"]:
+        raise ValueError(f"pick a month from {g['round'] + 1} to {g['total_rounds']}")
+    with con:
+        con.execute("UPDATE game SET pools_from = ? WHERE id = 1", (month,))
+        log(con, actor, "demand.category_pools", f"from month {month}")
 
 
 def returns_from(con) -> int:

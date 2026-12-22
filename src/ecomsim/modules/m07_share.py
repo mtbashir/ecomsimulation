@@ -37,19 +37,35 @@ def run(world, params, resolved, ctx) -> None:
     by_segment: dict[str, dict[str, float]] = {tid: {} for tid in utilities}
     focus: dict[str, dict[str, float]] = {tid: {} for tid in utilities}
     pools: dict[str, float] = {}
-    for seg in params.segments:
-        code, seg_share = seg["code"], float(seg["share"])
-        for tid in utilities:
-            focus[tid][code] = _team_focus(world, tid, seg, params, ctx)
-        exps = {tid: math.exp(beta * u[code]) * focus[tid][code]
-                for tid, u in utilities.items()}
-        total = sum(exps.values()) or 1.0
-        seg_orders = category_orders * seg_share
-        pools[code] = seg_orders
-        for tid, e in exps.items():
-            won = seg_orders * (e / total)
-            potential[tid] += won
-            by_segment[tid][code] = won
+    # Category pools: shoppers come for a category, so each category is its
+    # own pool and a store competes only in the categories it sells, pulled in
+    # proportion to how much of that category's range it carries. Without
+    # them the whole market is one pool, whatever a store sells.
+    categories = (category_weights(params) if ctx.get("category_pools")
+                  else {"": (1.0, {})})
+    category_won: dict[str, dict[str, float]] = {tid: {} for tid in utilities}
+    category_pool_orders: dict[str, float] = {}
+    for cat, (cat_share, cat_skus) in categories.items():
+        presence = {tid: (_presence(world.teams.get(tid), cat_skus, params)
+                          if cat else 1.0) for tid in utilities}
+        category_pool_orders[cat] = category_orders * cat_share
+        for seg in params.segments:
+            code, seg_share = seg["code"], float(seg["share"])
+            for tid in utilities:
+                focus[tid][code] = _team_focus(world, tid, seg, params, ctx)
+            exps = {tid: math.exp(beta * u[code]) * focus[tid][code] * presence[tid]
+                    for tid, u in utilities.items()}
+            total = sum(exps.values()) or 1.0
+            seg_orders = category_orders * seg_share * cat_share
+            pools[code] = pools.get(code, 0.0) + seg_orders
+            for tid, e in exps.items():
+                won = seg_orders * (e / total)
+                potential[tid] += won
+                by_segment[tid][code] = by_segment[tid].get(code, 0.0) + won
+                if cat:
+                    category_won[tid][cat] = category_won[tid].get(cat, 0.0) + won
+    if ctx.get("category_pools"):
+        ctx["category_won"] = category_won
 
     # What the share was made of, for the instructor's allocation workbook
     # (ecomsim.allocation). Read only by reports: nothing below uses it.
@@ -59,6 +75,8 @@ def run(world, params, resolved, ctx) -> None:
         "orders": category_orders,
         "beta": beta,
         "pools": pools,
+        "category_pools": category_pool_orders if ctx.get("category_pools") else {},
+        "category_won": category_won if ctx.get("category_pools") else {},
         "utility": utilities,
         "focus": focus,
         "won": by_segment,
@@ -80,6 +98,37 @@ def run(world, params, resolved, ctx) -> None:
         ctx.setdefault("repeat_demand", {})[team.team_id] = repeat
 
     ctx["potential"] = potential
+
+
+def category_weights(params) -> dict[str, tuple[float, dict[str, float]]]:
+    """Each category's share of the market and its products' weights.
+
+    A category's share is its products' combined catalogue weight, so the
+    pools follow the same basket shares the catalogue already uses.
+    """
+    out: dict[str, dict[str, float]] = {}
+    for sku in params.skus:
+        out.setdefault(str(sku["category"]), {})[sku["code"]] = float(sku["revenue_weight"])
+    total = sum(sum(w.values()) for w in out.values()) or 1.0
+    return {cat: (sum(w.values()) / total, w) for cat, w in out.items()}
+
+
+def _presence(team, cat_skus: dict[str, float], params) -> float:
+    """How strongly a store competes in a category: 0 if it sells none of it.
+
+    Incumbents (team None) are established in every category. A store pulls
+    in proportion to the share of the category's range it carries, raised to
+    category_depth_exponent: one product of five competes, but less than the
+    full line.
+    """
+    if team is None:
+        return 1.0
+    carried = set(team.active_skus or [s["code"] for s in params.skus])
+    full = sum(cat_skus.values())
+    have = sum(w for code, w in cat_skus.items() if code in carried)
+    if have <= 0 or full <= 0:
+        return 0.0
+    return (have / full) ** params["category_depth_exponent"]
 
 
 def _team_focus(world, tid: str, seg, params, ctx) -> float:
