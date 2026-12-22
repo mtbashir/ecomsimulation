@@ -256,7 +256,14 @@ def validate(f: Founding, params) -> list[str]:
 
 # --- Applying a founding configuration -----------------------------------------
 
-def apply(f: Founding, team, params, launch_order: bool = True) -> None:
+def research_cost(f: Founding, params) -> float:
+    """What the studies bought at set-up cost, at the set-up price."""
+    return sum(float(params.study(c)["price"]) for c in set(f.research)
+               if c in FOUNDING_RESEARCH) * FOUNDING_RESEARCH_DISCOUNT
+
+
+def apply(f: Founding, team, params, launch_order: bool = True,
+          charge_research: bool = False) -> None:
     """Turn founding choices into a starting position, in place.
 
     Differences show up as the SHAPE of the business - assortment, price tier,
@@ -300,6 +307,8 @@ def apply(f: Founding, team, params, launch_order: bool = True) -> None:
 
     # Capex is paid at founding, in full, and is not refundable.
     team.cash = params["starting_cash"] - capex - fulfil_capex
+    if charge_research:
+        team.cash -= research_cost(f, params)
     if f.fulfilment == "own":
         team.warehouse_capacity = 6_000.0
 

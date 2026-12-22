@@ -1,5 +1,5 @@
 code,name,price,lag_rounds,error_band,bias,tier,min_round,note
-MR-01,Category Demand & Seasonality,40000,0,0.08,1.00,market,1,Reveals seasonal index three rounds ahead
+MR-01,Category Demand & Seasonality,40000,0,0.08,1.00,market,1,Size of each category and the seasonal index three months ahead
 MR-02,Competitor Price Tracker,50000,0,0.03,1.00,market,1,Net of promo unlike the free scrape
 MR-03,Market Share Report,60000,0,0.05,1.00,market,1,Revenue and order share by team
 MR-04,Competitor Ad Spend Estimate,75000,0,0.20,0.90,market,1,Deliberately noisy and biased low
