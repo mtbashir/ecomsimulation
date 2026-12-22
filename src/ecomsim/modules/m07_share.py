@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 
+from .. import mix
+
 
 def run(world, params, resolved, ctx) -> None:
     beta = params["share_sensitivity"]
@@ -45,18 +47,36 @@ def run(world, params, resolved, ctx) -> None:
                   else {"": (1.0, {})})
     category_won: dict[str, dict[str, float]] = {tid: {} for tid in utilities}
     category_pool_orders: dict[str, float] = {}
+    if ctx.get("category_pools"):
+        # The market's rupees buy standard-size baskets; a category whose
+        # orders hold more items makes fewer orders of them. Sizing it this
+        # way keeps one category's basket from changing another's orders.
+        category_orders *= (getattr(world, "market_avg_basket", 1.0)
+                            * orders_per_standard_basket(params))
+    # Shoppers a store would draw, and those its prices do not turn away.
+    drawn = {tid: 0.0 for tid in world.teams}
+    kept = {tid: 0.0 for tid in world.teams}
     for cat, (cat_share, cat_skus) in categories.items():
         presence = {tid: (_presence(world.teams.get(tid), cat_skus, params)
                           if cat else 1.0) for tid in utilities}
         category_pool_orders[cat] = category_orders * cat_share
+        gaps = (_price_gaps(world, cat_skus, params, ctx) if cat else {})
         for seg in params.segments:
             code, seg_share = seg["code"], float(seg["share"])
             for tid in utilities:
                 focus[tid][code] = _team_focus(world, tid, seg, params, ctx)
             exps = {tid: math.exp(beta * u[code]) * focus[tid][code] * presence[tid]
                     for tid, u in utilities.items()}
-            total = sum(exps.values()) or 1.0
             seg_orders = category_orders * seg_share * cat_share
+            if cat:
+                before = sum(exps.values()) or 1.0
+                for tid in world.teams:
+                    keep = price_keep(gaps.get(tid, 0.0), seg, params)
+                    would = seg_orders * exps[tid] / before
+                    drawn[tid] += would
+                    kept[tid] += would * keep
+                    exps[tid] *= keep
+            total = sum(exps.values()) or 1.0
             pools[code] = pools.get(code, 0.0) + seg_orders
             for tid, e in exps.items():
                 won = seg_orders * (e / total)
@@ -66,6 +86,9 @@ def run(world, params, resolved, ctx) -> None:
                     category_won[tid][cat] = category_won[tid].get(cat, 0.0) + won
     if ctx.get("category_pools"):
         ctx["category_won"] = category_won
+        # Read by repeat demand here, conversion (M8) and the marketplace.
+        ctx["price_keep"] = {tid: (kept[tid] / drawn[tid] if drawn[tid] > 0 else 1.0)
+                             for tid in world.teams}
 
     # What the share was made of, for the instructor's allocation workbook
     # (ecomsim.allocation). Read only by reports: nothing below uses it.
@@ -94,23 +117,71 @@ def run(world, params, resolved, ctx) -> None:
     # Repeat demand sits on top of the contested pool.
     for team in world.teams.values():
         repeat = _repeat_demand(team, params, ctx)
+        repeat *= ctx.get("price_keep", {}).get(team.team_id, 1.0)
         potential[team.team_id] += repeat
         ctx.setdefault("repeat_demand", {})[team.team_id] = repeat
+        if ctx.get("category_pools"):
+            team.basket_factor = mix.basket_factor(team, params, ctx)
 
     ctx["potential"] = potential
 
 
 def category_weights(params) -> dict[str, tuple[float, dict[str, float]]]:
-    """Each category's share of the market and its products' weights.
+    """Each category's share of the market's orders, and its products' weights.
 
-    A category's share is its products' combined catalogue weight, so the
-    pools follow the same basket shares the catalogue already uses.
+    Markets are sized in rupees (mix.market_units); a category whose orders
+    hold more items reaches the same rupees with fewer orders.
     """
-    out: dict[str, dict[str, float]] = {}
-    for sku in params.skus:
-        out.setdefault(str(sku["category"]), {})[sku["code"]] = float(sku["revenue_weight"])
-    total = sum(sum(w.values()) for w in out.values()) or 1.0
-    return {cat: (sum(w.values()) / total, w) for cat, w in out.items()}
+    markets, basket = mix.market_units(params), mix.category_basket(params)
+    orders = {cat: sum(w.values()) / basket[cat] for cat, w in markets.items()}
+    total = sum(orders.values()) or 1.0
+    return {cat: (orders[cat] / total, markets[cat]) for cat in markets}
+
+
+def orders_per_standard_basket(params) -> float:
+    """Orders the whole market makes per units_per_order items it buys."""
+    markets, basket = mix.market_units(params), mix.category_basket(params)
+    units = {cat: sum(w.values()) for cat, w in markets.items()}
+    return sum(units[c] / basket[c] for c in units) / (sum(units.values()) or 1.0)
+
+
+def _price_gaps(world, cat_skus: dict[str, float], params, ctx) -> dict[str, float]:
+    """How far each store's net prices in a category sit above the rest of
+    the market's, as a ratio (0.2 = 20% dearer; 0 at or below it).
+
+    Like for like: each product after its discount against its catalogue
+    price. The rest of the market is every other store selling the category
+    and the incumbents, who sell at the catalogue price.
+    """
+    rel = {}
+    for tid, team in world.teams.items():
+        sold = [c for c in mix.active(team, params) if c in cat_skus]
+        if not sold:
+            continue
+        d = ctx["resolved"][tid]
+        w = sum(cat_skus[c] for c in sold) or 1.0
+        rel[tid] = sum(cat_skus[c] * mix.unit_net_price(team, params, d, c)
+                       / float(params.sku(c)["list_price"]) for c in sold) / w
+    n_inc, total = len(world.incumbents), sum(rel.values())
+    out = {}
+    for tid, r in rel.items():
+        others = len(rel) - 1 + n_inc
+        rest = (total - r + n_inc) / others if others > 0 else 1.0
+        out[tid] = max(0.0, r / max(rest, 1e-6) - 1)
+    return out
+
+
+def price_keep(gap: float, seg, params) -> float:
+    """Share of a segment's shoppers who stay when a store is `gap` dearer.
+
+    Personal care and homecare are price-sensitive: each extra point above the
+    market turns away more shoppers than the last. Segments that pay more
+    (wtp_index above 1) start to leave later. This is on top of the ordinary
+    response to price in _utility and M8.
+    """
+    slack = 1 + params["price_drop_tolerance"] * max(0.0, float(seg["wtp_index"]) - 1)
+    over = max(0.0, (1 + gap) / slack - 1)
+    return math.exp(-params["price_drop_curve"] * over ** 2)
 
 
 def _presence(team, cat_skus: dict[str, float], params) -> float:

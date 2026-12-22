@@ -390,7 +390,7 @@ def founding_from_dict(d: dict, params) -> founding_mod.Founding:
     return f
 
 
-def product_catalogue(params, f: founding_mod.Founding) -> list[dict]:
+def product_catalogue(params, f: founding_mod.Founding, pools: bool = False) -> list[dict]:
     """The shelf a team is choosing from, priced and described.
 
     Cost moves with how the team sources and positions, so the catalogue is
@@ -398,7 +398,8 @@ def product_catalogue(params, f: founding_mod.Founding) -> list[dict]:
     Demand share is the product's weight within the category - which is what a
     category manager would actually be handed.
     """
-    total_weight = sum(float(s["revenue_weight"]) for s in params.skus) or 1.0
+    from .. import mix
+    demand = mix.expected_shares([s["code"] for s in params.skus], params, pools)
     # Round 0 has no supplier decision yet, so quote the default one - the same
     # supplier the team will be buying from in month 1 unless it changes 7.2.
     baseline_supplier = float(next(
@@ -411,7 +412,7 @@ def product_catalogue(params, f: founding_mod.Founding) -> list[dict]:
                                       baseline_supplier)
         reference = founding_mod.reference_price(sku, f.tier)
         price = float((f.prices or {}).get(code) or reference)
-        share = float(sku["revenue_weight"]) / total_weight
+        share = demand[code]
         returns = float(sku["return_propensity"])
         rows.append({
             "code": code, "name": sku["name"], "category": sku["category"],
@@ -474,7 +475,8 @@ def founding_preview(con, f: founding_mod.Founding) -> dict | None:
     g = db.game(con)
     world = bootstrap.new_world(
         params, run_id=f"preview-{g['name']}",
-        ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"])
+        ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
+        category_pools=db.category_pools(con, 1))
     subject = next(iter(world.teams))
     founding_mod.apply(f, world.teams[subject], params, launch_order=db.launch_order(con))
     run_round(world, params, {}, preset=g["preset"])
@@ -729,8 +731,10 @@ def range_rows(con, team_id: str, current: dict) -> dict | None:
         "cm": (sold.get(c) or {}).get("cm", 0.0),
         "stock": (stock.get(c) or {}).get("close", 0.0),
         "drop": c in drop} for c in team.active_skus]
-    weights = {s["code"]: float(s["revenue_weight"]) for s in params.skus}
-    total = sum(weights[c] for c in list(team.active_skus) + list(pending)) or 1.0
+    from .. import mix
+    pools = bool(getattr(team, "basket_factor", None))
+    weights = mix.expected_shares([s["code"] for s in params.skus], params, pools)
+    held = list(team.active_skus) + list(pending)
     month = assortment.expected_units(team, params)
     others = []
     for sku in params.skus:
@@ -739,7 +743,7 @@ def range_rows(con, team_id: str, current: dict) -> dict | None:
             continue
         how = founding_mod.sourcing_of(f, c) if f else "mixed"
         cost = founding_mod.unit_cost(sku, how, tier, params, base)
-        units = month * weights[c] / (total + weights[c])
+        units = month * mix.expected_shares(held + [c], params, pools)[c]
         others.append({
             "code": c, "name": sku["name"], "category": sku["category"],
             "price": founding_mod.reference_price(sku, tier), "cost": cost,
@@ -995,7 +999,8 @@ def first_world(con, params, g):
     """The world as it stands before month 1: every team as it was set up."""
     world = bootstrap.new_world(
         params, run_id=g["name"],
-        ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"])
+        ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
+        category_pools=db.category_pools(con, 1))
     if g["start_mode"] == "founding":
         apply_foundings(con, world, params)
     else:
@@ -1672,8 +1677,8 @@ def company_position(con, team_id: str) -> dict | None:
         "tier": f.tier,
         "model": f.model,
         "skus": [params.sku(c)["name"] for c in f.assortment],
-        "shelf": [r for r in product_catalogue(params, f) if r["chosen"]],
-        "margin": blended_margin(product_catalogue(params, f)),
+        "shelf": [r for r in product_catalogue(params, f, db.category_pools(con, 1)) if r["chosen"]],
+        "margin": blended_margin(product_catalogue(params, f, db.category_pools(con, 1))),
         "allocation": {"Inventory": f.capital_inventory,
                        "Marketing": f.capital_marketing,
                        "Technology": f.capital_technology,

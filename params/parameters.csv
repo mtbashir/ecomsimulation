@@ -38,6 +38,11 @@ mp_pool_share,M6,0.18,0.08,0.30,0.0,0.50,ratio,,Marketplace session pool as shar
 share_sensitivity,M7,2.0,1.2,3.0,0.6,4.5,exponent,HIGH,Above 4.5 winner-take-all; below 0.6 decisions feel inert
 category_pools,M7,0,0,1,0,1,switch,,Category demand pools for engine-only runs (validate.py --set category_pools=1); web games set it per game and new games start with it on
 category_depth_exponent,M7,0.5,0.25,1.0,0.0,2.0,exponent,,Category pools: how far a store's pull in a category follows the share of that category's range it carries (0 means one product competes fully; 1 means in proportion)
+homecare_market_ratio,M7,0.5,0.35,0.7,0.1,2.0,ratio,,Category pools: homecare market value as a share of personal care (skincare plus haircare plus hygiene). Instructor estimate Dec 2026
+basket_homecare,M9,1.5,1.0,2.0,0.5,3.0,multiplier,,Category pools: items in a homecare order against units_per_order. Assumption to be calibrated
+basket_hygiene,M9,1.5,1.0,2.0,0.5,3.0,multiplier,,Category pools: items in a hygiene order against units_per_order. Assumption to be calibrated
+price_drop_curve,M7,6.4,3.0,10.0,0.0,20.0,coefficient,,Category pools: how fast shoppers leave as net price rises above the rest of the market. The loss accelerates with the square of the gap
+price_drop_tolerance,M7,0.5,0.0,1.0,0.0,1.0,ratio,,Category pools: how much of a segment's extra willingness to pay delays the price drop
 price_index_floor,M7,0.5,0.3,0.8,0.1,0.9,ratio,,Lower clamp on price index
 price_index_cap,M7,2.0,1.4,3.0,1.1,5.0,ratio,,Upper clamp on price index
 redistribution_iterations,M7,2,1,3,1,5,count,,Unmet demand redistribution passes; not to convergence

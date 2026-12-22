@@ -14,7 +14,7 @@ from ecomsim.web import db, service
 from ecomsim.web.app import create_app
 
 PARAMS = P.load({})
-BIG_ORDER = {"7.1": 40000}          # far more stock than cash can pay for
+BIG_ORDER = {"7.1": 38000}          # far more stock than cash can pay for, just within the bank's ceiling
 
 
 @pytest.fixture
@@ -205,7 +205,7 @@ def test_a_blank_stock_order_is_counted_as_the_order_we_place(game):
     assert advice["stock_auto"] and advice["stock"] > 0 and advice["stock_units"] > 0
     world = _run(con, 2, {"team_01": {"12.6": advice["suggest"]}})
     h = world.teams["team_01"].history[-1]
-    assert h["loan"]["stock_cut"] == 0
+    assert h["loan"]["stock_cut"] == pytest.approx(0, abs=1)      # rupees; not float dust
     assert h["purchase"]["bought"] == pytest.approx(advice["stock_units"], rel=0.02)
     assert h["cash_flow"]["purchases_ordered"] == pytest.approx(advice["stock"], rel=0.05)
 

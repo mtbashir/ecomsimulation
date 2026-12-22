@@ -49,7 +49,10 @@ ENTRIES = {
              "sourced. Local stock arrives fast and costs more; imported stock is "
              "cheaper and takes longer; buying from both sits in between. The grid "
              "shows the margin on each line as you type.",
-        tradeoff="Price against volume, line by line. Sourcing is cost against lead "
+        tradeoff="Price against volume, line by line. What counts is the price "
+                 "after your discount against what the rest of the market charges: "
+                 "a little dearer loses a few shoppers, and each further step "
+                 "loses more than the last. Sourcing is cost against lead "
                  "time - a cheaper line you cannot restock quickly is a line you "
                  "will run out of.",
         watch="Gross margin and conversion rate in the report, and Sales by "

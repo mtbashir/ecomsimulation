@@ -718,7 +718,8 @@ def register_routes(app: Flask) -> None:
         # The launch order the set-up places, quoted from this draft's range.
         launch = None
         if db.launch_order(g.db) and current.assortment:
-            alloc, cost = founding.launch_order(current, params)
+            alloc, cost = founding.launch_order(
+                current, params, pools=db.category_pools(g.db, 1))
             launch = {"units": sum(alloc.values()), "cost": cost,
                       "terms": params["supplier_terms_days"]}
         return render_template(
@@ -729,9 +730,11 @@ def register_routes(app: Flask) -> None:
             sourcing=SOURCING_CHOICES, stacks=STACK_CHOICES,
             fulfilment=FULFILMENT_CHOICES, gateways=GATEWAY_CHOICES,
             segments=params.segments, skus=params.skus,
-            catalogue=service.product_catalogue(params, current),
+            catalogue=service.product_catalogue(
+                params, current, db.category_pools(g.db, 1)),
             blended=service.blended_margin(
-                service.product_catalogue(params, current)),
+                service.product_catalogue(
+                params, current, db.category_pools(g.db, 1))),
             seg_driver=_segment_driver, seg_loyalty=_segment_loyalty,
             studies=[st for st in params.studies
                      if st["code"] in founding.FOUNDING_RESEARCH],

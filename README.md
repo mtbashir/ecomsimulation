@@ -17,7 +17,7 @@ A sim where COD is a rounding error actively mis-teaches this market.
 
 ## What it is today
 
-**Engine 2.4.0** · rules v2 · 38 decisions · 18 modules · deterministic and
+**Engine 2.5.0** · rules v2 · 38 decisions · 18 modules · deterministic and
 replayable. What changed, and when: [`CHANGELOG.md`](CHANGELOG.md).
 
 **Team portal.** The founding form with a pro-forma preview; a decisions form

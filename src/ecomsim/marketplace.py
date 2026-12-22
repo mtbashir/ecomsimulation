@@ -91,7 +91,7 @@ def take_orders(world, params, ctx, orders: dict[str, float]) -> None:
             continue
         cr = ctx["conversion_rate"][tid]
         fresh = ctx.get("mp_sessions", {}).get(tid, 0.0) * cr * params["mp_cr_mult"]
-        back = repeat_demand(team, params)
+        back = repeat_demand(team, params) * ctx.get("price_keep", {}).get(tid, 1.0)
         own = orders[tid]
         room = max(0.0, ctx.get("stock_capacity", {}).get(tid, float("inf")) - own)
         served = min(fresh + back, room)

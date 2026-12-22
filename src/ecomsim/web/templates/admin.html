@@ -190,8 +190,9 @@ sales they track.</p>
 {% else %}
 <p class="note">In this game all shoppers are one pool, so a store selling only
 homecare competes for skincare shoppers too. With category pools each category is its
-own market, sized by the catalogue, and a store competes only for the categories it
-sells. Months already played stay exactly as they were.</p>
+own market: homecare is worth half of personal care, household and hygiene orders hold
+more items, and a store competes only for the categories it sells. Prices well above the
+rest of the market lose shoppers faster and faster. Months already played stay exactly as they were.</p>
 <form method="post" action="{{ url_for('admin_category_pools') }}"
       style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"
       onsubmit="return confirm('Switch to category demand pools from this month? Tell the teams before they submit it.')">

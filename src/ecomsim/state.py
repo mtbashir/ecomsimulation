@@ -72,6 +72,9 @@ class TeamState:
     # Products added to the range (decision 1.3), waiting for their first
     # order to land: {sku: month it goes on sale}.
     pending_lines: dict = field(default_factory=dict)
+    # Items in this store's typical order against the market's, from the
+    # categories its orders came for (M7, category pools). None until known.
+    basket_factor: float | None = None
     warehouse_capacity: float = 6_000.0
     cs_agents: int = 4
     cs_backlog: float = 0.0
@@ -137,6 +140,8 @@ class WorldState:
     market_spend: dict[str, float] = field(default_factory=dict)
     market_avg_price: float = 3_000.0
     market_avg_aov: float = 3_000.0
+    # The basket (items against units_per_order) those orders held on average.
+    market_avg_basket: float = 1.0
     # The month this game's rules v2 start: 1 for a new game, the next month
     # for a game already under way when the rules changed (see ecomsim.version).
     rules_from: int = 1

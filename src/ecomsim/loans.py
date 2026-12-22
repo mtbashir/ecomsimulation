@@ -76,6 +76,12 @@ def stock_estimate(team, params, d, world=None, rnd: int | None = None) -> float
     if total <= 0:
         return 0.0
     units = max(total, float(supplier["moq_units"]))
+    if getattr(team, "basket_factor", None):
+        # Category pools: a total is split across the range the way M3 will
+        # split it, so quote that order rather than an average product.
+        from .modules.m03_supply import priced_order, purchase_scale
+        scale = purchase_scale(world, params) if world is not None else params["cogs_scale"]
+        return priced_order(team, params, d, supplier, units, lines, total, scale=scale)[1]
     if lines:
         known = {s["code"]: s for s in params.skus}
         picked = {c: u for c, u in lines.items() if c in known and u > 0}

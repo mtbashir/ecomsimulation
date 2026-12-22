@@ -269,6 +269,9 @@ def apply(f: Founding, team, params, launch_order: bool = True) -> None:
     fulfil_capex, _fulfil_mult = FULFILMENT[f.fulfilment]
 
     team.active_skus = list(f.assortment)
+    if getattr(team, "basket_factor", None):      # a game on category pools
+        from . import mix
+        team.basket_factor = mix.range_basket_factor(f.assortment, params)
     team.sku_prices = {c: float(p) for c, p in (f.prices or {}).items()
                        if c in f.assortment and float(p) > 0}
     team.founding = f
@@ -303,9 +306,9 @@ def apply(f: Founding, team, params, launch_order: bool = True) -> None:
     # Opening stock is bought with the inventory allocation, not handed over.
     unit_cost = _basket_cost(f, params) * _blended_cost_index(f, params)
     units = f.capital_inventory / max(unit_cost, 1.0)
-    weights = {c: float(params.sku(c)["revenue_weight"]) for c in f.assortment}
-    total_w = sum(weights.values()) or 1.0
-    team.inventory = {c: units * w / total_w for c, w in weights.items()}
+    from . import mix
+    shares = mix.expected_shares(f.assortment, params, bool(getattr(team, "basket_factor", None)))
+    team.inventory = {c: units * s for c, s in shares.items()}
     team.cash -= f.capital_inventory
     if launch_order:
         place_launch_order(f, team, params)
@@ -331,7 +334,7 @@ def place_launch_order(f: Founding, team, params) -> None:
 
     team.open_pos, team.payables, team.receivables = [], {}, {}
     team.cod_receivable = 0.0
-    alloc, cost = launch_order(f, params)
+    alloc, cost = launch_order(f, params, pools=bool(getattr(team, "basket_factor", None)))
     team.open_pos.append({"placed": 0, "arrives": 1, "units": alloc, "cost": cost,
                           "supplier": "B", "launch": True})
     m15_cash._schedule(team.payables, 0, cost, params["supplier_terms_days"]
@@ -341,18 +344,21 @@ def place_launch_order(f: Founding, team, params) -> None:
                          "terms_days": float(params["supplier_terms_days"])}
 
 
-def launch_order(f: Founding, params) -> tuple[dict[str, float], float]:
+def launch_order(f: Founding, params, pools: bool = False) -> tuple[dict[str, float], float]:
     """The launch order a set-up places: units by product, and what it costs.
 
     A month of baseline demand, split across the team's own range by how much
-    each line sells, at the landed cost its sourcing and tier give it from the
+    each line sells (with category pools, by the size of its category's
+    market and that category's basket), at the landed cost its sourcing and tier give it from the
     standard supplier - the same cost the engine charges when the stock sells.
     """
     units = (params["baseline_team_revenue"] / params["aov_base"]
              * params["units_per_order"])
-    weights = {c: float(params.sku(c)["revenue_weight"]) for c in f.assortment}
-    total = sum(weights.values()) or 1.0
-    alloc = {c: units * w / total for c, w in weights.items()}
+    from . import mix
+    if pools:
+        units *= mix.range_basket_factor(f.assortment, params)
+    alloc = {c: units * s
+             for c, s in mix.expected_shares(f.assortment, params, pools).items()}
     supplier = next(s for s in params.suppliers if s["code"] == "B")
     cost = sum(u * float(params.sku(c)["unit_cost"]) * float(supplier["cost_index"])
                * cost_multiplier(sourcing_of(f, c), f.tier) * params["cogs_scale"]

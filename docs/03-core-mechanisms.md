@@ -216,42 +216,62 @@ return lever is the exit, at half price.
 
 ---
 
-## Mechanism 8 — Category demand pools (engine 2.4.0)
+## Mechanism 8 — Category markets (engine 2.4.0, resized in 2.5.0)
 
-Shoppers come for a category. With category pools on (every new game), the
-market's orders are split into one pool per category, sized by the combined
-catalogue weight of that category's products:
+Shoppers come for a category. In a game with category pools on (every new
+game), each category is its own market, sized in rupees. Homecare is worth
+half of personal care (skincare, haircare and hygiene together):
+`homecare_market_ratio`, the instructor's estimate, December 2026.
 
-| Category | Share of the market's orders |
+| Category | Share of the market's orders | Items in a typical order |
+|---|---|---|
+| Skincare | 30% | 2.0 |
+| Haircare | 21% | 2.0 |
+| Hygiene | 14% | 3.0 |
+| Homecare | 31% | 3.0 |
+| Baby | 4% | 2.0 |
+
+**Baskets.** Household and hygiene goods are bought several at a time:
+`basket_homecare` and `basket_hygiene`, 1.5x the others. *This is an
+assumption, not data.* The market's average order stays at 2.4 items, the
+level the economy was calibrated on. Letting the average rise instead made
+every store richer and failed invariant I7. How often customers come back is
+the same for every category.
+
+**Competing.** Within each market the usual share logic applies (price,
+quality, delivery, availability, brand, segment fit), segment by segment.
+
+- A store competes only in the categories it sells.
+- Depth counts, with diminishing returns: a store's pull is multiplied by (the
+  share of the category's range it carries) ^ 0.5.
+- Incumbents compete in every category at full depth, so a category no team
+  sells goes entirely to them.
+- New customers' baskets follow the category they came for; repeat customers
+  buy across the store's range.
+- Opening stock, launch orders, first listings and automatic orders are split
+  on the same market sizes, and the set-up page quotes them.
+
+**Price above the market.** A store's net price (after its discount) is
+compared, category by category and like for like, with the rest of the market.
+On top of the ordinary response, the share of shoppers who stay is
+exp(-6.4 x gap^2), so each point costs more than the last. Segments that pay
+more start to leave later. It applies to new and repeat customers.
+
+| Net price above the rest of the market | Orders against pricing at the market |
 |---|---|
-| Skincare | 34% |
-| Haircare | 24% |
-| Hygiene | 24% |
-| Homecare | 14% |
-| Baby | 4% |
+| +5% | -7% |
+| +10% | -16% |
+| +20% | -36% |
+| +30% | -55% |
+| +50% | -83% |
 
-Within each pool the usual share logic applies (price, quality, delivery,
-availability, brand, segment fit), segment by segment. Two things are new:
+(Averages of 12 games, a balanced team with a home- or beauty-led range.)
+Contribution peaks about 15-20% above the market, but the score peaks at 0-5%,
+because growth and share pay for the margin.
 
-- **A store competes only in the categories it sells.** One that carries no
-  homecare wins no homecare orders.
-- **Depth counts, with diminishing returns.** A store's pull in a category is
-  multiplied by (its share of that category's catalogue weight) ^ 0.5, so one
-  product of five competes, but less than the full line.
-
-Incumbent brands compete in every category at full depth. A category no team
-sells goes entirely to them.
-
-New customers' baskets follow the category they came for; repeat customers
-buy across the store's range. Repeat demand is not split by category.
-
-**What it changes for teams.** Category choice now sets how many shoppers a
-store can reach, not only what each order is worth. A narrow or small-category
-range faces a smaller market, with fewer rivals in it if few teams chose it.
-
-**Known gap.** Low-price ranges score about half of skincare ranges, pools on
-or off (`tools/category_check.py`), because a cheaper order carries the same
-fixed costs. Pools do not cause this; it needs a separate fix.
+**Range choice.** `tools/category_check.py` plays teams that differ only in
+range, using ranges founding allows (12-18 products). A home-led range scores
+79% of a beauty-led one (61% before pools): harder, not hopeless.
 
 ## Interaction summary
 

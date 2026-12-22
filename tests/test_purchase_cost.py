@@ -13,8 +13,8 @@ from ecomsim.web import db, service
 PARAMS = P.load({"n_teams": 2, "events_enabled": 0})
 
 
-def _bought(scaled: bool):
-    world = bootstrap.new_world(PARAMS, run_id="po")
+def _bought(scaled: bool, pools: bool = False):
+    world = bootstrap.new_world(PARAMS, run_id="po", category_pools=pools)
     world.scaled_purchases = scaled
     tid = next(iter(world.teams))
     run_round(world, PARAMS, {tid: {"7.1": 5000.0}})
@@ -82,6 +82,6 @@ def test_process_round_runs_on_the_games_switch(tmp_path, on):
     world = db.load_world(con)
     assert world.scaled_purchases is on
     (po,) = [p for p in world.teams["team_01"].open_pos if p["placed"] == 1]
-    _, _, ref = _bought(on)
+    _, _, ref = _bought(on, pools=True)       # new games run category pools
     assert po["cost"] / sum(po["units"].values()) == pytest.approx(
         ref["cost"] / sum(ref["units"].values()), rel=0.02)
