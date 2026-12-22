@@ -109,7 +109,7 @@ def test_off_range_stock_is_listed_at_what_the_opening_order_charged(old_opening
     assert t["team_id"] == "team_01"
     assert {l["sku"] for l in t["lines"]} == {SERUM, OIL}
     params = service.load_params(con)
-    tmpl = bootstrap.new_team(params, "x").open_pos[0]
+    tmpl = bootstrap.new_team(params, "x", pools=True).open_pos[0]
     for l in t["lines"]:
         assert l["units"] == pytest.approx(tmpl["units"][l["sku"]])
         sku = params.sku(l["sku"])

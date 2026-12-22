@@ -97,7 +97,7 @@ def run(world, params, resolved, ctx) -> None:
             # figure matches the funnel's stock line exactly.
             "weeks_cover": sum(team.inventory.values()) * 4.33
                            / max(ctx.get("units_sold", {}).get(tid)
-                                 or ctx["orders"][tid] * params["units_per_order"], 1.0),
+                                 or ctx["orders"][tid] * mix.units_per_order(team, params), 1.0),
             "cs_backlog": ctx["cs_backlog"][tid],
             "delivery_success": ctx["courier_success"][tid],
             "rto_rate": ctx["rto_rate"][tid],

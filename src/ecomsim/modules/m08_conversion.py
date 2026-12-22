@@ -106,6 +106,8 @@ def _conversion_rate(team, params, ctx) -> float:
         m_price = _clamp(price_index ** params["price_elasticity_fair"], 0.05, 1.8)
     else:
         m_price = _clamp(price_index ** params["price_elasticity"], 0.5, 1.8)
+    # Shoppers a price well above the rest of the market turns away (M7).
+    m_price *= ctx.get("price_keep", {}).get(tid, 1.0)
     m_ux = _clamp(1 + params["ux_cr_coef"] * (team.ux_score - 0.5), 0.75, 1.25)
     # Prior round's rating: ratings never affect the round in which they are earned.
     m_rating = _clamp(1 + params["rating_cr_coef"] * (team.rating - 4.0), 0.70, 1.20)

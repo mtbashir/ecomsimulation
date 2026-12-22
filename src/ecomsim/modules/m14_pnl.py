@@ -9,6 +9,8 @@ the line; payroll, warehouse, technology and research sit below.
 """
 from __future__ import annotations
 
+from .. import mix
+
 MARKETING_DECISIONS = ["3.1", "3.2", "3.3", "3.4", "3.5", "3.7", "3.8", "3.9"]
 
 
@@ -27,7 +29,7 @@ def _inventory_costs(team, params, ctx, tid: str) -> tuple[float, float]:
     value = units * unit_cost
     holding = value * params["inventory_holding_rate"]
 
-    demand_units = max(ctx["orders"][tid] * params["units_per_order"], 1.0)
+    demand_units = max(ctx["orders"][tid] * mix.units_per_order(team, params), 1.0)
     cover_rounds = units / demand_units
     excess = max(0.0, cover_rounds - params["inventory_obsolescence_rounds"])
     ageing = min(value, excess * demand_units * unit_cost) * 0.10

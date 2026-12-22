@@ -21,7 +21,8 @@ AI_ROSTER = [
 
 def new_world(params, n_teams: int | None = None, run_id: str = "run",
               ai_competitors: int | None = None,
-              ai_aggression: float | None = None) -> WorldState:
+              ai_aggression: float | None = None,
+              category_pools: bool | None = None) -> WorldState:
     n_teams = int(n_teams or params["n_teams"])
     world = WorldState(run_id=run_id)
     world.scaled_purchases = True
@@ -29,12 +30,13 @@ def new_world(params, n_teams: int | None = None, run_id: str = "run",
     # Category demand pools: engine-only runs follow the parameter (off by
     # default, so calibration and the harness keep the tested model unless
     # asked); the web game switches them on per game (db.category_pools_from).
-    world.category_pools = bool(params["category_pools"])
+    world.category_pools = bool(params["category_pools"] if category_pools is None
+                                else category_pools)
     # world.loans stays False here: borrowing as a decision is a classroom
     # rule the web game switches on per month (db.loans_from). Engine-only runs
     # - calibration, the archetype harness - keep the automatic credit line.
     world.teams = {
-        f"team_{i + 1:02d}": new_team(params, f"team_{i + 1:02d}")
+        f"team_{i + 1:02d}": new_team(params, f"team_{i + 1:02d}", world.category_pools)
         for i in range(n_teams)
     }
 
@@ -140,7 +142,7 @@ def _steady_brand(params) -> tuple[float, float]:
     return min(1.0, brand), min(1.0, creative)
 
 
-def new_team(params, team_id: str) -> TeamState:
+def new_team(params, team_id: str, pools: bool = False) -> TeamState:
     team = TeamState(team_id=team_id, cash=params["starting_cash"])
     team.brand_equity, team.creative_quality = _steady_brand(params)
     # The lag in M5 peaks at t-1, so a going concern also opens with three
@@ -153,19 +155,21 @@ def new_team(params, team_id: str) -> TeamState:
 
     # Opening stock at the configured weeks of cover.
     baseline_orders = params["baseline_team_revenue"] / params["aov_base"]
-    units = baseline_orders * params["units_per_order"]
+    from . import mix
+    if pools:
+        team.basket_factor = mix.range_basket_factor(team.active_skus, params)
+    units = baseline_orders * mix.units_per_order(team, params)
     weeks = params["starting_inventory_weeks"]
-    total_weight = sum(float(s["revenue_weight"]) for s in active)
+    shares = mix.expected_shares(team.active_skus, params, pools)
     for sku in active:
-        share = float(sku["revenue_weight"]) / total_weight
-        team.inventory[sku["code"]] = units * share * (weeks / 4.33)
+        team.inventory[sku["code"]] = units * shares[sku["code"]] * (weeks / 4.33)
 
     team.cohorts = _seed_cohorts(params)
-    _seed_pipeline(team, params, active, units)
+    _seed_pipeline(team, params, active, units, shares)
     return team
 
 
-def _seed_pipeline(team, params, active, units_per_round) -> None:
+def _seed_pipeline(team, params, active, units_per_round, shares) -> None:
     """Put the team mid-cycle: stock arriving, suppliers owed, COD in transit.
 
     A going concern is not at a standstill. Seeding discrete lumps - two whole
@@ -176,11 +180,7 @@ def _seed_pipeline(team, params, active, units_per_round) -> None:
     exactly C each round, spread across the rounds its terms span.
     """
     supplier = next(s for s in params.suppliers if s["code"] == "B")
-    total_weight = sum(float(s["revenue_weight"]) for s in active)
-    alloc = {
-        s["code"]: units_per_round * float(s["revenue_weight"]) / total_weight
-        for s in active
-    }
+    alloc = {s["code"]: units_per_round * shares[s["code"]] for s in active}
     cost = sum(
         alloc[s["code"]] * float(s["unit_cost"]) * float(supplier["cost_index"])
         * params["cogs_scale"]

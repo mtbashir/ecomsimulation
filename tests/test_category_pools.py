@@ -1,7 +1,7 @@
 """Category demand pools (M7).
 
-Shoppers come for a category: each category is its own pool, sized by the
-catalogue, and a store competes only for the categories it sells. New games
+Shoppers come for a category: each category is its own pool, sized in
+rupees, and a store competes only for the categories it sells. New games
 run them from month 1; a game already trading keeps one shared pool unless the
 instructor switches it from a month not yet run.
 """
@@ -13,7 +13,7 @@ import pytest
 
 from ecomsim import bootstrap, mix, params as P
 from ecomsim.engine import run_round
-from ecomsim.modules.m07_share import category_weights
+from ecomsim.modules.m07_share import category_weights, price_keep
 from ecomsim.web import db, service
 
 PARAMS = P.load({"n_teams": 3, "events_enabled": 0, "category_pools": 1})
@@ -41,7 +41,61 @@ def test_engine_runs_keep_one_pool_unless_asked():
 def test_category_shares_follow_the_catalogue_and_add_up():
     cats = category_weights(PARAMS)
     assert sum(share for share, _ in cats.values()) == pytest.approx(1.0)
-    assert cats["skincare"][0] > cats["homecare"][0] > cats["baby"][0]
+    assert cats["skincare"][0] > cats["hygiene"][0] > cats["baby"][0]
+
+
+def test_homecare_is_half_of_personal_care_in_rupees():
+    price = {s["code"]: float(s["list_price"]) for s in PARAMS.skus}
+    value = {cat: sum(w * price[c] for c, w in units.items())
+             for cat, units in mix.market_units(PARAMS).items()}
+    personal = sum(value[c] for c in mix.PERSONAL_CARE)
+    assert value["homecare"] / personal == pytest.approx(0.5)
+
+
+def test_everyday_baskets_are_bigger_and_the_market_average_does_not_move():
+    basket = mix.category_basket(PARAMS)
+    assert basket["homecare"] > 1.4 * basket["skincare"]
+    orders = {cat: share for cat, (share, _) in category_weights(PARAMS).items()}
+    assert sum(orders[c] * basket[c] for c in basket) == pytest.approx(1.0)
+
+
+def test_each_point_above_the_market_costs_more_shoppers_than_the_last():
+    seg = next(s for s in PARAMS.segments if s["code"] == "urban_convenience")
+    keep = [price_keep(g / 100, seg, PARAMS) for g in (0, 10, 20, 30)]
+    assert keep[0] == 1.0
+    lost = [a - b for a, b in zip(keep, keep[1:])]
+    assert lost[0] < lost[1] < lost[2]
+
+
+def _priced(mult, discount=0.0):
+    """Orders of a team priced `mult` x the catalogue, over three months."""
+    world = _world()
+    tid = list(world.teams)[0]
+    team = world.teams[tid]
+    team.sku_prices = {c: float(PARAMS.sku(c)["list_price"]) * mult for c in team.active_skus}
+    for _ in range(3):
+        run_round(world, PARAMS, {tid: {"2.2": discount}})
+    return sum(h["orders"] for h in world.teams[tid].history)
+
+
+def test_fifty_per_cent_above_the_market_collapses_sales():
+    base = _priced(1.0)
+    assert _priced(1.1) > 0.7 * base
+    assert _priced(1.5) < 0.35 * base
+
+
+def test_the_price_that_counts_is_after_the_discount():
+    assert _priced(1.5, discount=1 / 3) > 2 * _priced(1.5)
+
+
+def test_stock_is_bought_for_the_basket_customers_want():
+    world = _world()
+    team = list(world.teams.values())[0]
+    for _ in range(3):
+        run_round(world, PARAMS, {})
+        h = team.history[-1]
+        assert h["units_sold"] / h["orders"] == pytest.approx(
+            mix.units_per_order(team, PARAMS), rel=0.03)
 
 
 def test_contested_orders_are_conserved_across_pools():
@@ -70,7 +124,10 @@ def test_a_narrow_range_competes_for_fewer_shoppers_only_with_pools():
     _homecare_only(narrow, tid)
     wide_ctx = run_round(copy.deepcopy(base), PARAMS, {})
     narrow_ctx = run_round(narrow, PARAMS, {})
-    assert narrow_ctx["potential"][tid] < 0.5 * wide_ctx["potential"][tid]
+    # New shoppers; repeat customers come back whatever the range.
+    def new(ctx):
+        return ctx["potential"][tid] - ctx["repeat_demand"][tid]
+    assert new(narrow_ctx) < 0.7 * new(wide_ctx)
 
     off = _world(False)
     off_narrow = copy.deepcopy(off)

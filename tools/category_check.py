@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
-from ecomsim import bootstrap, params as P, scoring  # noqa: E402
+from ecomsim import bootstrap, mix, params as P, scoring  # noqa: E402
 from ecomsim.engine import run_game  # noqa: E402
 from strategies.archetypes import ARCHETYPES  # noqa: E402
 
@@ -34,13 +34,16 @@ def ranges(p) -> dict[str, list[str]]:
     for s in p.skus:
         by_cat.setdefault(str(s["category"]), []).append(s["code"])
     default = [s["code"] for s in bootstrap._active_skus(p)]
+    skin, hair, hyg, home, baby = (by_cat[c] for c in (
+        "skincare", "haircare", "hygiene", "homecare", "baby"))
+    # Every range a founding team can really choose: 12 to 18 products.
     return {
-        "default range": default,
-        "skincare + haircare": by_cat["skincare"] + by_cat["haircare"],
-        "hygiene + homecare": by_cat["hygiene"] + by_cat["homecare"],
-        "skincare only": by_cat["skincare"],
-        "homecare only": by_cat["homecare"],
-        "baby + hygiene": by_cat["baby"] + by_cat["hygiene"],
+        "default (14)": default,
+        "beauty-led (12)": skin + hair + hyg[:3],
+        "everyday, no skincare (15)": hair + hyg + home + baby,
+        "home-led (12)": home + hyg + baby + hair[:1],
+        "personal care, no home (14)": skin + hair + hyg,
+        "broad (18)": skin + hair + hyg + home,
     }
 
 
@@ -57,12 +60,22 @@ def value_index(p, codes: list[str], default: list[str]) -> float:
 
 
 def set_range(team, p, codes: list[str]) -> None:
-    """Same opening stock in units, spread over the new range by weight."""
-    units = sum(team.inventory.values())
+    """Give a team this range, with opening stock and the order on its way
+    split and sized for it, as founding does."""
+    pools = bool(p["category_pools"])
+    before = mix.units_per_order(team, p)
     team.active_skus = list(codes)
-    weights = {c: float(p.sku(c)["revenue_weight"]) for c in codes}
-    total = sum(weights.values())
-    team.inventory = {c: units * w / total for c, w in weights.items()}
+    if pools:
+        team.basket_factor = mix.range_basket_factor(codes, p)
+    scale = mix.units_per_order(team, p) / before
+    shares = mix.expected_shares(codes, p, pools)
+
+    def split(units):
+        return {c: units * scale * s for c, s in shares.items()}
+
+    team.inventory = split(sum(team.inventory.values()))
+    for po in team.open_pos:
+        po["units"] = split(sum(po["units"].values()))
 
 
 def main() -> int:
@@ -71,15 +84,17 @@ def main() -> int:
     ap.add_argument("--games", type=int, default=24)
     ap.add_argument("--sized", type=int, default=1,
                     help="1: each team scales its spending to its range's order value")
+    ap.add_argument("--set", action="append", default=[], help="parameter=value")
     args = ap.parse_args()
 
-    p = P.load({"category_pools": args.pools, "n_teams": 6})
+    p = P.load({"category_pools": args.pools, "n_teams": 6,
+                **{k: float(v) for k, v in (x.split("=") for x in args.set)}})
     names = list(ranges(p))
     scores = {n: [] for n in names}
     orders = {n: [] for n in names}
     insolvent = {n: 0 for n in names}
     balanced = ARCHETYPES["balanced"]
-    value = {n: value_index(p, ranges(p)[n], ranges(p)["default range"]) for n in names}
+    value = {n: value_index(p, ranges(p)[n], ranges(p)["default (14)"]) for n in names}
     seats: dict[str, str] = {}
 
     def strategy(w, r, tid, v):
@@ -107,11 +122,11 @@ def main() -> int:
 
     print(f"category pools {'ON' if args.pools else 'OFF'}, {args.games} games, 6 teams, "
           f"balanced strategy{', spend sized to range value' if args.sized else ''}")
-    print(f"{'range':22} {'score':>6} {'orders (12 months)':>20} {'insolvent':>10}")
+    print(f"{'range':28} {'score':>6} {'orders (12 months)':>20} {'insolvent':>10}")
     means = {n: st.mean(scores[n]) for n in names}
     mean_orders = {n: st.mean(orders[n]) for n in names}
     for n in sorted(names, key=lambda n: -means[n]):
-        print(f"{n:22} {means[n]:6.1f} {mean_orders[n]:20,.0f} {insolvent[n]:10d}")
+        print(f"{n:28} {means[n]:6.1f} {mean_orders[n]:20,.0f} {insolvent[n]:10d}")
 
     median_score = st.median(means.values())
     median_orders = st.median(mean_orders.values())

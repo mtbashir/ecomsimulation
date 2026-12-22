@@ -77,15 +77,17 @@ def _list(team, params, code: str) -> None:
 
 def expected_units(team, params) -> float:
     """A month of units at the team's current pace."""
+    from . import mix
     if team.history and team.history[-1].get("units_sold"):
         return float(team.history[-1]["units_sold"])
     return (params["baseline_team_revenue"] / params["aov_base"]
-            * params["units_per_order"])
+            * mix.units_per_order(team, params))
 
 
 def listing_units(team, params, added: list[str]) -> dict[str, float]:
     """Each added product's first order: its catalogue share of a month."""
     codes = list(team.active_skus) + list(team.pending_lines) + list(added)
-    total = sum(float(params.sku(c)["revenue_weight"]) for c in codes) or 1.0
+    from . import mix
+    shares = mix.expected_shares(codes, params, pools=bool(getattr(team, "basket_factor", None)))
     month = expected_units(team, params)
-    return {c: month * float(params.sku(c)["revenue_weight"]) / total for c in added}
+    return {c: month * shares[c] for c in added}

@@ -44,7 +44,7 @@ def run(world, params, resolved, ctx) -> None:
 
         units_available = sum(team.inventory.values())
         ctx.setdefault("stock_capacity", {})[tid] = (
-            units_available / params["units_per_order"]
+            units_available / mix.units_per_order(team, params)
         )
         ctx.setdefault("instock_ratio", {})[tid] = _instock_ratio(team, params)
 
@@ -238,7 +238,7 @@ def automatic_units(team, params, d, supplier, expected_orders: float) -> float:
     # months of COGS, which this business cannot fund.
     target_weeks = round_weeks / 2 + lead_weeks + safety_weeks
 
-    units_needed_per_week = expected_orders * params["units_per_order"] / round_weeks * (
+    units_needed_per_week = expected_orders * mix.units_per_order(team, params) / round_weeks * (
         round_weeks / 4.33) / params["round_months"]
 
     on_hand = (sum(team.inventory.values())

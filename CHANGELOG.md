@@ -10,6 +10,30 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.5.0 — 2026-12-23
+
+### Category markets: size, baskets and price (M7, M8, M9)
+
+*Applies to:* games on category pools (new games from month 1, or a running
+game from the month the instructor picks). Games without pools give results
+identical to 2.3.0.
+
+- **Market size.** Homecare is worth half of personal care in rupees
+  (`homecare_market_ratio`, instructor's estimate); it was 14% of orders.
+- **Baskets.** Homecare and hygiene orders hold 1.5x the items of the others
+  (about 3 against 2), an assumption to calibrate. The market average stays 2.4.
+- **Price.** Shoppers leave faster with each point a store's net price sits
+  above the rest of the market (`price_drop_curve`); at +50% orders fall 83%.
+  Before, profit kept rising to +75%. Repeat customers, who ignored price in
+  the share step, now respond to it.
+- **Fixed from 2.4.0:** opening stock, launch orders, first listings and the
+  loan estimate were split by catalogue weights, not market sizes; the set-up
+  page's demand shares and the launch preview ignored category pools.
+- `tools/category_check.py` now tests only ranges founding allows. The 2.4.0
+  note that low-price ranges score "about half" came from ranges no team can
+  choose; for real ranges it was 61%, and is now 79%.
+- All thirteen invariants pass with pools on and off.
+
 ## Engine 2.4.0 — 2026-12-22
 
 ### Category demand pools (M7, M9)

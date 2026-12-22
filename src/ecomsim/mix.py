@@ -44,32 +44,127 @@ def catalogue_shares(team, params) -> dict[str, float]:
     return {c: float(params.sku(c)["revenue_weight"]) / total for c in codes}
 
 
+PERSONAL_CARE = ("skincare", "haircare", "hygiene")
+CATEGORY_BASKET = {"homecare": "basket_homecare", "hygiene": "basket_hygiene"}
+
+
+def market_units(params) -> dict[str, dict[str, float]]:
+    """Category -> product -> weight in units, for category pools.
+
+    The catalogue's weights, with homecare resized so its market is worth
+    homecare_market_ratio of personal care in rupees.
+    """
+    out: dict[str, dict[str, float]] = {}
+    value: dict[str, float] = {}
+    for sku in params.skus:
+        cat, w = str(sku["category"]), float(sku["revenue_weight"])
+        out.setdefault(cat, {})[sku["code"]] = w
+        value[cat] = value.get(cat, 0.0) + w * float(sku["list_price"])
+    personal = sum(value.get(c, 0.0) for c in PERSONAL_CARE)
+    if personal > 0 and value.get("homecare"):
+        k = params["homecare_market_ratio"] * personal / value["homecare"]
+        out["homecare"] = {c: w * k for c, w in out["homecare"].items()}
+    return out
+
+
+def category_basket(params) -> dict[str, float]:
+    """Items in each category's typical order, against units_per_order.
+
+    Everyday categories are bought several at a time. Scaled so the whole
+    market's average order still holds units_per_order items: the economy was
+    calibrated on that average, and letting it rise makes every store richer
+    (contribution margin +3 points) and research stops paying (I7).
+    """
+    units = {cat: sum(w.values()) for cat, w in market_units(params).items()}
+    raw = {cat: (params[CATEGORY_BASKET[cat]] if cat in CATEGORY_BASKET else 1.0)
+           for cat in units}
+    average = sum(units.values()) / sum(units[c] / raw[c] for c in units)
+    return {c: raw[c] / average for c in units}
+
+
+def expected_shares(codes, params, pools: bool = True) -> dict[str, float]:
+    """Share of units by product a range should expect to sell, before it has
+    sales of its own: what opening stock, launch orders and first listings are
+    split on. With category pools a line follows the size of its category's
+    market and how much of that category the range carries."""
+    codes = list(codes)
+    out = {}
+    if pools:
+        for cat, weights in market_units(params).items():
+            have = {c: w for c, w in weights.items() if c in codes}
+            if not have:
+                continue
+            size, carried = sum(weights.values()), sum(have.values())
+            reach = size * (carried / size) ** params["category_depth_exponent"]
+            out.update({c: reach * w / carried for c, w in have.items()})
+    else:
+        out = {c: float(params.sku(c)["revenue_weight"]) for c in codes}
+    total = sum(out.values()) or 1.0
+    return {c: out[c] / total for c in codes}
+
+
+def range_basket_factor(codes, params) -> float:
+    """What a range's typical order should hold before it has traded, against
+    units_per_order: its categories' orders in proportion to their markets."""
+    basket, units = category_basket(params), 0.0
+    orders = 0.0
+    for cat, weights in market_units(params).items():
+        w = sum(v for c, v in weights.items() if c in set(codes))
+        units += w
+        orders += w / basket[cat]
+    return units / orders if orders > 0 else 1.0
+
+
+def units_per_order(team, params) -> float:
+    """Items in this store's typical order, at its latest mix of categories."""
+    return params["units_per_order"] * (getattr(team, "basket_factor", None) or 1.0)
+
+
+def category_orders(team, params, ctx) -> dict[str, float]:
+    """This store's orders by the category they came for: new customers from
+    the pools (M7), repeat customers across the range it sells."""
+    won = (ctx.get("category_won") or {}).get(team.team_id)
+    if not won:
+        return {}
+    carried, basket = set(active(team, params)), category_basket(params)
+    own = {cat: sum(v for c, v in w.items() if c in carried) / basket[cat]
+           for cat, w in market_units(params).items()}
+    total = sum(own.values()) or 1.0
+    repeat = ctx.get("repeat_demand", {}).get(team.team_id, 0.0)
+    return {cat: won.get(cat, 0.0) + repeat * own[cat] / total for cat in own}
+
+
+def basket_factor(team, params, ctx) -> float:
+    """Items per order this month against units_per_order."""
+    orders = category_orders(team, params, ctx)
+    total = sum(orders.values())
+    if total <= 0:
+        return range_basket_factor(active(team, params), params)
+    basket = category_basket(params)
+    return sum(v * basket[c] for c, v in orders.items()) / total
+
+
 def category_shares(team, params, ctx) -> dict[str, float]:
     """Each line's share of units when orders arrive by category.
 
     With category pools (M7), new customers came for a category: their orders
-    go to that category's products, by catalogue weight within it. Repeat
-    customers buy across the range as before. Without pools, or before M7 has
-    run, this is the catalogue share.
+    go to that category's products, by catalogue weight within it, and carry
+    that category's typical number of items. Repeat customers buy across the
+    range. Without pools, or before M7 has run, this is the catalogue share.
     """
     shares = catalogue_shares(team, params)
-    won = (ctx.get("category_won") or {}).get(team.team_id)
-    if not won:
+    orders = category_orders(team, params, ctx)
+    if sum(orders.values()) <= 0:
         return shares
-    by_cat: dict[str, float] = {}
+    basket = category_basket(params)
+    in_cat: dict[str, float] = {}
     for code, w in shares.items():
-        by_cat[str(params.sku(code)["category"])] = by_cat.get(
-            str(params.sku(code)["category"]), 0.0) + w
-    new = sum(won.values())
-    repeat = ctx.get("repeat_demand", {}).get(team.team_id, 0.0)
-    if new + repeat <= 0:
-        return shares
+        cat = str(params.sku(code)["category"])
+        in_cat[cat] = in_cat.get(cat, 0.0) + w
     out = {}
     for code, w in shares.items():
         cat = str(params.sku(code)["category"])
-        within = w / by_cat[cat] if by_cat.get(cat) else 0.0
-        mix_cat = (won.get(cat, 0.0) + repeat * by_cat.get(cat, 0.0)) / (new + repeat)
-        out[code] = mix_cat * within
+        out[code] = orders[cat] * basket[cat] * w / in_cat[cat]
     total = sum(out.values()) or 1.0
     return {c: v / total for c, v in out.items()}
 
@@ -240,7 +335,7 @@ def basket(team, params, ctx, d, reference: dict[str, float],
     """
     lines = demand(team, params, ctx, d, reference)
     orders = ctx.get("orders", {}).get(team.team_id, 0.0)
-    units = orders * params["units_per_order"]
+    units = orders * units_per_order(team, params)
     push = {c: 0.0 for c in lines}
     campaigns = {c: [] for c in lines}
     if units > 0:
@@ -473,7 +568,8 @@ def demand_shares(team, params) -> dict[str, float]:
     Falls back to the catalogue for a month with no product record, and for a
     line that sold nothing because it was not on the shelf.
     """
-    base = catalogue_shares(team, params)
+    base = (expected_shares(active(team, params), params)
+            if getattr(team, "basket_factor", None) else catalogue_shares(team, params))
     last = (team.history[-1].get("products") if team.history else None) or []
     wanted = {r["code"]: float(r.get("wanted") or 0.0) for r in last if r.get("code") in base}
     total = sum(wanted.values())

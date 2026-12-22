@@ -47,6 +47,12 @@ def run(world, params, resolved, ctx) -> None:
     ref_prices: dict[str, float] = {}
     ctx["fair_pricing"] = bool(getattr(world, "fair_pricing", False))
     ctx["category_pools"] = bool(getattr(world, "category_pools", False))
+    for team in world.teams.values():
+        from .. import mix
+        if not ctx["category_pools"]:
+            team.basket_factor = None
+        elif getattr(team, "basket_factor", None) is None:
+            team.basket_factor = mix.range_basket_factor(mix.active(team, params), params)
 
     for team in world.teams.values():
         tid = team.team_id

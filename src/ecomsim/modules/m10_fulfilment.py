@@ -6,6 +6,8 @@ line is what teaches COD economics.
 """
 from __future__ import annotations
 
+from .. import mix
+
 DEFAULT_MIX = {"speed": 0.30, "value": 0.40, "wide": 0.30}
 
 
@@ -74,7 +76,7 @@ def _courier(params, code: str) -> dict:
 
 def _stage_rto_stock(team, params, rto_orders: float, ctx) -> None:
     """RTO units rejoin sellable stock next round, less those damaged in transit."""
-    units = rto_orders * params["units_per_order"] * params["rto_recovery"]
+    units = rto_orders * mix.units_per_order(team, params) * params["rto_recovery"]
     # Back in the proportions that went out.
     shipped = {c: v["sold"] for c, v in ctx.get("sku_sales", {}).get(team.team_id, {}).items()}
     total = sum(shipped.values())

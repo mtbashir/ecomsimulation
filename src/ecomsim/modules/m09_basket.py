@@ -56,7 +56,7 @@ def run(world, params, resolved, ctx) -> None:
         gross = sum(v["gross"] for v in sales.values())
         aov = gross / orders if orders > 0 else (
             sum(v["share"] * v["net_price"] for v in lines.values())
-            * params["units_per_order"] * ship * lift)
+            * mix.units_per_order(team, params) * ship * lift)
         aovs[tid] = aov
         ctx.setdefault("aov", {})[tid] = aov
         ctx.setdefault("gross_revenue", {})[tid] = gross
@@ -65,6 +65,9 @@ def run(world, params, resolved, ctx) -> None:
 
     if aovs:
         world.market_avg_aov = sum(aovs.values()) / len(aovs)
+        world.market_avg_basket = sum(
+            (getattr(t, "basket_factor", None) or 1.0) for t in world.teams.values()
+        ) / len(world.teams)
 
 
 def _unit_net_price(team, params, d, code: str) -> float:
@@ -187,7 +190,7 @@ def _consume_stock(team, params, orders: float, ctx, lines: dict, terms: dict,
     """
     tid = team.team_id
     d = ctx["resolved"][tid]
-    base_units = orders * params["units_per_order"]
+    base_units = orders * mix.units_per_order(team, params)
     uplift = terms["uplift"]
     pack_reach = (params["bundle_revenue_share"] / params["bundle_aov_coef"]
                   if params["bundle_aov_coef"] > 0 else 0.0)
