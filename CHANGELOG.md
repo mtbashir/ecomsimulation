@@ -10,6 +10,19 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.6.1 — 2026-12-23
+
+- **MR-01 costs PKR 150,000** (75,000 at set-up), up from 40,000. It reads three
+  months ahead, so it pays when bought every third month (+0.3 to +0.5 points
+  in the paired check) and loses when bought every month (-0.2 to -0.4). A game
+  that began before 2.6.0 keeps the price its teams paid.
+- The suite's selective buyer now buys MR-01 every third month and keeps using
+  the last reading. All thirteen invariants pass with pools on and off.
+- **Re-run on category rules** (Games page, for this game and past ones):
+  plays a game again with its teams' own decisions, each category as its own
+  market, and compares the two in a workbook. The same decisions are also
+  played on the old shared market as a control. The game is never written to.
+
 ## Engine 2.6.0 — 2026-12-23
 
 ### Category sizes are sold as research (MR-01, set-up)

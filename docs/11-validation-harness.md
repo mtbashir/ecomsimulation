@@ -183,7 +183,8 @@ paired run puts all three in one game at one variation against the same five
 opponents, so the only difference between them is what they bought and what
 they did with it. It reads +0.3 to +0.5 and is stable from 120 games up.
 
-It currently passes on **one study**. MR-01 earns its 40,000 a month; every
+It currently passes on **one study**. MR-01 earns its 150,000 when bought every
+third month, since it reads three months ahead; bought monthly it loses. Every
 response to MR-17's warning loses money, because stock binds in 2% of
 team-rounds and nothing learned about supply has a decision worth improving.
 The open item is in `13-calibration-log.md`.

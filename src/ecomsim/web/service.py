@@ -34,7 +34,11 @@ def load_params(con):
     over["n_teams"] = len(db.accounts(con, "team"))
     if db.capital(con):
         over.setdefault("starting_cash", db.capital(con))
-    return P.load(over)
+    params = P.load(over)
+    if not db.setup_research(con):       # began before engine 2.6.0
+        for s in params.studies:
+            s["price"] = db.OLD_STUDY_PRICES.get(s["code"], s["price"])
+    return params
 
 
 def brands(con) -> dict[str, str]:

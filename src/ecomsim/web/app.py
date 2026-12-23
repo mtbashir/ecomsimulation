@@ -1643,6 +1643,28 @@ def register_routes(app: Flask) -> None:
             audit=db.audit(con, 200),
             size=path.stat().st_size)
 
+    def _rerun(con):
+        """The game played again on the category rules (web/rerun.py). It
+        reads the game and never writes to it."""
+        from . import rerun
+        made = rerun.workbook(con)
+        if made is None:
+            abort(404)
+        data, filename = made
+        return Response(
+            data, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+    @app.route("/admin/rerun.xlsx")
+    @login_required("admin")
+    def admin_rerun():
+        return _rerun(g.db)
+
+    @app.route("/admin/games/<archive_id>/rerun.xlsx")
+    @login_required("admin")
+    def admin_past_rerun(archive_id):
+        return _rerun(_past(archive_id)[1])
+
     @app.route("/admin/games/<archive_id>/download")
     @login_required("admin")
     def admin_past_download(archive_id):
