@@ -5,6 +5,12 @@ from ecomsim import bootstrap, params as P, positioning
 from ecomsim.engine import run_round
 from ecomsim.web import db
 
+
+@pytest.fixture(autouse=True)
+def _new_games_on(monkeypatch):
+    monkeypatch.setattr(db, "POSITIONING_FOR_NEW_GAMES", True)
+
+
 EARN = {"1.5": "premium", "3.8": 400_000, "3.9": 550_000, "7.4": 250_000}
 
 
