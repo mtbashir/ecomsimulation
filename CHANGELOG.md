@@ -10,11 +10,13 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
-## Engine 2.7.0 — 2026-12-24 (branch `modular-sim`)
+## Engine 2.7.0 — 2026-12-24
 
 ### Price judged against what the brand has earned (M7, M8)
 
-*Applies to:* new games (`positioning_rules`). Not on the current live site.
+*Applies to:* new games (`positioning_rules`) on version 2. The current site has
+the code for the re-run workbook only: its games stay on the earlier rules
+(`db.POSITIONING_FOR_NEW_GAMES`).
 
 - **Before:** a high price was penalised four times, whoever was buying and
   whatever the brand had done to deserve it.
@@ -25,7 +27,7 @@ switches; `docs/01-decision-list.md` is the decision list as built.
   to go to whichever store had visitors to spare, whatever it charged.
 - Brand standing appears in the team report and workbook.
 - The re-run workbook (Games page) uses these rules, and shows each team's
-  standing and price against the market.
+  standing, price against the market and set-up choices.
 - New: `tools/position_check.py`.
 
 ## Engine 2.6.1 — 2026-12-23
