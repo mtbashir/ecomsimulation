@@ -948,7 +948,7 @@ def test_scoring_guide_publishes_the_anchors_the_engine_uses(game):
     for name, pts, _s, measures in SCORECARD:
         assert tc(name).replace("&", "&amp;") in page
     # the briefing page reads the same table, not a hand-written copy
-    for _name, _pts, _s, rows in published():
+    for _name, _pts, _s, rows in published(profit=True):
         for label, _p, where in rows:
             assert label in page
     # a new game is on rules v2 from month 1: profitability against the best team

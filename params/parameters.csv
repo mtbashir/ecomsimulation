@@ -43,12 +43,16 @@ basket_homecare,M9,1.5,1.0,2.0,0.5,3.0,multiplier,,Category pools: items in a ho
 basket_hygiene,M9,1.5,1.0,2.0,0.5,3.0,multiplier,,Category pools: items in a hygiene order against units_per_order. Assumption to be calibrated
 price_drop_curve,M7,6.4,3.0,10.0,0.0,20.0,coefficient,,Category pools: how fast shoppers leave as net price rises above the rest of the market. The loss accelerates with the square of the gap
 price_drop_tolerance,M7,0.5,0.0,1.0,0.0,1.0,ratio,,Category pools: how much of a segment's extra willingness to pay delays the price drop
+profit_scoring,M17,0,0,1,0,1,switch,,Score rupees earned and profitable orders beside margins. A team that stops trading or ends insolvent is held back. On for new web games
+max_units_per_line,M3,50000,20000,100000,5000,1000000,units,,The most units of one product a team may order in a month. Anything larger is a typing mistake
 positioning_rules,M7,0,0,1,0,1,switch,,Judge price once against what each brand has earned (positioning.py). Needs category pools. On for new web games
-standing_brand_spend,M7,500000,300000,800000,100000,2000000,PKR,,Positioning: monthly brand spending (3-month average) that earns full marks for brand
+standing_brand_spend,M7,250000,150000,800000,100000,2000000,PKR,,Positioning: monthly brand spending (3-month average) that earns full marks for brand
 standing_build,M7,0.40,0.25,0.55,0.1,0.9,ratio,,Positioning: share of the gap to its deserved standing a brand closes each month. 0.40 earns a premium in about four months
 standing_fade,M7,0.25,0.15,0.40,0.05,0.9,ratio,,Positioning: share of the gap lost each month when a brand stops earning its standing
 over_price_curve,M7,4.0,2.0,7.0,0.5,20.0,coefficient,,Positioning: how fast a segment leaves above its acceptable price. The loss accelerates with the square of the excess
 offer_conversion,M8,0.5,0.25,0.75,0.0,1.0,exponent,,Positioning: how far a store's conversion follows the pull of its offer (worth and price together) against an ordinary store's
+steady_standing,M8,0.45,0.25,0.75,0.0,1.0,ratio,,Positioning: the standing of an ordinary store whose offer converts at the usual rate
+offer_conversion_cap,M8,1.0,0.9,1.2,0.5,2.0,multiplier,,Positioning: the most a strong offer can lift conversion. Kept low so visitors still have to be won
 price_anchor,M7,0.5,0.25,0.75,0.0,1.0,ratio,,Positioning: weight of the usual (catalogue) price in the market price shoppers compare with. The rest is what other sellers charge now
 cheap_doubt,M7,6.0,2.0,10.0,0.0,20.0,coefficient,,Positioning: how strongly quality buyers distrust a little-known brand priced more than 15 percent under the market
 price_index_floor,M7,0.5,0.3,0.8,0.1,0.9,ratio,,Lower clamp on price index

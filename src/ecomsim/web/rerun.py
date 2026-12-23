@@ -54,7 +54,8 @@ def play(con, pools: bool, positioning: bool = False) -> dict:
         with copy:
             copy.execute("DELETE FROM round_log")
             copy.execute("UPDATE game SET round = 0, open_round = NULL, pools_from = ?, "
-                         "positioning_rules = ?", (int(pools), int(positioning)))
+                         "positioning_rules = ?, profit_scoring = MAX(profit_scoring, ?)",
+                         (int(pools), int(positioning), int(positioning)))
         params, world, months = service.load_params(copy), None, []
         for m in range(1, last + 1):
             g = db.game(copy)

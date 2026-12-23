@@ -355,7 +355,7 @@ at the end of mechanism 8 and the price terms in M7 and M8.
 it closes 40% of the gap to what the store's work deserves, or loses 25% of the
 gap when the work stops. What it deserves is half the average and half the
 weakest of four scores: product quality, creatives, brand spending (full marks
-at PKR 500,000 a month) and delivery. A new brand starts at 15%. Selling on
+at PKR 250,000 a month) and delivery. A new brand starts at 15%. Selling on
 discount from a shelf price more than 10% above the market lowers it.
 
 **The price a segment accepts**, against the market price, slides with standing:
@@ -375,7 +375,8 @@ assumptions.*
 
 **Sharing orders.** Each category's orders split by segment, then go to its
 sellers by worth, price, stock and range. Shoppers a store cannot serve choose
-again by the same rules. Conversion follows the same pull, and a store's own
+again by the same rules. Conversion follows the same pull but a strong brand
+cannot lift it, only a low price can (`offer_conversion_cap`), and a store's own
 customers judge its price by the segments they came from.
 
 `python tools/position_check.py` plays eight positions against each other and

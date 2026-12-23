@@ -19,11 +19,10 @@ import math
 
 # What the AI rivals charge against the catalogue, and the standing they hold.
 # Assumptions, by what each is called on the roster (bootstrap.AI_ROSTER).
-RIVALS = {"inc_a": (0.92, 0.35), "inc_b": (1.20, 0.75), "inc_c": (0.85, 0.25),
-          "inc_d": (1.35, 0.75), "inc_e": (1.00, 0.40), "inc_f": (0.95, 0.35)}
+RIVALS = {"inc_a": (0.92, 0.30), "inc_b": (1.20, 0.45), "inc_c": (0.85, 0.20),
+          "inc_d": (1.35, 0.50), "inc_e": (1.00, 0.35), "inc_f": (0.95, 0.30)}
 PILLARS = ("quality", "creatives", "brand", "delivery")
 NEW_BRAND, RUNNING_BRAND = 0.15, 0.40        # where a founded / running store starts
-STEADY_BRAND = 0.75                          # what a well-run store settles at
 
 
 def _between(x: float, lo: float, hi: float) -> float:
@@ -103,9 +102,10 @@ def offer_pull(prices: dict[str, float], standing: float, params) -> float:
     if not prices:
         return 1.0
     price = sum(prices.values()) / len(prices)
+    steady = params["steady_standing"]
     pull = lambda p, s: sum(float(g["share"]) * math.exp(sum(terms(p, s, g, params).values())
-                            - float(g["worth_pull"]) * STEADY_BRAND) for g in params.segments)
-    return pull(price, standing) / pull(1.0, STEADY_BRAND)
+                            - float(g["worth_pull"]) * steady) for g in params.segments)
+    return pull(price, standing) / pull(1.0, steady)
 
 
 def terms(price: float, standing: float, seg, params) -> dict[str, float]:

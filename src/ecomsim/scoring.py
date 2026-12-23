@@ -53,6 +53,32 @@ SCORECARD = [
     ("Decision quality", 10, "Judged by your instructor, not the model: your board "
                              "memos and the reasoning behind your decisions.", []),
 ]
+# The same card in a game on the profit rules (params: profit_scoring). Margins
+# alone let a team that had stopped selling outscore one with thirty thousand
+# orders, so what was earned in rupees, and the orders that earned it, now count.
+PROFIT_POINTS = {"cm_pre": 8, "ebitda": 5, "gm": 3, "earned": 9,
+                 "rev_multiple": 6, "share_pp": 5, "volume": 9}
+NEW_MEASURES = {"Profitability": ("earned", "Contribution earned, in rupees"),
+                "Growth": ("volume", "Orders in months that made a contribution")}
+INSOLVENT_CAP = 50.0          # the most a team that ends insolvent can score
+TRADING_SHARE = 0.05          # selling under this share of the middle team is not trading
+
+
+def scorecard(profit: bool = False) -> list[tuple]:
+    """The published card, on the profit rules or off them."""
+    if not profit:
+        return SCORECARD
+    out = []
+    for name, pts, summary, ms in SCORECARD:
+        ms = [(k, label, PROFIT_POINTS.get(k, p), a, u) for k, label, p, a, u in ms
+              if k != "order_growth"]
+        if name in NEW_MEASURES:
+            key, label = NEW_MEASURES[name]
+            ms.append((key, label, PROFIT_POINTS[key], None, "best"))
+        out.append((name, pts, summary, ms))
+    return out
+
+
 _ANCHORS = {key: (pts, a) for _, _, _, ms in SCORECARD for key, _, pts, a, _ in ms}
 
 
@@ -73,12 +99,19 @@ RUNWAY_BAND = ("under 1.5 months scores nothing; 1.5–3 months 30%; "
                "Too much idle cash is marked down like too little.")
 
 
+BEST_TOTAL = {
+    "earned": "Gross profit less delivery, returns and marketing, over the whole run. The "
+              "best team earns full marks, every other team the same share as its total is "
+              "of the best's; a loss earns nothing",
+    "volume": "Orders, counted only in months the business made a contribution. The most "
+              "earns full marks, every other team its share of that",
+}
 RELATIVE = ("Against the best team in the room: the best earns full marks, every "
             "other team the same share as its margin is of the best's (a negative "
             "margin earns nothing)")
 
 
-def published(rules_from: int = 1) -> list[tuple]:
+def published(rules_from: int = 1, profit: bool = False) -> list[tuple]:
     """(pillar, points, summary, [(measure, points, where the marks are)]) for pages.
 
     `rules_from` is the month this game's rules v2 start: profitability and
@@ -87,9 +120,12 @@ def published(rules_from: int = 1) -> list[tuple]:
     """
     early = f"months 1–{rules_from - 1}" if rules_from > 1 else ""
     out = []
-    for name, pts, summary, measures in SCORECARD:
+    for name, pts, summary, measures in scorecard(profit):
         rows = []
         for key, label, mpts, a, unit in measures:
+            if unit == "best":
+                rows.append((label, mpts, BEST_TOTAL[key]))
+                continue
             if a is None:
                 where = RUNWAY_BAND
             else:
@@ -195,6 +231,53 @@ def _profit_relative(team, all_teams: dict, idx: list[int]) -> float:
         else:
             total += _mark(key, own[key]) / 100
     return total
+
+
+def _on_profit(params) -> bool:
+    return bool(params["profit_scoring"])
+
+
+def _earned(months: list[dict]) -> float:
+    return sum(float(h["pnl"].get("contribution", 0.0) or 0.0) for h in months)
+
+
+def _paying_orders(months: list[dict]) -> float:
+    return sum(h["orders"] for h in months if float(h["pnl"].get("contribution", 0.0) or 0.0) > 0)
+
+
+def _of_best(team, teams, idx, measure) -> float:
+    """A team's total as a share of the best team's; nothing below zero."""
+    pick = lambda t: measure([t.history[i] for i in idx if i < len(t.history)])
+    best = max([pick(t) for t in teams] + [pick(team)])
+    return max(0.0, pick(team)) / best if best > 0 else 0.0
+
+
+def _margin_marks(team, all_teams, idx) -> dict[str, float]:
+    """Each margin's marks, 0 to 1, against the best team over the months."""
+    pull = lambda t: [t.history[i] for i in idx if i < len(t.history)]
+    out = {}
+    for key, field in PROFIT:
+        own = _margin(pull(team), field)
+        best = max([_margin(pull(t), field) for t in (all_teams or {}).values() if pull(t)] + [own])
+        out[key] = max(0.0, own) / best if best > 0 else _mark(key, own) / 100 / _ANCHORS[key][0]
+    return out
+
+
+def trading_share(team, all_teams: dict) -> float:
+    """Share of its months a team was really trading: selling at least a
+    twentieth of what the middle team sold. A team that stops keeps the marks
+    of the months it traded, not of a business it no longer runs."""
+    h, traded = team.history, 0
+    for i, x in enumerate(h):
+        middle = st.median([t.history[i]["orders"] for t in (all_teams or {}).values()
+                            if i < len(t.history)] or [x["orders"]])
+        traded += x["orders"] >= max(TRADING_SHARE * middle, 1.0)
+    return traded / len(h) if h else 1.0
+
+
+def _profit_pillars(parts: dict) -> tuple[float, float]:
+    return tuple(sum(v["points"] for k, v in parts.items() if PILLAR_OF[k] == p)
+                 for p in ("p1", "p2"))
 
 
 def _decision_quality(team, record: dict, rejected: set) -> float:
@@ -304,9 +387,15 @@ def final_score(team, params, all_teams: dict, memo_rejected: set | None = None)
     rejected = memo_rejected or set()
     p6 = sum(w[i] * _decision_quality(team, x, rejected) for i, x in enumerate(h))
 
-    total = p1 + p2 + p3 + p4 + p5 + p6
+    trading = 1.0
+    if _on_profit(params):
+        p1, p2 = _profit_pillars(breakdown(team, params, all_teams, memo_rejected))
+        trading = trading_share(team, all_teams)
+    total = (p1 + p2 + p3 + p4 + p5 + p6) * trading
+    if _on_profit(params) and last["insolvent"]:
+        total = min(total, INSOLVENT_CAP)
     return {"total": total, "p1": p1, "p2": p2, "p3": p3, "p4": p4, "p5": p5,
-            "p6": p6, "insolvent": insolvent,
+            "p6": p6, "insolvent": insolvent, "trading": trading,
             "first_insolvent_round": next((x["round"] for x in h if x["insolvent"]), None)}
 
 
@@ -361,6 +450,14 @@ def month_score(team, params, all_teams: dict, month: int,
                                       + _mark("net_margin", net_margin)) / 100
 
     p6 = _decision_quality(team, h, rejected)
+    if _on_profit(params):
+        scale = {k: PROFIT_POINTS[k] / _ANCHORS[k][0] for k in ("rev_multiple", "share_pp")}
+        same = [t for t in all_teams.values() if i < len(t.history)] or [team]
+        p1 = sum(PROFIT_POINTS[k] * v for k, v in _margin_marks(team, all_teams, [i]).items()) \
+            + PROFIT_POINTS["earned"] * _of_best(team, same, [i], _earned)
+        p2 = (_mark("rev_multiple", rev_multiple) * scale["rev_multiple"]
+              + _mark("share_pp", share_pp) * scale["share_pp"]) / 100 \
+            + PROFIT_POINTS["volume"] * _of_best(team, same, [i], _paying_orders)
     total = p1 + p2 + p3 + p4 + p5 + p6
     return {"total": total, "p1": p1, "p2": p2, "p3": p3, "p4": p4, "p5": p5,
             "p6": p6, "insolvent": bool(h["insolvent"])}
@@ -446,6 +543,16 @@ def breakdown(team, params, all_teams: dict, memo_rejected: set | None = None) -
                    ("order_growth", order_growth)):
         put(key, _mark(key, v) / 100, v)
 
+    if _on_profit(params):
+        for key, old_pts in [(k, _ANCHORS[k][0]) for k in PROFIT_POINTS if k in out]:
+            out[key]["points"] *= PROFIT_POINTS[key] / old_pts
+            out[key]["max"] = PROFIT_POINTS[key]
+        out.pop("order_growth")
+        teams, every = list((all_teams or {}).values()) or [team], range(T)
+        for key, measure in (("earned", _earned), ("volume", _paying_orders)):
+            put(key, PROFIT_POINTS[key] * _of_best(team, teams, every, measure),
+                measure(h), PROFIT_POINTS[key])
+
     # Customer value
     total_marketing = sum(x["pnl"]["marketing"] for x in h)
     total_new = sum(x["orders"] * (1 - x["repeat_order_share"]) for x in h)
@@ -495,7 +602,7 @@ def breakdown(team, params, all_teams: dict, memo_rejected: set | None = None) -
     return out
 
 
-PILLAR_OF = {"cm_pre": "p1", "ebitda": "p1", "gm": "p1",
+PILLAR_OF = {"earned": "p1", "volume": "p2", "cm_pre": "p1", "ebitda": "p1", "gm": "p1",
              "rev_multiple": "p2", "share_pp": "p2", "order_growth": "p2",
              "ltv_cac": "p3", "repeat": "p3", "active": "p3", "nps": "p3",
              "service": "p4", "delivery": "p4", "leak": "p4", "turns": "p4",

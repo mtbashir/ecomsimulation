@@ -466,6 +466,8 @@ MEASURE_NAMES = {
     "ebitda": "EBITDA margin",
     "rev_multiple": "Revenue growth", "share_pp": "Market share gained",
     "order_growth": "Orders against a baseline",
+    "earned": "Contribution earned, in rupees",
+    "volume": "Orders in months that made a contribution",
     "ltv_cac": "LTV against CAC", "repeat": "Repeat order share",
     "active": "Active customers", "nps": "NPS",
     "delivery": "Delivery success", "leak": "Refused and returned parcel costs",
@@ -691,5 +693,6 @@ SCORE_IMPACT = {
 def levers_for(measure: str, sign: str | None = None) -> list[str]:
     """The decisions that move a measure, in reading order; "+" only those
     that can win it points."""
+    measure = {"earned": "cm_pre", "volume": "order_growth"}.get(measure, measure)
     return [code for code, lines in SCORE_IMPACT.items()
             if any(m == measure and (sign is None or s == sign) for m, s, _ in lines)]

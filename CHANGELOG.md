@@ -10,6 +10,23 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.8.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games.
+
+- **Positioning recalibrated on the Fall-2026 class.** 2.7.0 was tuned on
+  scripted teams that spend far more on their brand than students do: replaying
+  the class halved its orders. Full marks for brand spending are now PKR
+  250,000 a month (was 500,000); a weak brand is no longer penalised a second
+  time in conversion; AI rivals hold less standing.
+- **Profit scoring** (`docs/08`): rupees earned and profitable orders count
+  beside margins; a team that stops trading keeps only the share of its score
+  for months it traded; one that ends insolvent scores at most 50.
+- **Impossible stock orders are refused**: over 50,000 units of a product, or
+  1,000,000 in all. A Fall-2026 team ordered 50,000,000 units.
+- The test team that buys MR-01 stocks up before a peak and trims ads in quiet
+  months, instead of spending into the peak, when the positioning rules are on.
+
 ## Engine 2.7.0 — 2026-12-24
 
 ### Price judged against what the brand has earned (M7, M8)

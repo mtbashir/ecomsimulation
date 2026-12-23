@@ -68,8 +68,12 @@ MARKET = [
 # this page was from an earlier calibration).
 from ..scoring import published as _published
 
-PILLARS = [(name, pts, summary, [(label, where) for label, _p, where in rows])
-           for name, pts, summary, rows in _published()]
+def pillars(profit: bool = False) -> list[tuple]:
+    return [(name, pts, summary, [(label, where) for label, _p, where in rows])
+            for name, pts, summary, rows in _published(profit=profit)]
+
+
+PILLARS = pillars()
 
 # --- Round framing -----------------------------------------------------------------
 #

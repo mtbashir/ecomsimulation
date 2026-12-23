@@ -35,6 +35,7 @@ def load_params(con):
     over["n_teams"] = len(db.accounts(con, "team"))
     if db.capital(con):
         over.setdefault("starting_cash", db.capital(con))
+    over.setdefault("profit_scoring", int(db.profit_scoring(con)))
     params = P.load(over)
     if not db.setup_research(con):       # began before engine 2.6.0
         for s in params.studies:
@@ -263,6 +264,14 @@ def coerce(code: str, raw):
     return raw
 
 
+MAX_UNITS = P.load()["max_units_per_line"]
+
+
+def _too_many(spec, units: float, sku: str = "") -> str:
+    return (f"{spec.name}: {units:,.0f} units{' of ' + sku if sku else ''} is far more than "
+            f"the market buys. Enter units, not rupees")
+
+
 def validate(code: str, value) -> str | None:
     """Per-decision sanity, so a typo does not become a silent catastrophe."""
     spec = REGISTRY[code]
@@ -296,7 +305,11 @@ def validate(code: str, value) -> str | None:
         for sku, units in value.items():
             if float(units) < 0:
                 return f"{spec.name}: {sku} cannot be negative"
+            if code == PURCHASE and float(units) > MAX_UNITS:
+                return _too_many(spec, float(units), sku)
         return None
+    if code == PURCHASE and float(value) > MAX_UNITS * 20:
+        return _too_many(spec, float(value))
     if spec.kind == "select" and spec.options:
         allowed = {o[0] for o in spec.options}
         if str(value) not in allowed:
@@ -2680,7 +2693,7 @@ def pillar_guide(con) -> dict:
     ids = {"Profitability": "profitability", "Growth": "growth",
            "Cash & capital": "cash-capital", "Decision quality": "decision-quality"}
     return {ids[name]: {"name": name, "points": pts, "summary": summary, "rows": rows}
-            for name, pts, summary, rows in scoring.published(db.rules_from(con))
+            for name, pts, summary, rows in scoring.published(db.rules_from(con), db.profit_scoring(con))
             if name in ids}
 
 
@@ -2692,7 +2705,8 @@ def scoring_guide(con) -> list[dict]:
     rf = db.rules_from(con)
     out = []
     for (name, pts, summary, rows), (_, _, blurb, measures) in zip(
-            scoring.published(rf), scoring.SCORECARD):
+            scoring.published(rf, db.profit_scoring(con)),
+            scoring.scorecard(db.profit_scoring(con))):
         keys = [m[0] for m in measures]
         if name == "Decision quality":
             keys = ["decisions", "memo"]

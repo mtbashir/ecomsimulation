@@ -138,6 +138,10 @@ def _diagnose(key: str, team, params, d: dict, part: dict) -> list[str]:
             out.append(f"{_lever('3.9')} is {_pkr(_num(d, '3.9'))}: brand fades when it stops.")
     elif key == "share_pp":
         out.append(f"Market share {v:+.1f} points against the first month.")
+    elif key == "earned":
+        out.append(f"Earned {_pkr(v)} after delivery and marketing, over the run.")
+    elif key == "volume":
+        out.append(f"{v:,.0f} orders in months that made a contribution.")
     elif key == "order_growth":
         out.append(f"Orders {v:+.0%} against a baseline business, over the run.")
     elif key == "runway":

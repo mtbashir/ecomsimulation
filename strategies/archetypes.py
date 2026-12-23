@@ -256,9 +256,16 @@ def _informed(world, r, tid, v, buy: list[str]) -> dict:
 
     peak_ahead = any(idx >= 1.15 for rr, idx in _forecast(team, r).items()
                      if r <= rr <= r + 1)
+    # How to use the forecast depends on the market. Where visitors are what is
+    # short, spend into the peak; under the positioning rules demand is what is
+    # short, so stock for the peak and ease off when the market is quiet.
+    earned = getattr(world, "positioning_rules", False)
     if peak_ahead:
         d["7.5"] = 4.0
-        d["3.1"] = d["3.1"] * 1.25
+        if not earned:
+            d["3.1"] = d["3.1"] * 1.25
+    if earned and _forecast(team, r).get(r, 1.0) <= 0.95:
+        d["3.1"], d["3.4"] = d["3.1"] * 0.8, d["3.4"] * 0.8
 
     # Cover the slip; do not buy your way out of it. Supplier C is 9% dearer,
     # which on a 38% gross margin costs more in one month than three months of

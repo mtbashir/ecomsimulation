@@ -691,7 +691,7 @@ def test_the_scoring_guide_links_every_measure_to_its_decisions(game):
     from ecomsim.web import handbook as hb
     app, pw, path = game
     page = _client(app, "team_01", pw["team_01"]).get("/guide/scoring").get_data(as_text=True)
-    for key in scoring.PILLAR_OF:
+    for key in set(scoring.PILLAR_OF) - {"order_growth"}:       # replaced by volume
         assert f'id="m-{key}"' in page, key
         row = page[page.index(f'id="m-{key}"'):]
         row = row[:row.index("</tr>")]

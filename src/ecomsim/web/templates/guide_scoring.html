@@ -40,9 +40,9 @@
 the value that scores half, and the value that scores full marks. In between,
 marks rise in a straight line; beyond the ends they stop. A measure worth 8
 points at its half-way anchor earns 4.</p>
-<p class="callout"><strong>Example.</strong> Market share gained is worth 7 points:
+<p class="callout"><strong>Example.</strong> Market share gained is worth {{ 5 if profit else 7 }} points:
 losing 2 points of share scores nothing, holding level half, gaining 2.5 points full.
-Gaining 1.25 points is half-way from level to full, so it earns 5.25.</p>
+Gaining 1.25 points is half-way from level to full, so it earns {{ '3.75' if profit else '5.25' }}.</p>
 <div class="g2">
   <div><h3>Profitability: against the best team</h3>
     <p>{% if rules_from > 1 %}From month {{ rules_from }}, each{% else %}Each{% endif %}
@@ -122,6 +122,10 @@ entry, which says how - and what it costs elsewhere.</p>
     <p>Cutting marketing in the last months lifts the margin for a moment, but
     the final months carry the most weight, revenue falls against your first
     month, and the customer base shrinks.</p></div>
+  {% if profit %}<div><h3>Giving up, or going under</h3>
+    <p>A month selling under a twentieth of what the middle team sold is not trading:
+    your whole score is multiplied by the share of months you traded. A team that ends
+    insolvent cannot score above 50.</p></div>{% endif %}
   <div><h3>Hoarding cash</h3>
     <p>Runway is a band, not &ldquo;most wins&rdquo;: more than 9 months of
     idle cash scores less than 3 to 9 months. Running out scores nothing on the

@@ -517,7 +517,7 @@ def register_routes(app: Flask) -> None:
         from the table the engine scores against."""
         rf = db.rules_from(g.db)
         return render_template("guide_scoring.html", pillars=service.scoring_guide(g.db),
-                               rules_from=rf)
+                               rules_from=rf, profit=db.profit_scoring(g.db))
 
     @app.get("/campaigns")
     @login_required("team")
@@ -656,7 +656,7 @@ def register_routes(app: Flask) -> None:
         brand = config.get("brand_name")
         return render_template(
             "brief.html", rules=briefing.RULES, market=briefing.MARKET,
-            pillars=briefing.PILLARS, endowment=service.endowment(g.db),
+            pillars=briefing.pillars(db.profit_scoring(g.db)), endowment=service.endowment(g.db),
             setting_up=(game["start_mode"] == "founding" and game["round"] == 0),
             first_time=(me is not None and me["briefing_seen_at"] is None),
             objectives=founding.OBJECTIVES,

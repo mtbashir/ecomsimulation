@@ -83,6 +83,24 @@ actions, not standing settings. A withdrawn lever (11.3 dynamic pricing, from
 months and the relative P1 on the v2 months, weighted by the months' round
 weights; P6 is 5 for each v1 month.
 
+## Profit scoring (engine 2.8.0)
+
+New games score what was earned beside how efficiently it was earned
+(`profit_scoring`). Margins alone let a Fall-2026 team that had stopped
+selling for seven months outscore one with 34,000 orders.
+
+| Pillar | Points |
+|---|---|
+| Profitability (25) | Contribution earned in rupees 9, contribution margin before marketing 8, EBITDA margin 5, gross margin 3 |
+| Growth (20) | Orders in months that made a contribution 9, revenue multiple 6, market share gained 5 |
+
+The two new measures are marked against the best team in the room. Volume
+counts only when it pays, so orders cannot be bought with discounts. Then:
+
+- the total is multiplied by the share of months the team was trading (selling
+  at least 5% of what the middle team sold);
+- a team that ends insolvent scores at most 50.
+
 ## Two structural decisions
 
 ### 1. Criterion-referenced, not norm-referenced
