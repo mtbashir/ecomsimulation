@@ -15,20 +15,30 @@ STUDIES_ALL = [f"MR-{i:02d}" for i in range(1, 21)]
 # Selective means buying what you will act on, and only where acting pays.
 # The earlier rotation bought four studies a month, three of which drove no
 # decision at all - research_heavy with a smaller invoice. Measured, one study
-# in the catalogue currently earns its price: MR-01, worth +0.24 points net of
-# its 40,000 a month. MR-17 is not here because every response to its warning
+# in the catalogue currently earns its price: MR-01, which reads three months
+# ahead and so is bought every third month. At PKR 150,000 that is worth +0.3
+# to +0.5 points; bought every month it loses about as much. MR-17 is not here because every response to its warning
 # loses money - raise cover -0.21, source local -1.03, switch supplier -1.08 -
 # and a study whose best available action destroys value is not one a selective
 # buyer buys. That is a finding about the engine, not about the study: stock
 # binds in 2% of team-rounds, so nothing you learn about supply can pay for
 # itself. docs/13 carries the measurement. MR-10 stays as a quarterly
 # diagnostic; it changes nothing for a healthy cohort, which is the point.
-SELECTIVE_CORE = ["MR-01"]
-SELECTIVE_QUARTERLY = "MR-10"
+SELECTIVE_QUARTERLY = ["MR-01", "MR-10"]
+FORECAST_MONTHS = 3          # how far ahead MR-01 reads
 
 
 def _selective_basket(r: int) -> list[str]:
-    return SELECTIVE_CORE + ([SELECTIVE_QUARTERLY] if r % 3 == 1 else [])
+    return list(SELECTIVE_QUARTERLY) if r % FORECAST_MONTHS == 1 else []
+
+
+def _forecast(team, r: int) -> dict:
+    """The newest MR-01 reading that still covers month r, however old."""
+    for month in range(r - 1, max(0, r - FORECAST_MONTHS) - 1, -1):
+        index = (team.reports.get(month, {}).get("MR-01") or {}).get("seasonal_index")
+        if index:
+            return index
+    return {}
 
 
 # Blended monthly churn a healthy cohort runs at. MR-10 reports this rate, not
@@ -244,8 +254,8 @@ def _informed(world, r, tid, v, buy: list[str]) -> dict:
     team = world.teams[tid]
     latest = team.reports.get(r - 1, {}) if r > 1 else {}
 
-    mr01 = latest.get("MR-01", {}).get("seasonal_index", {})
-    peak_ahead = any(idx >= 1.15 for rr, idx in mr01.items() if rr <= r + 1)
+    peak_ahead = any(idx >= 1.15 for rr, idx in _forecast(team, r).items()
+                     if r <= rr <= r + 1)
     if peak_ahead:
         d["7.5"] = 4.0
         d["3.1"] = d["3.1"] * 1.25

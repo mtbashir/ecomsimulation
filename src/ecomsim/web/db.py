@@ -161,6 +161,10 @@ def connect(path: str | Path) -> sqlite3.Connection:
 OLD_CAPITAL = 12_000_000
 
 
+# What a study cost before its price changed, kept by games already trading then.
+OLD_STUDY_PRICES = {"MR-01": 40_000}
+
+
 def capital(con) -> int:
     """The starting capital this game pins, or 0 for the parameter's own.
     An archive from before the column began on the old capital."""

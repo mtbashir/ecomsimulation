@@ -87,7 +87,7 @@ def test_a_study_bought_at_setup_is_charged_and_readable_at_once(game):
     page = c.post("/found", data=_form(con, "research", ["MR-01"])).data.decode()
     sizes = ROW.findall(page)
     assert len(sizes) == 5
-    assert before - _cash(con) == pytest.approx(40_000 * founding.FOUNDING_RESEARCH_DISCOUNT)
+    assert before - _cash(con) == pytest.approx(75_000)
     assert ROW.findall(c.get("/found").data.decode()) == sizes   # same reading every time
     assert ROW.findall(c.get("/research").data.decode()) == sizes
 
@@ -150,7 +150,8 @@ def test_a_game_already_trading_keeps_its_free_unread_studies(tmp_path):
     new = _cash(con)
     con.execute("UPDATE game SET setup_research = 0")
     con.commit()
-    assert _cash(con) - new == pytest.approx(20_000)
+    assert _cash(con) - new == pytest.approx(75_000)
+    assert service.load_params(con).study("MR-01")["price"] == 40_000   # what it paid
     assert service.research_desk(con, "team_01")["findings"] == []
 
 

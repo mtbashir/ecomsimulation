@@ -16,6 +16,13 @@
       <tr><td class="note">Start</td><td>{{ game['start_mode']|replace('_', ' ') }}</td></tr>
       <tr><td class="note">Created</td><td>{{ game['created_at'][:10] }}</td></tr>
     </tbody></table>
+    {% if game['round'] > 1 %}
+    <p style="margin-top:12px"><a class="btn" href="{{ url_for('admin_rerun') }}">
+      Re-run on category rules (.xlsx)</a></p>
+    <p class="note">Plays months 1 to {{ game['round'] }} again with the teams' own
+    decisions, each category as its own market, and compares the two. This game is not
+    changed. It can take up to a minute.</p>
+    {% endif %}
   </div>
 
   <div class="card">
@@ -66,7 +73,8 @@
 <td class="note">{{ p.created_at[:10] }}</td>
 <td class="note">{{ p.archived_at[:10] }}</td>
 {% endif %}
-<td class="num"><a class="note" href="{{ url_for('admin_past_download', archive_id=p.id) }}">
+<td class="num">{% if not p.error and p.round > 1 %}<a class="note" href="{{ url_for('admin_past_rerun', archive_id=p.id) }}">
+  re-run on category rules</a> &middot; {% endif %}<a class="note" href="{{ url_for('admin_past_download', archive_id=p.id) }}">
   download ({{ '%.1f'|format(p.size / 1048576) }} MB)</a></td>
 </tr>
 {% endfor %}
