@@ -773,6 +773,7 @@ def register_routes(app: Flask) -> None:
             findings=service.setup_findings(g.db, tid),
             evidence=db.setup_research(g.db),
             pools=db.category_pools(g.db, 1),
+            positioning=db.positioning_rules(g.db),
             capital=params["starting_cash"],
             payroll=params["payroll_base"],
             launch=launch,

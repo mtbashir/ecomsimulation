@@ -342,3 +342,41 @@ if pricing was aggressive: the costliest AI build (PKR 3.8M, three months, PKR
 300k a month, 70% chance of working). The engine drew the margin lift when a
 build succeeded and stored it, but no module ever read it, so it did nothing.
 It was withdrawn and every team that bought it refunded (mechanism 3).
+
+---
+
+## Mechanism 9 — Price, positioning and earned standing (engine 2.7.0)
+
+The consumer-goods market rules agreed with the instructor on 24 December
+2026. New games run on them (`positioning_rules`); they replace the price rule
+at the end of mechanism 8 and the price terms in M7 and M8.
+
+**Standing** (0 to 100%) is what customers believe a brand is worth. Each month
+it closes 40% of the gap to what the store's work deserves, or loses 25% of the
+gap when the work stops. What it deserves is half the average and half the
+weakest of four scores: product quality, creatives, brand spending (full marks
+at PKR 500,000 a month) and delivery. A new brand starts at 15%. Selling on
+discount from a shelf price more than 10% above the market lowers it.
+
+**The price a segment accepts**, against the market price, slides with standing:
+
+| Segment | Unproven brand | Fully earned |
+|---|---|---|
+| Premium/Gifting | 0% | +60% |
+| Quality Loyalists | 0% | +35% |
+| Urban Convenience | 0% | +15% |
+| Value Seekers | -15% | -5% |
+| Deal Hunters | -30% | -25% |
+
+The market price is half the catalogue price and half what the other sellers
+charge now. Above the accepted price the share that stays is
+exp(-4 x excess^2). *The limits, the pulls and the AI rivals' positions are
+assumptions.*
+
+**Sharing orders.** Each category's orders split by segment, then go to its
+sellers by worth, price, stock and range. Shoppers a store cannot serve choose
+again by the same rules. Conversion follows the same pull, and a store's own
+customers judge its price by the segments they came from.
+
+`python tools/position_check.py` plays eight positions against each other and
+checks that a premium pays when earned and fails when only claimed.

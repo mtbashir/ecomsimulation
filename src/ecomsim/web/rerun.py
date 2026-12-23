@@ -41,7 +41,7 @@ def _copy(con):
     return copy
 
 
-def play(con, pools: bool) -> dict:
+def play(con, pools: bool, positioning: bool = False) -> dict:
     """The whole game again: {"world", "months", "score"}; nothing is saved."""
     from ..modules.m04_capability import WITHDRAWN
     copy = _copy(con)
@@ -52,8 +52,8 @@ def play(con, pools: bool) -> dict:
             (service.OFF_RANGE,))}
         with copy:
             copy.execute("DELETE FROM round_log")
-            copy.execute("UPDATE game SET round = 0, open_round = NULL, pools_from = ?",
-                         (1 if pools else 0,))
+            copy.execute("UPDATE game SET round = 0, open_round = NULL, pools_from = ?, "
+                         "positioning_rules = ?", (int(pools), int(positioning)))
         params, world, months = service.load_params(copy), None, []
         for m in range(1, last + 1):
             g = db.game(copy)
@@ -100,7 +100,7 @@ def compare(con) -> dict | None:
     played = {"world": world, "months": [],
               "score": _scores(world, params, db.memo_rejected(con))}
     return {"game": g, "params": params, "labels": service.team_labels(con, sorted(world.teams)),
-            "played": played, "control": play(con, False), "new": play(con, True)}
+            "played": played, "control": play(con, False), "new": play(con, True, True)}
 
 
 # --- Reading it --------------------------------------------------------------------
@@ -196,9 +196,10 @@ def _build(con, data: dict) -> bytes:
     k = len(FIGURES)
     s.merge_range(0, 2, 0, 1 + k, "As played", f["band"])
     s.merge_range(0, 2 + k, 0, 1 + 2 * k, "Re-run on category rules", f["band"])
-    s.merge_range(0, 2 + 2 * k, 0, 4 + 2 * k, "Re-run less played", f["band"])
+    s.merge_range(0, 2 + 2 * k, 0, 6 + 2 * k, "Re-run less played, and why", f["band"])
     heads = (["Month", "Team"] + [x for x, _ in FIGURES] * 2
-             + ["Net revenue", "Orders", "Shoppers kept after price"])
+             + ["Net revenue", "Orders", "Customers accepting the price", "Brand standing",
+                "Price against the market"])
     for c, h in enumerate(heads):
         s.write(1, c, h, f["h"])
     r = 2
@@ -216,6 +217,10 @@ def _build(con, data: dict) -> bytes:
                                 f"={col(2 + k + j)}{r + 1}-{col(2 + j)}{r + 1}",
                                 f["dint"], b[j] - a[j])
             s.write(r, 4 + 2 * k, kept.get((m, tid), 1.0), f["pct"])
+            h = now[(m, tid)]
+            s.write(r, 5 + 2 * k, h.get("standing") or 0.0, f["pct"])
+            near = list((h.get("price_vs_market") or {}).values())
+            s.write(r, 6 + 2 * k, sum(near) / len(near) if near else 1.0, f["pct"])
             r += 1
     last = r
     s.freeze_panes(2, 2)
@@ -242,7 +247,7 @@ def _build(con, data: dict) -> bytes:
     heads = ["Team", "Played", "Re-run", "Places gained", "Played", "Re-run", "Change",
              "Played", "Re-run", "Change", "Played", "Re-run", "Change", "Played", "Re-run",
              "Played", "Re-run", "Played", "Re-run",
-             "Market orders in the categories it sold", "Shoppers kept after price"]
+             "Market orders in the categories it sold", "Customers accepting the price"]
     for c, h in enumerate(heads):
         s.write(4, c, h, f["h"])
     sp = {t: (data["played"]["score"][t]["total"], data["new"]["score"][t]["total"])
@@ -525,8 +530,10 @@ def _build(con, data: dict) -> bytes:
          "wins more of one the more of its products it carries.", "txt"),
         ("Homecare is worth half of personal care, and homecare and hygiene orders hold about 3 "
          "items against 2. Both are assumptions.", "txt"),
-        ("Shoppers leave faster with each point a store's net price sits above the rest of the "
-         "market.", "txt"),
+        ("A price is judged against what the brand has earned. Quality, creatives, brand spending "
+         "and delivery build a brand's standing over about four months; standing raises the price "
+         "each segment accepts, up to 60% above the market. Above it, shoppers leave faster with "
+         "each point.", "txt"),
         ("", None), ("How far to trust it", "b"), (reproduces, "txt"),
         ("Teams chose their stock, prices and spend for the old market. On the new one they would "
          "have seen different results and decided differently, so read this as a test of the "

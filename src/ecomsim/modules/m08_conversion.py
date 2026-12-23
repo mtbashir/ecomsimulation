@@ -108,6 +108,14 @@ def _conversion_rate(team, params, ctx) -> float:
         m_price = _clamp(price_index ** params["price_elasticity"], 0.5, 1.8)
     # Shoppers a price well above the rest of the market turns away (M7).
     m_price *= ctx.get("price_keep", {}).get(tid, 1.0)
+    if ctx.get("positioning"):
+        # The same judgement of worth and price that shared the orders (M7),
+        # not a second penalty: orders are the lesser of demand and visitors
+        # converted, so a strong offer needs to turn more visitors into buyers.
+        from .. import positioning
+        pull = positioning.offer_pull(ctx.get("price_vs_market", {}).get(tid, {}),
+                                      team.market_standing, params)
+        m_price = _clamp(pull ** params["offer_conversion"], 0.3, 1.6)
     m_ux = _clamp(1 + params["ux_cr_coef"] * (team.ux_score - 0.5), 0.75, 1.25)
     # Prior round's rating: ratings never affect the round in which they are earned.
     m_rating = _clamp(1 + params["rating_cr_coef"] * (team.rating - 4.0), 0.70, 1.20)
@@ -127,12 +135,51 @@ def _conversion_rate(team, params, ctx) -> float:
             * m_stock * m_pay * m_deliv * m_assort * m_ship)
 
 
+def _reoffer_by_choice(world, params, ctx, orders, spare) -> None:
+    """Shoppers a store could not serve choose again, by the same rules.
+
+    Each segment's unserved shoppers go to the other sellers in proportion to
+    what those won of that segment, the AI rivals included. So a store its
+    segment had already refused is not handed the customers a rival ran out for.
+    """
+    detail = ctx["share_detail"]
+    won, pools = detail["won"], detail["pools"]
+    share = {t: {s: (v / pools[s] if pools.get(s) else 0.0) for s, v in segs.items()}
+             for t, segs in won.items()}
+    unmet = {t: max(0.0, ctx["potential"][t] - orders[t]) for t in orders}
+    for _ in range(int(params["redistribution_iterations"])):
+        gained = dict.fromkeys(orders, 0.0)
+        for source, lost in unmet.items():
+            if lost <= 1e-6:
+                continue
+            total = sum(won[source].values()) or 1.0
+            for seg, v in won[source].items():
+                open_to = {t: share[t].get(seg, 0.0) for t in share
+                           if t != source and (t not in orders or spare[t] > 1e-6)}
+                field = sum(open_to.values())
+                if field <= 0:
+                    continue
+                for t, s in open_to.items():
+                    if t in orders:
+                        gained[t] += lost * v / total * s / field
+        left = {}
+        for t, g in gained.items():
+            take = min(g, spare[t])
+            orders[t] += take
+            spare[t] -= take
+            left[t] = g - take          # full now: these try once more
+        unmet = left
+
+
 def _redistribute(world, params, ctx, orders, spare) -> None:
     """Two passes, then residual demand leaks out of the category.
 
     Not iterated to convergence: real markets lose customers who do not buy at
     all, and unbounded iteration hides the consequence of a stock-out.
     """
+    if ctx.get("positioning"):
+        _reoffer_by_choice(world, params, ctx, orders, spare)
+        return
     for _ in range(int(params["redistribution_iterations"])):
         unmet = sum(max(0.0, ctx["potential"][t] - orders[t]) for t in orders)
         if unmet <= 1e-6:

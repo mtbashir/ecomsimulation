@@ -10,6 +10,24 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.7.0 — 2026-12-24 (branch `modular-sim`)
+
+### Price judged against what the brand has earned (M7, M8)
+
+*Applies to:* new games (`positioning_rules`). Not on the current live site.
+
+- **Before:** a high price was penalised four times, whoever was buying and
+  whatever the brand had done to deserve it.
+- **Now:** quality, creatives, brand spending and delivery build a brand's
+  standing over about four months, and standing sets the price each segment
+  accepts, up to +60%. See `docs/03`, mechanism 9.
+- Shoppers a store cannot serve now choose again by the same rules. They used
+  to go to whichever store had visitors to spare, whatever it charged.
+- Brand standing appears in the team report and workbook.
+- The re-run workbook (Games page) uses these rules, and shows each team's
+  standing and price against the market.
+- New: `tools/position_check.py`.
+
 ## Engine 2.6.1 — 2026-12-23
 
 - **MR-01 costs PKR 150,000** (75,000 at set-up), up from 40,000. It reads three

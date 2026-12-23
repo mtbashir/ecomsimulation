@@ -75,6 +75,10 @@ class TeamState:
     # Items in this store's typical order against the market's, from the
     # categories its orders came for (M7, category pools). None until known.
     basket_factor: float | None = None
+    # What customers have come to believe the brand is worth, 0 to 1, and the
+    # segments its customers come from (positioning.py). None until first run.
+    market_standing: float | None = None
+    customer_mix: dict = field(default_factory=dict)
     warehouse_capacity: float = 6_000.0
     cs_agents: int = 4
     cs_backlog: float = 0.0
@@ -159,6 +163,7 @@ class WorldState:
     # Category demand pools (docs/03): shoppers come for a category, so a store
     # competes only for the categories it sells. Off for games already trading.
     category_pools: bool = False
+    positioning_rules: bool = False
     # Whether borrowing is a decision (ecomsim.loans): the team approves a loan
     # each month, spending is cut to what it can fund, and spare cash repays.
     # Older saved worlds read False and keep the automatic credit line.

@@ -185,6 +185,7 @@ month re-runs it on the rules that month had.
 | Returns to the supplier (7.6) | `returns_from` | Teams send stock back for 50% of its cost | Returns to the supplier card |
 | Starting capital | `capital` | PKR 13M for new games; a game that began on PKR 12M keeps it | New games only |
 | Paid set-up research | `setup_research` | Studies bought at set-up are charged and delivered (`05`, D0.13) | New games only |
+| Price judged by brand standing | `positioning_rules` | Each segment accepts a price set by what the brand has earned (`03`, mechanism 9). Needs category pools | New games only |
 
 ### Other instructor controls
 

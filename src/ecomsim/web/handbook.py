@@ -67,7 +67,10 @@ ENTRIES = {
     "1.5": dict(
         does="Where your catalogue sits on quality: economy, standard or premium. "
              "Higher tiers cost more to source and lift how customers rate you and "
-             "how well visitors convert. On automatic, your product mix decides.",
+             "how well visitors convert. On automatic, your product mix decides. "
+             "Choosing premium is only a claim: customers accept a higher price once "
+             "quality, creatives, brand spending and delivery have earned it, which "
+             "takes about four months. The weakest of the four holds you back.",
         tradeoff="Perceived quality and conversion against cost of goods. It also "
                  "sets what price customers find believable.",
         watch="Rating, return rate and gross margin.",

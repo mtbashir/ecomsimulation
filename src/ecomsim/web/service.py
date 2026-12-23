@@ -485,7 +485,8 @@ def founding_preview(con, f: founding_mod.Founding) -> dict | None:
     world = bootstrap.new_world(
         params, run_id=f"preview-{g['name']}",
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
-        category_pools=db.category_pools(con, 1))
+        category_pools=db.category_pools(con, 1),
+        positioning_rules=db.positioning_rules(con))
     subject = next(iter(world.teams))
     founding_mod.apply(f, world.teams[subject], params, launch_order=db.launch_order(con),
                        charge_research=db.setup_research(con))
@@ -519,7 +520,8 @@ def founding_reports(con, params, team_id: str, codes) -> dict[str, dict]:
     world = bootstrap.new_world(
         params, run_id=g["name"],
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
-        category_pools=db.category_pools(con, 1))
+        category_pools=db.category_pools(con, 1),
+        positioning_rules=db.positioning_rules(con))
     if team_id not in world.teams:
         return {}
     ctx = run_round(world, params, {}, preset=g["preset"])
@@ -1038,7 +1040,8 @@ def first_world(con, params, g):
     world = bootstrap.new_world(
         params, run_id=g["name"],
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
-        category_pools=db.category_pools(con, 1))
+        category_pools=db.category_pools(con, 1),
+        positioning_rules=db.positioning_rules(con))
     if g["start_mode"] == "founding":
         apply_foundings(con, world, params)
     else:
@@ -1145,6 +1148,7 @@ def _prepare_month(con, world, g, nxt: int) -> tuple[dict, int, dict]:
     world.affiliates = db.affiliates(con, nxt)
     world.supplier_returns = db.supplier_returns(con, nxt)
     world.category_pools = db.category_pools(con, nxt)
+    world.positioning_rules = world.category_pools and db.positioning_rules(con)
     if nxt < world.rules_from:
         # Rules v1: only campaigns carry; every other lever left blank runs
         # on its default, as the months already played did.

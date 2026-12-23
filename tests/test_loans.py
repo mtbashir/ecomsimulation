@@ -23,6 +23,8 @@ def game(tmp_path):
     pw = db.init(path, "G", 3, rounds=12, admin_password="admin-pw",
                  start_mode="going_concern")
     con = db.connect(path)
+    con.execute("UPDATE game SET positioning_rules = 0")     # about borrowing, not demand
+    con.commit()
     return con, path, pw
 
 

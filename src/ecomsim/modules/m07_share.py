@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from .. import mix
+from .. import mix, positioning
 
 
 def run(world, params, resolved, ctx) -> None:
@@ -31,6 +31,14 @@ def run(world, params, resolved, ctx) -> None:
         utilities[inc["id"]] = {
             seg["code"]: inc["utility"] for seg in params.segments
         }
+
+    rules = bool(ctx.get("positioning"))
+    if rules:
+        positioning.update(world, params, ctx)
+        standings = ({t: x.market_standing for t, x in world.teams.items()}
+                     | {i["id"]: positioning.RIVALS.get(i["id"], (1.0, 0.4))[1]
+                        for i in world.incumbents})
+    scored: dict[str, dict[str, dict]] = {}      # store -> segment -> its draw, by term
 
     potential: dict[str, float] = {tid: 0.0 for tid in utilities}
     # Who the contested demand came from, not just how much of it there was.
@@ -60,15 +68,24 @@ def run(world, params, resolved, ctx) -> None:
         presence = {tid: (_presence(world.teams.get(tid), cat_skus, params)
                           if cat else 1.0) for tid in utilities}
         category_pool_orders[cat] = category_orders * cat_share
-        gaps = (_price_gaps(world, cat_skus, params, ctx) if cat else {})
+        gaps = (_price_gaps(world, cat_skus, params, ctx) if cat and not rules else {})
+        ratios = positioning.price_ratios(world, cat_skus, params, ctx) if rules else {}
+        for tid in world.teams:
+            if tid in ratios:
+                ctx.setdefault("price_vs_market", {}).setdefault(tid, {})[cat] = ratios[tid]
         for seg in params.segments:
             code, seg_share = seg["code"], float(seg["share"])
             for tid in utilities:
                 focus[tid][code] = _team_focus(world, tid, seg, params, ctx)
-            exps = {tid: math.exp(beta * u[code]) * focus[tid][code] * presence[tid]
-                    for tid, u in utilities.items()}
+            if rules:
+                exps = _draws(world, utilities, ratios, standings, seg, cat_share, scored,
+                              beta, params, ctx)
+                exps = {t: e * focus[t][code] * presence[t] for t, e in exps.items()}
+            else:
+                exps = {tid: math.exp(beta * u[code]) * focus[tid][code] * presence[tid]
+                        for tid, u in utilities.items()}
             seg_orders = category_orders * seg_share * cat_share
-            if cat:
+            if cat and not rules:
                 before = sum(exps.values()) or 1.0
                 for tid in world.teams:
                     keep = price_keep(gaps.get(tid, 0.0), seg, params)
@@ -89,6 +106,12 @@ def run(world, params, resolved, ctx) -> None:
         # Read by repeat demand here, conversion (M8) and the marketplace.
         ctx["price_keep"] = {tid: (kept[tid] / drawn[tid] if drawn[tid] > 0 else 1.0)
                              for tid in world.teams}
+    if rules:
+        ctx["price_keep"] = {tid: _customers_kept(team, by_segment[tid], category_won[tid],
+                                                  params, ctx)
+                             for tid, team in world.teams.items()}
+        for tid, segs in scored.items():
+            utilities[tid] = {code: sum(t.values()) for code, t in segs.items()}
 
     # What the share was made of, for the instructor's allocation workbook
     # (ecomsim.allocation). Read only by reports: nothing below uses it.
@@ -104,8 +127,9 @@ def run(world, params, resolved, ctx) -> None:
         "focus": focus,
         "won": by_segment,
         "inputs": {team.team_id: _inputs(team, params, ctx) for team in world.teams.values()},
-        "parts": {team.team_id: {seg["code"]: utility_parts(team, seg, params, ctx)
-                                 for seg in params.segments}
+        "parts": {team.team_id: (scored[team.team_id] if rules else
+                                 {seg["code"]: utility_parts(team, seg, params, ctx)
+                                  for seg in params.segments})
                   for team in world.teams.values()},
     }
 
@@ -124,6 +148,52 @@ def run(world, params, resolved, ctx) -> None:
             team.basket_factor = mix.basket_factor(team, params, ctx)
 
     ctx["potential"] = potential
+
+
+def _draws(world, utilities, ratios, standings, seg, cat_share, scored, beta, params, ctx):
+    """Every seller's draw on one segment in one category (positioning.py).
+
+    Worth and price as the segment weighs them, then stock and range as the
+    share model has always weighed them. `scored` collects each store's terms,
+    averaged over the categories, in the units of _utility.
+    """
+    out = {}
+    ai = {i["id"]: i["utility"] for i in world.incumbents}
+    for tid in utilities:
+        if tid not in ratios:
+            out[tid] = 0.0
+            continue
+        t = positioning.terms(ratios[tid], standings[tid], seg, params)
+        if tid in ai:
+            out[tid] = math.exp(sum(t.values()) + beta * (ai[tid] - params["incumbent_a_utility"]))
+            continue
+        x = _inputs(world.teams[tid], params, ctx)
+        instock = float(seg["w_availability"]) * (x["instock"] - 0.95)
+        fit = float(seg["w_fit"]) * (x["fit"].get(seg["code"], 0.5) - 0.5)
+        out[tid] = math.exp(sum(t.values()) + beta * (instock + fit))
+        terms = scored.setdefault(tid, {}).setdefault(seg["code"], dict.fromkeys(
+            ("price", "over_price", "quality", "delivery", "instock", "brand", "fit"), 0.0))
+        for key, v in (("price", t["price"] / beta), ("over_price", t["over_price"] / beta),
+                       ("quality", t["worth"] / beta), ("instock", instock), ("fit", fit)):
+            terms[key] += cat_share * v
+    return out
+
+
+def _customers_kept(team, won, by_category, params, ctx) -> float:
+    """Share of a store's own customers who still accept its price, by the
+    segments they came from - so a price rise costs it repeat orders too."""
+    mix_now = {s: v / (sum(won.values()) or 1.0) for s, v in won.items()}
+    held = getattr(team, "customer_mix", None) or {
+        str(s["code"]): float(s["share"]) for s in params.segments}
+    prices = ctx.get("price_vs_market", {}).get(team.team_id, {})
+    total = sum(by_category.get(c, 0.0) for c in prices)
+    price = (sum(p * by_category.get(c, 0.0) for c, p in prices.items()) / total if total
+             else max(prices.values(), default=1.0))
+    out = sum(held.get(s["code"], 0.0)
+              * positioning.keep(price, team.market_standing, s, params) for s in params.segments)
+    if sum(won.values()) > 0:
+        team.customer_mix = {s: 0.5 * held.get(s, 0.0) + 0.5 * v for s, v in mix_now.items()}
+    return out
 
 
 def category_weights(params) -> dict[str, tuple[float, dict[str, float]]]:
