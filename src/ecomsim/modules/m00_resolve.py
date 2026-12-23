@@ -47,6 +47,8 @@ def run(world, params, resolved, ctx) -> None:
     ref_prices: dict[str, float] = {}
     ctx["fair_pricing"] = bool(getattr(world, "fair_pricing", False))
     ctx["category_pools"] = bool(getattr(world, "category_pools", False))
+    ctx["positioning"] = ctx["category_pools"] and bool(
+        getattr(world, "positioning_rules", False))
     for team in world.teams.values():
         from .. import mix
         if not ctx["category_pools"]:

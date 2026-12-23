@@ -15,6 +15,7 @@ from __future__ import annotations
 import io
 import json
 import sqlite3
+import statistics as st
 from collections import Counter
 
 from .. import scoring
@@ -41,7 +42,7 @@ def _copy(con):
     return copy
 
 
-def play(con, pools: bool) -> dict:
+def play(con, pools: bool, positioning: bool = False) -> dict:
     """The whole game again: {"world", "months", "score"}; nothing is saved."""
     from ..modules.m04_capability import WITHDRAWN
     copy = _copy(con)
@@ -52,8 +53,8 @@ def play(con, pools: bool) -> dict:
             (service.OFF_RANGE,))}
         with copy:
             copy.execute("DELETE FROM round_log")
-            copy.execute("UPDATE game SET round = 0, open_round = NULL, pools_from = ?",
-                         (1 if pools else 0,))
+            copy.execute("UPDATE game SET round = 0, open_round = NULL, pools_from = ?, "
+                         "positioning_rules = ?", (int(pools), int(positioning)))
         params, world, months = service.load_params(copy), None, []
         for m in range(1, last + 1):
             g = db.game(copy)
@@ -100,7 +101,7 @@ def compare(con) -> dict | None:
     played = {"world": world, "months": [],
               "score": _scores(world, params, db.memo_rejected(con))}
     return {"game": g, "params": params, "labels": service.team_labels(con, sorted(world.teams)),
-            "played": played, "control": play(con, False), "new": play(con, True)}
+            "played": played, "control": play(con, False), "new": play(con, True, True)}
 
 
 # --- Reading it --------------------------------------------------------------------
@@ -145,7 +146,7 @@ def workbook(con) -> tuple[bytes, str] | None:
     data = compare(con)
     if data is None:
         return None
-    return _build(con, data), "rerun_on_category_rules.xlsx"
+    return _build(con, data), "rerun_on_positioning_rules.xlsx"
 
 
 def _build(con, data: dict) -> bytes:
@@ -189,16 +190,17 @@ def _build(con, data: dict) -> bytes:
     # Every sheet, in reading order; the text of the first depends on the rest.
     ws = {name: book.add_worksheet(name) for name in
           ("Read me", "Standings", "Months", "Categories", "Category months",
-           "Score", "Decisions", "Checks")}
+           "Score", "Set-up", "Decisions", "Checks")}
 
     # --- Months: the data the standings add up -------------------------------------
     s = ws["Months"]
     k = len(FIGURES)
     s.merge_range(0, 2, 0, 1 + k, "As played", f["band"])
-    s.merge_range(0, 2 + k, 0, 1 + 2 * k, "Re-run on category rules", f["band"])
-    s.merge_range(0, 2 + 2 * k, 0, 4 + 2 * k, "Re-run less played", f["band"])
+    s.merge_range(0, 2 + k, 0, 1 + 2 * k, "Re-run on the new rules", f["band"])
+    s.merge_range(0, 2 + 2 * k, 0, 6 + 2 * k, "Re-run less played, and why", f["band"])
     heads = (["Month", "Team"] + [x for x, _ in FIGURES] * 2
-             + ["Net revenue", "Orders", "Shoppers kept after price"])
+             + ["Net revenue", "Orders", "Customers accepting the price", "Brand standing",
+                "Price against the market"])
     for c, h in enumerate(heads):
         s.write(1, c, h, f["h"])
     r = 2
@@ -216,6 +218,10 @@ def _build(con, data: dict) -> bytes:
                                 f"={col(2 + k + j)}{r + 1}-{col(2 + j)}{r + 1}",
                                 f["dint"], b[j] - a[j])
             s.write(r, 4 + 2 * k, kept.get((m, tid), 1.0), f["pct"])
+            h = now[(m, tid)]
+            s.write(r, 5 + 2 * k, h.get("standing") or 0.0, f["pct"])
+            near = list((h.get("price_vs_market") or {}).values())
+            s.write(r, 6 + 2 * k, sum(near) / len(near) if near else 1.0, f["pct"])
             r += 1
     last = r
     s.freeze_panes(2, 2)
@@ -227,14 +233,14 @@ def _build(con, data: dict) -> bytes:
 
     # --- Standings -----------------------------------------------------------------
     s = ws["Standings"]
-    s.write(0, 0, "Where each team finished, as played and on the category rules", f["title"])
+    s.write(0, 0, "Where each team finished, as played and on the new market rules", f["title"])
     s.write(1, 0, "Whole game, months 1 to "
             f"{months[-1]}. PKR. Ranked by the final score."
             + ("" if exact == len(months) else " Part of each change comes from engine updates "
                "made during the game: see Checks."), f["note"])
     groups = [("Rank", 3), ("Final score", 3), ("Net revenue, whole game", 3),
               ("Orders, whole game", 3), ("EBITDA, whole game", 2), ("Closing cash", 2),
-              ("Ever insolvent", 2), ("Why orders moved", 2)]
+              ("Ever insolvent", 2), ("Why orders moved", 5)]
     c = 1
     for title, w in groups:
         s.merge_range(3, c, 3, c + w - 1, title, f["band"])
@@ -242,7 +248,9 @@ def _build(con, data: dict) -> bytes:
     heads = ["Team", "Played", "Re-run", "Places gained", "Played", "Re-run", "Change",
              "Played", "Re-run", "Change", "Played", "Re-run", "Change", "Played", "Re-run",
              "Played", "Re-run", "Played", "Re-run",
-             "Market orders in the categories it sold", "Shoppers kept after price"]
+             "Market orders in the categories it sold", "Customers accepting the price",
+             "Average price against the market", "Final brand standing",
+             "What held standing back most"]
     for c, h in enumerate(heads):
         s.write(4, c, h, f["h"])
     sp = {t: (data["played"]["score"][t]["total"], data["new"]["score"][t]["total"])
@@ -289,6 +297,15 @@ def _build(con, data: dict) -> bytes:
         won = sum(sum(m["won"].get(tid, {}).values()) for m in data["new"]["months"])
         s.write(row, 20, sum(m["kept"].get(tid, 1.0) * sum(m["won"].get(tid, {}).values())
                              for m in data["new"]["months"]) / won if won else 1.0, f["pct"])
+        mine = [now[(m, tid)] for m in months]
+        near = [st.mean(h["price_vs_market"].values()) for h in mine if h.get("price_vs_market")]
+        s.write(row, 21, st.mean(near) if near else 1.0, f["pct"])
+        s.write(row, 22, mine[-1].get("standing") or 0.0, f["pct"])
+        parts = [h["standing_parts"] for h in mine if h.get("standing_parts")]
+        if parts:
+            mean = {k: st.mean(x[k] for x in parts) for k in parts[0]}
+            low = min(mean, key=mean.get)
+            s.write(row, 23, f"{low} ({mean[low]:.0%})", f["t"])
     x = bottom + 1
     s.write(x - 1, 0, "All teams", f["b"])
     for at, fig, rows in ((7, 0, was), (8, 0, now), (10, 1, was), (11, 1, now),
@@ -304,7 +321,7 @@ def _build(con, data: dict) -> bytes:
     s.set_column(1, 6, 9)
     s.set_column(7, 16, 14)
     s.set_column(17, 18, 9)
-    s.set_column(19, 20, 17)
+    s.set_column(19, 23, 17)
     s.set_row(4, 42)
 
     # --- Category months, then the summary that adds them up ------------------------
@@ -334,7 +351,7 @@ def _build(con, data: dict) -> bytes:
 
     s = ws["Categories"]
     s.write(0, 0, "Orders won in each category on the new rules, whole game", f["title"])
-    s.write(1, 0, "First-time orders the category rules sent to each store, before empty "
+    s.write(1, 0, "First-time orders the new rules sent to each store, before empty "
             "shelves. Repeat orders come on top.", f["note"])
     heads = ["Category", "Share of the market", "Orders open to all"] + [labels[t] for t in tids] \
         + ["AI rivals"]
@@ -421,6 +438,21 @@ def _build(con, data: dict) -> bytes:
     s.set_column(0, 0, 26)
     s.set_column(1, c, 9)
 
+    # --- Set-up, as submitted: with the decisions, enough to play the game again ----
+    s = ws["Set-up"]
+    for c, h in enumerate(("Team", "Choice", "What the team chose")):
+        s.write(0, c, h, f["h"])
+    r = 1
+    for tid, rec in sorted(db.foundings(con).items()):
+        for key, value in ((rec.get("config") or {}).items()):
+            s.write(r, 0, labels.get(tid, tid), f["t"])
+            s.write_string(r, 1, str(key), f["t"])
+            s.write_string(r, 2, _text(value), f["t"])
+            r += 1
+    s.freeze_panes(1, 1)
+    s.set_column(0, 1, 24)
+    s.set_column(2, 2, 100)
+
     # --- Decisions, as submitted ---------------------------------------------------
     s = ws["Decisions"]
     for c, h in enumerate(("Month", "Team", "Code", "Decision", "What the team submitted")):
@@ -454,7 +486,7 @@ def _build(con, data: dict) -> bytes:
     s = ws["Checks"]
     s.write(0, 0, "Does the replay reproduce the game?", f["title"])
     s.write(1, 0, "The same decisions on today's engine with the old shared market. Where it "
-            "matches, only the category rules changed.", f["note"])
+            "matches, only the market rules changed.", f["note"])
     for c, h in enumerate(("Month", "Matches the game as played?", "Largest gap in a team's orders",
                            "Team")):
         s.write(3, c, h, f["h"])
@@ -468,13 +500,13 @@ def _build(con, data: dict) -> bytes:
         s.write(r, 3, "" if ok else labels[tid], f["t"])
         r += 1
     r += 2
-    s.write(r, 0, "How much of each team's change is the category rules", f["title"])
-    s.write(r + 1, 0, "Old market is the control run above. Category rules only = re-run less "
+    s.write(r, 0, "How much of each team's change is the new market rules", f["title"])
+    s.write(r + 1, 0, "Old market is the control run above. New rules = re-run less "
             "old market; engine updates = old market less played.", f["note"])
     heads = ["Team", "Score, played", "Score, old market today", "Score, re-run",
-             "From engine updates", "From category rules", "Revenue, played",
+             "From engine updates", "From the new rules", "Revenue, played",
              "Revenue, old market today", "Revenue, re-run", "From engine updates",
-             "From category rules"]
+             "From the new rules"]
     for c, h in enumerate(heads):
         s.write(r + 3, c, h, f["h"])
     s.set_row(r + 3, 42)
@@ -497,7 +529,10 @@ def _build(con, data: dict) -> bytes:
     r += 2
     s.write(r, 0, "How the game was set", f["title"])
     g = data["game"]
-    facts = [("Game", g["name"]), ("Months played", months[-1]), ("Teams", n),
+    pins = {k: g[k] for k in g.keys() if k.endswith("_from") or k in (
+        "launch_order", "range_changes", "scaled_purchases", "setup_research", "capital",
+        "ai_aggression", "preset")}
+    facts = [("Rule switches", _text(pins)), ("Game", g["name"]), ("Months played", months[-1]), ("Teams", n),
              ("AI rivals", g["ai_competitors"]), ("How teams started", str(g["start_mode"])),
              ("Starting capital, PKR", params["starting_cash"]),
              ("Parameters the instructor changed",
@@ -512,12 +547,12 @@ def _build(con, data: dict) -> bytes:
     s.set_column(0, 0, 112)
     s.hide_gridlines(2)
     reproduces = (f"The control reproduces all {len(months)} months exactly, so every difference "
-                  "in this file comes from the category rules." if exact == len(months) else
+                  "in this file comes from the new rules." if exact == len(months) else
                   f"The control reproduces {exact} of {len(months)} months exactly. The engine was "
                   "updated during the game, so part of each difference is those updates; the "
                   "Checks sheet separates the two for every team.")
     lines = [
-        (f"{g['name']}: played again on the category rules", "title"), ("", None),
+        (f"{g['name']}: played again on the new market rules", "title"), ("", None),
         ("The teams' own set-ups and monthly decisions, with orders shared out category by "
          "category instead of from one market. Nothing in the game itself was changed.", "txt"),
         ("", None), ("What changed in the rules", "b"),
@@ -525,8 +560,10 @@ def _build(con, data: dict) -> bytes:
          "wins more of one the more of its products it carries.", "txt"),
         ("Homecare is worth half of personal care, and homecare and hygiene orders hold about 3 "
          "items against 2. Both are assumptions.", "txt"),
-        ("Shoppers leave faster with each point a store's net price sits above the rest of the "
-         "market.", "txt"),
+        ("A price is judged against what the brand has earned. Quality, creatives, brand spending "
+         "and delivery build a brand's standing over about four months; standing raises the price "
+         "each segment accepts, up to 60% above the market. Above it, shoppers leave faster with "
+         "each point.", "txt"),
         ("", None), ("How far to trust it", "b"), (reproduces, "txt"),
         ("Teams chose their stock, prices and spend for the old market. On the new one they would "
          "have seen different results and decided differently, so read this as a test of the "
@@ -537,6 +574,7 @@ def _build(con, data: dict) -> bytes:
         ("Categories: orders won and sales by category for each team. Category months has the "
          "detail.", "txt"),
         ("Score: the six pillars of the final score, both ways.", "txt"),
+        ("Set-up: what each team chose before month 1.", "txt"),
         ("Decisions: everything each team submitted, as recorded. A month a team left blank ran "
          "on its earlier settings, as it did in the game.", "txt"),
         ("Checks: whether the replay reproduces the game, and how the game was set.", "txt"),

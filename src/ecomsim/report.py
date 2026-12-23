@@ -30,6 +30,7 @@ BLOCKS = [
         ("New customers", "new_customers", "int", True),
         ("Marketing spend", "pnl.marketing", "pkr", True),
         ("Brand equity", "brand_equity", "score", True),
+        ("Brand standing", "standing", "pct1", True),
     ]),
     ("Commercial", "contribution_margin_pct", [
         ("Gross margin", "gross_margin_pct", "pct1", True),
@@ -127,6 +128,10 @@ def _fmt(value, kind: str) -> str:
     except (TypeError, ValueError):
         return str(value)
     return str(value)
+
+
+# Shown only in a game whose rules produce them.
+OPTIONAL = {"standing"}
 
 
 def _value(record: dict, key: str):
@@ -694,6 +699,8 @@ def render(team, round_: int, out_dir: str | Path, scorecard: dict | None = None
         rows = []
         for label, key, kind, up_is_good in metrics:
             now = _value(record, key)
+            if now is None and key in OPTIONAL:
+                continue
             was = _value(prior, key) if prior else None
             delta = '<span class="d flat">&mdash;</span>'
             if isinstance(now, (int, float)) and isinstance(was, (int, float)) and was:

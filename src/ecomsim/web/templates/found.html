@@ -79,6 +79,8 @@ focus is the two categories your range leans on most. It is the products that
 set your margins, your return rate and what customers think of your quality.
 {% if pools %}Shoppers come for a category, so you compete only in the ones you
 stock. Categories differ in size; market research says by how much.
+{% if positioning %}Customers judge your price against what your brand has earned. A new
+brand has earned little, whatever it claims.{% endif %}
 {% else %}A category nobody else sells is not an empty market, because every team
 competes for the same shoppers.{% endif %}</p>
 <p><strong>{{ f.categories|map('title')|join(' and ') or 'Choose your range in step 3' }}</strong></p>

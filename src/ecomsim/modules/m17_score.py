@@ -112,6 +112,11 @@ def run(world, params, resolved, ctx) -> None:
             "roas_true": ctx["roas_true"][tid],
             "creative_quality": team.creative_quality,
             "brand_equity": team.brand_equity,
+            # Positioning rules only; None in a game without them.
+            "standing": ctx.get("standing", {}).get(tid),
+            "standing_parts": ctx.get("standing_parts", {}).get(tid),
+            "price_vs_market": ctx.get("price_vs_market", {}).get(tid)
+                               if ctx.get("positioning") else None,
             "new_customers": ctx["new_customers"][tid],
             "discount_rate": ctx["discount"][tid],
             "cod_receivable": team.cod_receivable,

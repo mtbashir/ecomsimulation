@@ -197,6 +197,7 @@ def migrate(con) -> None:
         ("game", "returns_from", "INTEGER"),
         ("game", "pools_from", "INTEGER"),
         ("game", "setup_research", "INTEGER"),
+        ("game", "positioning_rules", "INTEGER"),
         ("game", "capital", "INTEGER"),
     ]:
         have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
@@ -243,6 +244,9 @@ def migrate(con) -> None:
     # And set-up research that is charged and delivered (docs/05, D0.13).
     con.execute("UPDATE game SET setup_research = CASE WHEN round >= 1 THEN 0 ELSE 1 END "
                 "WHERE setup_research IS NULL")
+    # Price judged against what a brand has earned (positioning.py): new games only.
+    con.execute("UPDATE game SET positioning_rules = CASE WHEN round >= 1 THEN 0 ELSE ? END "
+                "WHERE positioning_rules IS NULL", (int(POSITIONING_FOR_NEW_GAMES),))
     # And PKR 13M of starting capital (it was 12M): a game already trading keeps
     # the capital it started with, or every team's free cash would be rebased.
     con.execute(f"UPDATE game SET capital = CASE WHEN round >= 1 THEN {OLD_CAPITAL} "
@@ -263,9 +267,9 @@ def init(path: str | Path, name: str, teams: int, preset: str = "advanced",
             "(id, name, preset, round, total_rounds, open_round, start_mode, "
             "rules_from, launch_order, range_changes, scaled_purchases, fair_pricing_from, "
             "loans_from, costs_from, affiliates_from, returns_from, pools_from, "
-            "setup_research, capital, created_at) "
-            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, ?)",
-            (name, preset, rounds, start_mode, _now()))
+            "setup_research, positioning_rules, capital, created_at) "
+            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ?, 0, ?)",
+            (name, preset, rounds, start_mode, int(POSITIONING_FOR_NEW_GAMES), _now()))
         con.execute(
             "INSERT OR REPLACE INTO account "
             "(username, password_hash, role, team_id, display_name, created_at) "
@@ -456,6 +460,23 @@ def launch_order(con) -> bool:
     if "launch_order" in row.keys() and row["launch_order"] is not None:
         return bool(row["launch_order"])
     return int(row["round"]) < 1
+
+
+# Whether a game set up from now on starts on the positioning rules. The re-run
+# workbook (web/rerun.py) uses them either way.
+POSITIONING_FOR_NEW_GAMES = False
+
+
+def positioning_rules(con) -> bool:
+    """Whether price is judged against what each brand has earned
+    (positioning.py). True for a game set up from now on; a game already
+    trading when the rules arrived keeps the price rules it was played on."""
+    row = game(con)
+    if row is None:
+        return POSITIONING_FOR_NEW_GAMES
+    if "positioning_rules" in row.keys() and row["positioning_rules"] is not None:
+        return bool(row["positioning_rules"])
+    return POSITIONING_FOR_NEW_GAMES and int(row["round"]) < 1
 
 
 def setup_research(con) -> bool:
@@ -1079,11 +1100,12 @@ def new_game(con, db_path: str | Path, name: str, teams: int, rounds: int,
             "open_round = NULL, start_mode = ?, overrides = ?, epoch = ?, "
             "rules_from = 1, launch_order = 1, range_changes = 1, scaled_purchases = 1, "
             "fair_pricing_from = 1, loans_from = 1, costs_from = 1, affiliates_from = 1, "
-            "returns_from = 1, pools_from = 1, setup_research = 1, capital = 0, "
+            "returns_from = 1, pools_from = 1, setup_research = 1, positioning_rules = ?, "
+            "capital = 0, "
             "created_at = ? WHERE id = 1",
             (name, rounds, start_mode,
              old["overrides"] if keep_overrides else "{}",
-             old["epoch"] + 1, _now()))
+             old["epoch"] + 1, int(POSITIONING_FOR_NEW_GAMES), _now()))
         passwords = _insert_teams(con, teams)
         log(con, actor, "game.new",
             f"{name}: {teams} teams, {rounds} rounds, "

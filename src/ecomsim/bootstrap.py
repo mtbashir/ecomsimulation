@@ -22,7 +22,8 @@ AI_ROSTER = [
 def new_world(params, n_teams: int | None = None, run_id: str = "run",
               ai_competitors: int | None = None,
               ai_aggression: float | None = None,
-              category_pools: bool | None = None) -> WorldState:
+              category_pools: bool | None = None,
+              positioning_rules: bool | None = None) -> WorldState:
     n_teams = int(n_teams or params["n_teams"])
     world = WorldState(run_id=run_id)
     world.scaled_purchases = True
@@ -32,6 +33,8 @@ def new_world(params, n_teams: int | None = None, run_id: str = "run",
     # asked); the web game switches them on per game (db.category_pools_from).
     world.category_pools = bool(params["category_pools"] if category_pools is None
                                 else category_pools)
+    world.positioning_rules = world.category_pools and bool(
+        params["positioning_rules"] if positioning_rules is None else positioning_rules)
     # world.loans stays False here: borrowing as a decision is a classroom
     # rule the web game switches on per month (db.loans_from). Engine-only runs
     # - calibration, the archetype harness - keep the automatic credit line.

@@ -464,6 +464,10 @@ def _kpis(book, params, history, months, pl):
            note="0 to 1. Rises with creative spend, fades with time and over-use")
     s.line("brand", "Brand equity", _v(history, "brand_equity"), kind="num2",
            note="0 to 1. Built slowly by brand spend and good experience")
+    if any(h.get("standing") is not None for h in history):
+        s.line("standing", "Brand standing", _v(history, "standing"), kind="pct",
+               note="What customers believe the brand is worth. Earned from quality, creatives, "
+                    "brand spending and delivery together; raises the price they accept")
 
     s.section("Commercial")
     s.line("gm", "Gross margin", link("gm"), kind="pct", link=True, note="From the P&L")

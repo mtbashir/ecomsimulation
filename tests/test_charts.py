@@ -112,7 +112,7 @@ def test_report_has_no_missing_metrics():
     record = world.teams["team_01"].history[-1]
     missing = [label for _, _headline, metrics in report.BLOCKS
                for label, key, _f, _g in metrics
-               if report._value(record, key) is None]
+               if key not in report.OPTIONAL and report._value(record, key) is None]
     assert not missing, f"rendered as em-dashes: {missing}"
 
 

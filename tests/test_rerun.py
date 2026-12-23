@@ -71,7 +71,7 @@ def test_the_admin_downloads_it_and_a_team_cannot(played):
     c = app.test_client()
     assert c.get("/admin/rerun.xlsx").status_code == 302
     c.post("/login", data={"username": "admin", "password": "admin-pw"})
-    assert "Re-run on category rules" in c.get("/admin/games").data.decode()
+    assert "Re-run on the new market rules" in c.get("/admin/games").data.decode()
     got = c.get("/admin/rerun.xlsx")
     assert got.status_code == 200
     book = openpyxl.load_workbook(io.BytesIO(got.data), data_only=True)
