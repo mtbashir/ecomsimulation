@@ -470,6 +470,15 @@ def _stock(record: dict, team=None, tag: str = "") -> str:
                 f'{bought["moq"]:,.0f}, so {bought["bought"]:,.0f} were bought'
                 + (', each product scaled up in the same proportion.'
                    if bought.get("by_product") else '.'))
+    low = record.get("low_cost")
+    if low:
+        note += (f' Large regular orders took {low["discount"]:.1%} off this month\'s stock cost '
+                 f'(PKR {low["saved_on_stock"]:,.0f}). Over the last three months you bought '
+                 f'{low["units_per_product"]:,.0f} units per product a month, counting only '
+                 f'regular ordering, which earns {low["next_discount"]:.1%} next month.')
+        if low["overhead_saving"] > 0:
+            note += (f' Running a no-frills shop saved {low["overhead_saving"]:.0%} of payroll and '
+                     f'warehouse (PKR {low["saved_on_overheads"]:,.0f}).')
     return (
         f'<h2 class="sec">Stock by product, end of month {month}{tag}</h2>'
         '<section class="prods"><div class="sx"><table class="perf">'

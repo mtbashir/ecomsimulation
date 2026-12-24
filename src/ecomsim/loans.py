@@ -33,9 +33,14 @@ APPROVE, REPAY = "12.6", "12.7"
 SPEND = ("3.1", "3.2", "3.4", "3.8", "3.9", "5.1", "6.1", "7.4")
 
 
-def fixed_costs(params) -> float:
-    """What the business costs to keep open for a month, before any choice."""
-    return params["payroll_base"] + params["warehouse_fixed_cost"] + params["tech_fixed_cost"]
+def fixed_costs(params, team=None, d=None, world=None) -> float:
+    """What the business costs to keep open for a month, less what a
+    no-frills shop saves of it (lowcost)."""
+    from . import lowcost
+    lean = (1 - lowcost.overhead_saving(team, params, d or {})
+            if team is not None and getattr(world, "positioning_rules", False) else 1.0)
+    return ((params["payroll_base"] + params["warehouse_fixed_cost"]) * lean
+            + params["tech_fixed_cost"])
 
 
 def automatic_order(team, params, d, world=None, rnd: int | None = None) -> tuple[float, float]:
@@ -121,7 +126,7 @@ def need(team, rnd: int, params, d, research: float = 0.0, world=None) -> dict:
                     params.suppliers[0])
     spend = spend_of(d, research)
     projects = projects_of(team, d)
-    fixed = fixed_costs(params)
+    fixed = fixed_costs(params, team, d, world)
     out = due_out + fixed + interest + stock + spend + projects
     has = team.cash + due_in
     return {"cash": team.cash, "receipts_due": due_in, "bills_due": due_out,
@@ -212,7 +217,7 @@ def fund(team, world, params, d, ctx) -> None:
         "drawn": 0.0, "unplanned": 0.0, "repaid": 0.0, "repaid_by_choice": 0.0}
 
 
-def settle(team, params, d, ctx) -> float:
+def settle(team, params, d, ctx, world=None) -> float:
     """Month end (steps 3 and 4). Returns the amount drawn this month."""
     tid = team.team_id
     loan = ctx.get("loan", {}).get(tid) or {"approved": 0.0}
@@ -233,7 +238,7 @@ def settle(team, params, d, ctx) -> float:
         chosen = min(max(0.0, float(d.get(REPAY) or 0)), team.cash, team.credit_drawn)
         team.cash -= chosen
         team.credit_drawn -= chosen
-        sweep = min(max(0.0, team.cash - fixed_costs(params)), team.credit_drawn)
+        sweep = min(max(0.0, team.cash - fixed_costs(params, team, d, world)), team.credit_drawn)
         team.cash -= sweep
         team.credit_drawn -= sweep
         loan.update(repaid=chosen + sweep, repaid_by_choice=chosen)

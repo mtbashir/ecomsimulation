@@ -161,6 +161,18 @@ def run(world, params, resolved, ctx) -> None:
             record["loan"] = dict(ctx["loan"][tid])
         if tid in ctx.get("funding", {}):
             record["funding"] = dict(ctx["funding"][tid])
+        if getattr(world, "positioning_rules", False):
+            from .. import lowcost
+            used = team.buying_discount
+            saved = lowcost.overhead_saving(team, params, ctx["resolved"][tid])
+            lowcost.record_buying(team, ctx.get("next_buying", {}).get(tid, 0.0), params)
+            record["low_cost"] = {
+                "discount": used, "saved_on_stock": pnl["cogs"] * used / (1 - used),
+                "overhead_saving": saved,
+                "saved_on_overheads": saved * (params["payroll_base"]
+                                               + params["warehouse_fixed_cost"]),
+                "units_per_product": lowcost.bulk_volume(team),
+                "next_discount": team.buying_discount}
         record["ab_tests"] = targeting.ab_tests(team.history + [record])
         team.history.append(record)
         ctx.setdefault("scorecard", {})[tid] = _scorecard(team, params, record)

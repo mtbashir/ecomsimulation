@@ -10,7 +10,8 @@ Pass criteria (with the rules on):
   - a premium that is earned beats the same price merely claimed, by contribution
   - the claimed premium wins under half the orders of ordinary mainstream
   - earned premium sells fewer orders at a higher margin than mainstream
-  - affordable sells more orders at a lower margin than mainstream
+  - affordable sells more orders than mainstream; without low costs, at a lower margin
+  - affordable makes money when it also costs less to run, and loses it when not
   - no position scores more than 1.25x the median viable one; each viable one stays solvent
 """
 from __future__ import annotations
@@ -30,14 +31,19 @@ from strategies.archetypes import ARCHETYPES  # noqa: E402
 
 # price against the catalogue, and the decisions that make or fake the position
 EARN = {"1.5": "premium", "3.8": 400_000, "3.9": 550_000, "7.4": 250_000}
+LOW_COST = {"1.5": "economy", "7.2": "A", "7.5": 3.0, "3.1": 330_000, "3.2": 160_000,
+            "3.4": 120_000, "3.8": 150_000, "3.9": 100_000, "5.1": 0, "6.1": 120_000,
+            "7.4": 60_000}
+RANGE = {"affordable, low-cost (-14%)": 12}      # products; the rest sell the usual 14
 POSITIONS = {
     "premium, earned (+50%)": (1.50, EARN),
     "premium, claimed (+50%)": (1.50, {"3.8": 80_000, "3.9": 0, "7.4": 0}),
     "moderate premium, earned (+30%)": (1.30, EARN),
     "strong mainstream (+5%)": (1.05, {"3.8": 300_000, "3.9": 400_000, "7.4": 200_000}),
     "mainstream": (1.00, {}),
-    "mainstream, no brand": (1.00, {"3.8": 80_000, "3.9": 0}),
-    "affordable (-14%)": (0.86, {"1.5": "economy", "3.8": 150_000, "3.9": 100_000, "7.4": 60_000}),
+    # The same low price twice: once by a store that also costs less to run.
+    "affordable, low-cost (-14%)": (0.86, LOW_COST),
+    "affordable, costs ignored (-14%)": (0.86, {"3.8": 150_000, "3.9": 100_000, "7.4": 60_000}),
     "deep discount (-30%)": (0.70, {"1.5": "economy", "3.8": 120_000, "3.9": 80_000, "7.4": 50_000}),
 }
 
@@ -45,7 +51,7 @@ POSITIONS = {
 # what a tier costs to source, as founding charges it (founding.TIERS)
 COST = {"premium": 1.13, "economy": 0.90}
 VIABLE = ("premium, earned (+50%)", "moderate premium, earned (+30%)",
-          "strong mainstream (+5%)", "mainstream", "affordable (-14%)")
+          "strong mainstream (+5%)", "mainstream", "affordable, low-cost (-14%)")
 
 
 def play(rules: int, games: int, over: dict | None = None) -> dict:
@@ -57,6 +63,9 @@ def play(rules: int, games: int, over: dict | None = None) -> dict:
         for t, n in seat.items():
             team = w.teams[t]
             team.cost_multiplier = COST.get(POSITIONS[n][1].get("1.5"), 1.0)
+            if n in RANGE:
+                team.active_skus = sorted(team.active_skus, key=lambda c: -float(
+                    p.sku(c)["revenue_weight"]))[:RANGE[n]]
             team.sku_prices = {c: float(p.sku(c)["list_price"]) * POSITIONS[n][0]
                                for c in (team.active_skus or [s["code"] for s in p.skus])}
         run_game(w, p, strategy=lambda w_, r, t: ARCHETYPES["balanced"](w_, r, t, 0.5)
@@ -90,7 +99,8 @@ def main() -> int:
     if not args.rules:
         return 0
     e, c, main_, aff = (m[k] for k in ("premium, earned (+50%)", "premium, claimed (+50%)",
-                                       "mainstream", "affordable (-14%)"))
+                                       "mainstream", "affordable, low-cost (-14%)"))
+    careless = m["affordable, costs ignored (-14%)"]
     med = st.median(m[n]["score"] for n in VIABLE)
     best = max(m, key=lambda n: m[n]["score"])
     checks = [
@@ -99,10 +109,13 @@ def main() -> int:
          c["orders"] < 0.5 * main_["orders"]),
         ("earned premium: fewer orders, higher margin",
          e["orders"] < main_["orders"] and e["gm"] > main_["gm"]),
-        ("affordable: more orders, lower margin",
-         aff["orders"] > main_["orders"] and aff["gm"] < main_["gm"]),
+        ("affordable: more orders than mainstream", aff["orders"] > main_["orders"]),
+        ("the same low price without low costs: a lower margin", careless["gm"] < main_["gm"]),
         (f"no position dominates ({best} {m[best]['score']:.1f} vs median {med:.1f})",
          m[best]["score"] <= 1.25 * med),
+        ("a low-cost affordable store makes money", aff["ebitda"] > 0),
+        ("a low price without low costs loses money", careless["ebitda"] < -5),
+        ("low cost does not beat an earned premium", aff["score"] < e["score"]),
         ("viable positions stay solvent", max(m[n]["insolvent"] for n in VIABLE) <= 0.1),
     ]
     for name, ok in checks:

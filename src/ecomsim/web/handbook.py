@@ -70,7 +70,10 @@ ENTRIES = {
              "how well visitors convert. On automatic, your product mix decides. "
              "Choosing premium is only a claim: customers accept a higher price once "
              "quality, creatives, brand spending and delivery have earned it, which "
-             "takes about four months. The weakest of the four holds you back.",
+             "takes about four months. The weakest of the four holds you back. "
+             "Economy with basic packaging is a no-frills shop: it saves up to 35% "
+             "of payroll and warehouse with 12 products or fewer, and nothing with "
+             "the full catalogue.",
         tradeoff="Perceived quality and conversion against cost of goods. It also "
                  "sets what price customers find believable.",
         watch="Rating, return rate and gross margin.",
@@ -275,7 +278,10 @@ ENTRIES = {
              "lines that ran short first. Product by product, you name the units "
              "for each line and a line you leave blank gets none; an order below "
              "the supplier's minimum is scaled up to it, every line in proportion. "
-             "Each line's closing stock and weeks of cover sit beside it on the form.",
+             "Each line's closing stock and weeks of cover sit beside it on the form. "
+             "Large regular orders earn a supplier discount: from 300 units per "
+             "product a month up to 12% off at 1,100, averaged over three months. A "
+             "month without an order cuts it.",
         tradeoff="Too little and a good month sells out; too much and cash sits in "
                  "the warehouse.",
         watch="In-stock rate, lost sales to stock-outs, weeks of cover, cash.",

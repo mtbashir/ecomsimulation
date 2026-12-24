@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from .. import mix, rng
+from .. import lowcost, mix, rng
 
 SUPPLIER_DEFAULT = "B"
 GAP_DAMPING = 0.5
@@ -41,6 +41,10 @@ def run(world, params, resolved, ctx) -> None:
         _learn_lead_time(team, events)
         _place_orders(team, world, params, ctx, d, supplier, events, round_days)
         _place_listing_order(team, world, params, ctx, d, supplier, events, round_days)
+        if getattr(world, "positioning_rules", False):
+            ctx.setdefault("buying_discount", {})[tid] = getattr(team, "buying_discount", 0.0)
+            bought = ctx.get("purchase", {}).get(tid, {}).get("bought", 0.0)
+            ctx.setdefault("next_buying", {})[tid] = bought - sum(to_supplier.values())
 
         units_available = sum(team.inventory.values())
         ctx.setdefault("stock_capacity", {})[tid] = (
@@ -60,11 +64,12 @@ def landed_index(team, code: str, d=None) -> float:
     from ..founding import cost_multiplier
     from .m00_resolve import monthly_sourcing
 
+    terms = lowcost.cost_factor(team)          # 1.0 until large regular orders earn less
     switched = monthly_sourcing(d or {}).get(code)
     if switched:
         tier = getattr(getattr(team, "founding", None), "tier", "mainstream")
-        return cost_multiplier(switched, tier)
-    return team.sku_cost_index.get(code, team.cost_multiplier)
+        return cost_multiplier(switched, tier) * terms
+    return team.sku_cost_index.get(code, team.cost_multiplier) * terms
 
 
 def sourcing_of(team, code: str, d=None) -> str:

@@ -54,6 +54,13 @@ offer_conversion,M8,0.5,0.25,0.75,0.0,1.0,exponent,,Positioning: how far a store
 steady_standing,M8,0.45,0.25,0.75,0.0,1.0,ratio,,Positioning: the standing of an ordinary store whose offer converts at the usual rate
 offer_conversion_cap,M8,1.0,0.9,1.2,0.5,2.0,multiplier,,Positioning: the most a strong offer can lift conversion. Kept low so visitors still have to be won
 price_anchor,M7,0.5,0.25,0.75,0.0,1.0,ratio,,Positioning: weight of the usual (catalogue) price in the market price shoppers compare with. The rest is what other sellers charge now
+low_price_lift,M8,1.8,1.0,3.0,0.0,4.0,exponent,,Positioning: how strongly a price under the market turns visitors into buyers whatever the brand. 10% cheaper brings 21% more
+bulk_discount_max,M3,0.12,0.05,0.18,0.0,0.3,ratio,,Low-cost operation: the most a supplier takes off for large regular orders
+bulk_units_from,M3,300,200,500,0,5000,units,,Low-cost operation: units per product per month (3-month average) where the discount starts
+bulk_units_full,M3,1100,800,2000,100,10000,units,,Low-cost operation: units per product per month that earn the whole discount
+lean_overhead_max,M14,0.35,0.1,0.5,0.0,0.7,ratio,,Low-cost operation: the most a no-frills shop saves of payroll and warehouse
+lean_range_none,M14,20,16,20,8,40,products,,Low-cost operation: a range this wide saves nothing
+lean_range_full,M14,12,8,14,1,19,products,,Low-cost operation: a range this narrow or narrower saves the most
 cheap_doubt,M7,6.0,2.0,10.0,0.0,20.0,coefficient,,Positioning: how strongly quality buyers distrust a little-known brand priced more than 15 percent under the market
 price_index_floor,M7,0.5,0.3,0.8,0.1,0.9,ratio,,Lower clamp on price index
 price_index_cap,M7,2.0,1.4,3.0,1.1,5.0,ratio,,Upper clamp on price index

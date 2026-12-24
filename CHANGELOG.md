@@ -10,6 +10,20 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.9.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games on the positioning rules.
+
+- **A low price brings its buyers whatever the brand** (M8): 10% under the market
+  turns 21% more visitors into buyers (was at most 11%, and a weak brand could
+  cancel it).
+- **A low-cost operation can be earned** (`lowcost.py`, docs/03 mechanism 10):
+  large regular orders take up to 12% off stock; economy quality with basic
+  packaging saves up to 35% of payroll and warehouse. Before, a store that sold
+  for less paid the same as everyone else and could not make a profit.
+- The report's stock table states both savings and next month's discount.
+- `tools/position_check.py` plays affordable twice, with and without low costs.
+
 ## Engine 2.8.0 — 2026-12-24 (branch `modular-sim`)
 
 *Applies to:* new games.

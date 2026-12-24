@@ -114,12 +114,14 @@ def _conversion_rate(team, params, ctx) -> float:
         # converted, so a strong offer needs to turn more visitors into buyers.
         from .. import positioning
         near = ctx.get("price_vs_market", {}).get(tid, {})
-        # A low price is the one thing that always turns a visitor into a buyer.
         cheap = min(1.0, sum(near.values()) / len(near)) if near else 1.0
-        cap = params["offer_conversion_cap"] / max(cheap, 0.5)
         pull = positioning.offer_pull(near,
                                       team.market_standing, params)
-        m_price = _clamp(pull ** params["offer_conversion"], 0.3, cap)
+        m_price = _clamp(pull ** params["offer_conversion"], 0.3,
+                         params["offer_conversion_cap"])
+        # On top, a low price turns visitors into buyers whatever the brand: an
+        # unknown name reduces the gain and cannot cancel it.
+        m_price *= max(cheap, 0.5) ** -params["low_price_lift"]
     m_ux = _clamp(1 + params["ux_cr_coef"] * (team.ux_score - 0.5), 0.75, 1.25)
     # Prior round's rating: ratings never affect the round in which they are earned.
     m_rating = _clamp(1 + params["rating_cr_coef"] * (team.rating - 4.0), 0.70, 1.20)

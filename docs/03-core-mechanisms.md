@@ -375,9 +375,32 @@ assumptions.*
 
 **Sharing orders.** Each category's orders split by segment, then go to its
 sellers by worth, price, stock and range. Shoppers a store cannot serve choose
-again by the same rules. Conversion follows the same pull but a strong brand
-cannot lift it, only a low price can (`offer_conversion_cap`), and a store's own
-customers judge its price by the segments they came from.
+again by the same rules. Conversion follows the same pull, which a strong brand
+cannot lift above 1.0 (`offer_conversion_cap`). On top, a price under the market
+turns more visitors into buyers whatever the brand (`low_price_lift`): 21% more
+at 10% cheaper, 49% more at 20%. A store's own customers judge its price by the
+segments they came from.
 
 `python tools/position_check.py` plays eight positions against each other and
 checks that a premium pays when earned and fails when only claimed.
+
+---
+
+## Mechanism 10 — A low-cost operation (engine 2.9.0)
+
+A low price pays only if the store costs less to run. In games on the
+positioning rules any store can earn two savings (`lowcost.py`):
+
+- **Buying terms.** The supplier takes up to 12% off for large regular orders:
+  nothing at 300 units per product per month, the whole 12% at 1,100. The volume
+  is a three-month average, less stock sent back, times the share of those
+  months that had an order. It applies to orders, cost of goods and refunds from
+  the following month.
+- **A no-frills shop.** Economy quality with basic packaging saves up to 35% of
+  payroll and warehouse: all of it with 12 products or fewer, none with 20. Both
+  choices hold standing down, so a premium store cannot use it.
+
+A range much narrower than 12 does not pay: eight products lose about a third of
+a store's orders. *The rates and thresholds are assumptions*, set so that a
+well-run affordable store makes a small profit and one that only cuts its price
+does not. `tools/position_check.py` checks both.

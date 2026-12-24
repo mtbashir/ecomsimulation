@@ -84,7 +84,7 @@ def run(world, params, resolved, ctx) -> None:
         if getattr(world, "loans", False):
             # Only what was approved, then spare cash repays (ecomsim.loans).
             from .. import loans
-            draw = loans.settle(team, params, ctx["resolved"][tid], ctx)
+            draw = loans.settle(team, params, ctx["resolved"][tid], ctx, world)
         elif team.cash < 0:
             headroom = params["credit_ceiling"] - team.credit_drawn
             draw = min(headroom, -team.cash)
