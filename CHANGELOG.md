@@ -10,6 +10,26 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.11.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games on the positioning rules.
+
+- **Overheads are a choice** (decision 10.5, `operating.py`): lean, standard or
+  full service sets payroll and warehouse cost and the service customers meet. A
+  change starts the next month and costs PKR 400,000. It replaces the automatic
+  no-frills saving of 2.9.0.
+- **Service is the fifth part of brand standing**, so a premium price on lean
+  overheads loses the standing that justified it.
+- **Strategy fit** takes 3 of the 8 points for decisions taken, and the report
+  says which piece is out of step with the price.
+- **The market is 15% bigger** (`market_lift`): an ordinary mainstream store had
+  been losing about PKR 6M a year.
+- **Known: "research pays" (I7) is a coin toss on these rules.** At PKR 150,000 the
+  MR-01 season forecast about pays for itself (-0.14 points in 200 games, noise
+  about 0.6 in 60). The scripted buyer ignores the category sizes in the report.
+- `tools/position_check.py` charges packaging, 3PL and quality tier as real games
+  do. It had left out packaging and 3PL.
+
 ## Engine 2.10.0 — 2026-12-24 (branch `modular-sim`)
 
 *Applies to:* new games on the positioning rules.

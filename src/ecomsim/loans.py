@@ -34,13 +34,15 @@ SPEND = ("3.1", "3.2", "3.4", "3.8", "3.9", "5.1", "6.1", "7.4")
 
 
 def fixed_costs(params, team=None, d=None, world=None) -> float:
-    """What the business costs to keep open for a month, less what a
-    no-frills shop saves of it (lowcost)."""
-    from . import lowcost
-    lean = (1 - lowcost.overhead_saving(team, params, d or {})
-            if team is not None and getattr(world, "positioning_rules", False) else 1.0)
-    return ((params["payroll_base"] + params["warehouse_fixed_cost"]) * lean
-            + params["tech_fixed_cost"])
+    """What the business costs to keep open for a month, at the
+    overheads it runs on, plus the cost of changing them (operating)."""
+    from . import operating
+    run_as, change = 1.0, 0.0
+    if team is not None and getattr(world, "positioning_rules", False):
+        run_as = operating.overhead_factor(operating.running(team, d), params)
+        change = operating.change_cost(team, d, params)
+    return ((params["payroll_base"] + params["warehouse_fixed_cost"]) * run_as
+            + params["tech_fixed_cost"] + change)
 
 
 def automatic_order(team, params, d, world=None, rnd: int | None = None) -> tuple[float, float]:

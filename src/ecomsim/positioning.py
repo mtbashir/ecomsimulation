@@ -5,7 +5,7 @@ mechanism 9). A customer compares a price with what the brand seems worth, not
 with the market average alone:
 
 - a brand's *standing* (0 to 1) is earned from quality, creatives, brand
-  spending and delivery together, over about four months, and fades without them;
+  spending, delivery and service together, over about four months, and fades without them;
 - standing moves the price each segment accepts, from its limit for an unproven
   brand to its limit for one that has fully earned its place;
 - at or under that price nothing is lost; above it, losses accelerate.
@@ -21,7 +21,7 @@ import math
 # Assumptions, by what each is called on the roster (bootstrap.AI_ROSTER).
 RIVALS = {"inc_a": (0.92, 0.30), "inc_b": (1.20, 0.45), "inc_c": (0.85, 0.20),
           "inc_d": (1.35, 0.50), "inc_e": (1.00, 0.35), "inc_f": (0.95, 0.30)}
-PILLARS = ("quality", "creatives", "brand", "delivery")
+PILLARS = ("quality", "creatives", "brand", "delivery", "service")
 NEW_BRAND, RUNNING_BRAND = 0.15, 0.40        # where a founded / running store starts
 
 
@@ -30,19 +30,21 @@ def _between(x: float, lo: float, hi: float) -> float:
 
 
 def pillars(team, params) -> dict[str, float]:
-    """The four things standing is earned from, each from 0 to 1."""
+    """The five things standing is earned from, each from 0 to 1."""
+    from . import operating
     spent = (list(team.brand_spend_history) or [0.0])[-3:]
     return {
         "quality": _between(team.quality_actual, 0.40, 0.90),
         "creatives": _between(team.creative_quality, 0.20, 0.80),
         "brand": min(1.0, sum(spent) / len(spent) / params["standing_brand_spend"]),
+        "service": operating.service_score(operating.running_now(team), params),
         # Last month's deliveries; nothing is known of them in month 1.
         "delivery": _between(team.delivery_actual, 0.45, 0.95) if team.history else 0.5,
     }
 
 
 def earned(p: dict[str, float]) -> float:
-    """Half the average of the four, half the weakest: one gap holds a brand back."""
+    """Half the average of the five, half the weakest: one gap holds a brand back."""
     return 0.5 * min(p.values()) + 0.5 * sum(p.values()) / len(p)
 
 

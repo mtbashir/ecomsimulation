@@ -9,7 +9,7 @@ the line; payroll, warehouse, technology and research sit below.
 """
 from __future__ import annotations
 
-from .. import lowcost, mix
+from .. import mix, operating
 
 MARKETING_DECISIONS = ["3.1", "3.2", "3.3", "3.4", "3.5", "3.7", "3.8", "3.9"]
 
@@ -143,13 +143,14 @@ def run(world, params, resolved, ctx) -> None:
         holding, ageing = _inventory_costs(team, params, ctx, tid)
         restocking = float(ctx.get("restocking_fee", {}).get(tid, 0.0))
         research = float(ctx.get("research_cost", {}).get(tid, 0.0))
-        lean = (1 - lowcost.overhead_saving(team, params, d)
-                if getattr(world, "positioning_rules", False) else 1.0)
-        payroll = params["payroll_base"] * lean
-        warehouse = params["warehouse_fixed_cost"] * lean
+        run_as = (operating.overhead_factor(operating.running_now(team), params)
+                  if getattr(world, "positioning_rules", False) else 1.0)
+        payroll = params["payroll_base"] * run_as
+        warehouse = params["warehouse_fixed_cost"] * run_as
+        ops_change = ctx.get("ops_change_cost", {}).get(tid, 0.0)
         below_line = (
             payroll + ctx["cs_cost"][tid]
-            + warehouse
+            + warehouse + ops_change
             + params["tech_fixed_cost"] + ctx.get("ongoing_tech_cost", {}).get(tid, 0.0)
             + research
             + float(d.get("5.1", 0) or 0) + float(d.get("7.4", 0) or 0)
@@ -200,6 +201,7 @@ def run(world, params, resolved, ctx) -> None:
             "payroll": payroll,
             "service_team": ctx["cs_cost"][tid],
             "warehouse": warehouse,
+            "ops_change": ops_change,
             "technology": params["tech_fixed_cost"]
                           + ctx.get("ongoing_tech_cost", {}).get(tid, 0.0),
             "website": float(d.get("5.1", 0) or 0),

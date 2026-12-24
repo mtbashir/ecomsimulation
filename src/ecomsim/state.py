@@ -116,6 +116,10 @@ class TeamState:
     # months' units, and what they take off this month's stock cost.
     buying_log: list[float] = field(default_factory=list)
     buying_discount: float = 0.0
+    # How the business is run (operating.py): the model in force this month and
+    # the one chosen for next. None before the first month and off the rules.
+    ops_model: str | None = None
+    ops_planned: str | None = None
     # Sourcing is chosen per product, so its consequences are per product:
     # what a unit costs, how exposed it is to the rupee, and how long it takes
     # to arrive. Empty for a going-concern game, which sources nothing itself.

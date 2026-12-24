@@ -11,6 +11,7 @@ Pass criteria (with the rules on):
   - the claimed premium wins under half the orders of ordinary mainstream
   - earned premium sells fewer orders at a higher margin than mainstream
   - affordable sells more orders than mainstream; without low costs, at a lower margin
+  - mainstream makes money when well run, and loses a little when ordinary
   - affordable makes money when it also costs less to run, and loses it when not
   - no position scores more than 1.25x the median viable one; each viable one stays solvent
 """
@@ -30,18 +31,20 @@ from ecomsim.engine import run_game  # noqa: E402
 from strategies.archetypes import ARCHETYPES  # noqa: E402
 
 # price against the catalogue, and the decisions that make or fake the position
-EARN = {"1.5": "premium", "3.8": 400_000, "3.9": 550_000, "7.4": 250_000}
+EARN = {"1.5": "premium", "8.5": "premium", "10.5": "full", "3.8": 400_000, "3.9": 550_000, "7.4": 250_000}
 # Supplier A's stock is cheap and worse, so a low-cost store that is run well
 # pays for quality checks.
-LOW_COST = {"1.5": "economy", "7.2": "A", "7.5": 3.0, "3.1": 330_000, "3.2": 160_000,
+LOW_COST = {"1.5": "economy", "10.5": "lean", "7.2": "A", "7.5": 3.0, "3.1": 330_000, "3.2": 160_000,
             "3.4": 120_000, "3.8": 150_000, "3.9": 100_000, "5.1": 0, "6.1": 120_000,
             "7.4": 250_000}
+WELL_RUN = {"3.1": 330_000, "3.2": 160_000, "3.4": 120_000, "3.8": 300_000, "3.9": 300_000,
+            "6.1": 120_000, "7.4": 250_000, "8.5": "branded"}
 RANGE = {"affordable, low-cost (-14%)": 12}      # products; the rest sell the usual 14
 POSITIONS = {
     "premium, earned (+50%)": (1.50, EARN),
     "premium, claimed (+50%)": (1.50, {"3.8": 80_000, "3.9": 0, "7.4": 0}),
     "moderate premium, earned (+30%)": (1.30, EARN),
-    "strong mainstream (+5%)": (1.05, {"3.8": 300_000, "3.9": 400_000, "7.4": 200_000}),
+    "mainstream, well run (+10%)": (1.10, WELL_RUN),
     "mainstream": (1.00, {}),
     # The same low price twice: once by a store that also costs less to run.
     "affordable, low-cost (-14%)": (0.86, LOW_COST),
@@ -50,10 +53,8 @@ POSITIONS = {
 }
 
 
-# what a tier costs to source, as founding charges it (founding.TIERS)
-COST = {"premium": 1.13, "economy": 0.90}
 VIABLE = ("premium, earned (+50%)", "moderate premium, earned (+30%)",
-          "strong mainstream (+5%)", "mainstream", "affordable, low-cost (-14%)")
+          "mainstream, well run (+10%)", "mainstream", "affordable, low-cost (-14%)")
 
 
 def play(rules: int, games: int, over: dict | None = None) -> dict:
@@ -61,10 +62,10 @@ def play(rules: int, games: int, over: dict | None = None) -> dict:
     for g in range(games):
         p = P.load({"category_pools": 1, "positioning_rules": rules, "n_teams": 8, **(over or {})})
         w = bootstrap.new_world(p, run_id=f"pos-{g}")
+        w.full_costs = True           # as every new web game: quality, packaging, 3PL
         seat = {t: names[(i + g) % 8] for i, t in enumerate(w.teams)}
         for t, n in seat.items():
             team = w.teams[t]
-            team.cost_multiplier = COST.get(POSITIONS[n][1].get("1.5"), 1.0)
             if n in RANGE:
                 team.active_skus = sorted(team.active_skus, key=lambda c: -float(
                     p.sku(c)["revenue_weight"]))[:RANGE[n]]
@@ -102,6 +103,7 @@ def main() -> int:
         return 0
     e, c, main_, aff = (m[k] for k in ("premium, earned (+50%)", "premium, claimed (+50%)",
                                        "mainstream", "affordable, low-cost (-14%)"))
+    well = m["mainstream, well run (+10%)"]
     careless = m["affordable, costs ignored (-14%)"]
     med = st.median(m[n]["score"] for n in VIABLE)
     best = max(m, key=lambda n: m[n]["score"])
@@ -115,6 +117,8 @@ def main() -> int:
         ("the same low price without low costs: a lower margin", careless["gm"] < main_["gm"]),
         (f"no position dominates ({best} {m[best]['score']:.1f} vs median {med:.1f})",
          m[best]["score"] <= 1.25 * med),
+        ("a well-run mainstream store makes money", well["ebitda"] > 0),
+        ("an ordinary one loses a little, not a lot", -5 < main_["ebitda"] < 0),
         ("a low-cost affordable store makes money", aff["ebitda"] > 0),
         ("a low price without low costs loses money", careless["ebitda"] < -5),
         ("low cost does not beat an earned premium", aff["score"] < e["score"]),

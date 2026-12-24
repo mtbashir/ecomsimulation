@@ -514,7 +514,9 @@ def _decision_quality(t, h: dict, rejected: set, memo_url) -> str:
                   f'<button type="submit">{"Memo does not match" if counts else "Memo matches"}</button></form>')
     return (f'<p class="strat dq"><b>Decision quality this month: '
             f'{marks(t, h, rejected):.1f} of 10.</b> {int(d.get("taken", 0))} of '
-            f'{int(d.get("open", 0))} decisions taken (full marks at {target}); {memo}.{toggle}</p>')
+            f'{int(d.get("open", 0))} decisions taken (full marks at {target}); {memo}'
+            + (f'; strategy fit {h["strategy_fit"]["fit"]:.0%} (3 points)'
+               if h.get("strategy_fit") else "") + f'.{toggle}</p>')
 
 
 def section(ranked, params, submissions: dict, open_codes: list[str], name_of,

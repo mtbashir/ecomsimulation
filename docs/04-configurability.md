@@ -63,7 +63,7 @@ meaningful debrief across more than ~16 decision sets in a class session.
 
 ## 2. The decision registry
 
-**As built (October 2026):** the registry holds **38 decisions**
+**As built (October 2026):** the registry holds **39 decisions**
 (`ecomsim/decisions.py`, listed in full in `01-decision-list.md`). Enabled per
 preset: foundation 20, standard 33, advanced 37, expert 37 - the expert
 extensions below were never built, and dynamic pricing (11.3) is in no preset
@@ -185,7 +185,7 @@ month re-runs it on the rules that month had.
 | Returns to the supplier (7.6) | `returns_from` | Teams send stock back for 50% of its cost | Returns to the supplier card |
 | Starting capital | `capital` | PKR 13M for new games; a game that began on PKR 12M keeps it | New games only |
 | Paid set-up research | `setup_research` | Studies bought at set-up are charged and delivered (`05`, D0.13) | New games only |
-| Price judged by brand standing | `positioning_rules` | Each segment accepts a price set by what the brand has earned (`03`, mechanism 9), and low-cost savings can be earned (mechanism 10). Needs category pools | New games only |
+| Price judged by brand standing | `positioning_rules` | Each segment accepts a price set by what the brand has earned (`03`, mechanism 9), and large regular orders earn a discount (mechanism 10) and overheads are a choice (10.5, mechanism 11). Needs category pools | New games only |
 | Profit scoring | `profit_scoring` | Rupees earned and profitable orders count beside margins (`08`) | New games only |
 
 ### Other instructor controls

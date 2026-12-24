@@ -8,6 +8,7 @@ dispute resolution possible (invariant I8).
 """
 from __future__ import annotations
 
+from . import operating
 from .decisions import LOAN_DECISIONS, REGISTRY, RETURN_DECISION, Resolver
 from .modules import PIPELINE
 
@@ -64,6 +65,7 @@ def run_round(world, params, submissions: dict[str, dict],
         open_codes = [c for c in REGISTRY if resolver.enabled(c) and resolver.unlocked(c)
                       and (c != RANGE or getattr(world, "range_changes", False))
                       and (c not in LOAN_DECISIONS or getattr(world, "loans", False))
+                      and (c != operating.DECISION or getattr(world, "positioning_rules", False))
                       and (c != RETURN_DECISION or getattr(world, "supplier_returns", False))]
     counted = [c for c in open_codes if c != MEMO]
     resolved, decisions = {}, {}

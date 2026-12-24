@@ -17,7 +17,7 @@ A sim where COD is a rounding error actively mis-teaches this market.
 
 ## What it is today
 
-**Engine 2.10.0** · rules v2 · 38 decisions · 18 modules · deterministic and
+**Engine 2.11.0** · rules v2 · 39 decisions · 18 modules · deterministic and
 replayable. What changed, and when: [`CHANGELOG.md`](CHANGELOG.md).
 
 **Team portal.** The founding form with a pro-forma preview; a decisions form
@@ -59,7 +59,7 @@ all passing) and `calibrate.py` (the baseline holds).
 |---|---|
 | [`CHANGELOG.md`](CHANGELOG.md) | Every change since the specification and web app were published, with commits and which games each applies to |
 | [`docs/00-game-world.md`](docs/00-game-world.md) | Premise, market size, starting position, seasonality, customer segments |
-| [`docs/01-decision-list.md`](docs/01-decision-list.md) | **The decision list as built** - 38 decisions, generated from the engine - and the original 56-field design |
+| [`docs/01-decision-list.md`](docs/01-decision-list.md) | **The decision list as built** - 39 decisions, generated from the engine - and the original 56-field design |
 | [`docs/02-market-research-menu.md`](docs/02-market-research-menu.md) | 20 purchasable studies with prices, lags, error bands and bias rules |
 | [`docs/03-core-mechanisms.md`](docs/03-core-mechanisms.md) | Perception vs reality, projects, working capital and the loan, the cost of stock, channels beyond the own site |
 | [`docs/04-configurability.md`](docs/04-configurability.md) | Team count, the registry and presets, decision windows, **per-game rules**, instructor controls, round length, parameter bands |

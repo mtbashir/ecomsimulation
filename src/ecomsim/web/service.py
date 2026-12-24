@@ -12,7 +12,7 @@ import json
 
 from dataclasses import asdict
 
-from .. import (assortment, bootstrap, console, founding as founding_mod, naming,
+from .. import (assortment, bootstrap, console, founding as founding_mod, naming, operating,
                params as P, version,
                 report, scoring, targeting)
 from ..decisions import LOAN_DECISIONS, REGISTRY, RETURN_DECISION, Resolver
@@ -82,6 +82,8 @@ def open_decisions(con, round_: int) -> list:
         off |= set(LOAN_DECISIONS)       # the automatic credit line instead
     if not db.supplier_returns(con, round_):
         off.add(RETURN_DECISION)
+    if not (db.category_pools(con, round_) and db.positioning_rules(con)):
+        off.add(operating.DECISION)      # overheads were fixed before engine 2.11.0
     # Withdrawn from the game (enabled in no preset): never open, whatever the
     # windows say - the engine would not act on it (m04_capability.WITHDRAWN).
     off |= {code for code, spec in REGISTRY.items() if not spec.presets}
@@ -653,6 +655,12 @@ def handbook_page(con) -> dict:
                           "Cost an agent a month", "With AI customer service"],
                      [("", f"{cust['agent_capacity']:,.0f}", f"{cust['orders_per_agent']:,.0f}",
                        f"PKR {cust['agent_cost']:,.0f}", f"x{cust['ai_cs']:g} capacity")])
+    base = params["payroll_base"] + params["warehouse_fixed_cost"]
+    facts["10.5"] = ("Choice", ["Payroll and warehouse a month", "Service, out of 100"],
+                     [(operating.NAMES[m],
+                       f"PKR {base * operating.overhead_factor(m, params):,.0f}",
+                       f"{operating.service_score(m, params) * 100:.0f}")
+                      for m in operating.MODELS])
     fee = params["supplier_return_fee"]
     facts["7.6"] = ("", ["Supplier keeps", "Back to you in cash", "Holding stock a month",
                          f"Cover past {params['inventory_obsolescence_rounds']:g} months"],
@@ -2719,6 +2727,11 @@ def scoring_guide(con) -> list[dict]:
                     ("Board memo", None,
                      "A memo each month that says what you decided and why, and matches "
                      "the decisions you submitted")]
+            if db.positioning_rules(con):
+                keys.append("strategy_fit")
+                rows.append(("Strategy fit", 3,
+                             "Product quality, packaging, brand spending and overheads "
+                             "that match the price you charge. The worst match counts most"))
         out.append({
             "name": name, "points": pts, "summary": summary, "blurb": blurb,
             "rows": [{"key": k, "label": label, "points": p, "where": where,

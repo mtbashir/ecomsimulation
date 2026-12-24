@@ -69,11 +69,9 @@ ENTRIES = {
              "Higher tiers cost more to source and lift how customers rate you and "
              "how well visitors convert. On automatic, your product mix decides. "
              "Choosing premium is only a claim: customers accept a higher price once "
-             "quality, creatives, brand spending and delivery have earned it, which "
-             "takes about four months. The weakest of the four holds you back. "
-             "Economy with basic packaging is a no-frills shop: it saves up to 45% "
-             "of payroll and warehouse with 12 products or fewer, and nothing with "
-             "the full catalogue.",
+             "quality, creatives, brand spending, delivery and service have earned "
+             "it, which takes about four months. The weakest of the five holds you "
+             "back.",
         tradeoff="Perceived quality and conversion against cost of goods. It also "
                  "sets what price customers find believable.",
         watch="Rating, return rate and gross margin.",
@@ -373,6 +371,22 @@ ENTRIES = {
         watch="Return rate, conversion rate, rating.",
         mistake="Offering free returns on the products that come back most.",
         related=["7.4", "9.1"]),
+    "10.5": dict(
+        does="Sets your overheads. Lean cuts payroll and warehouse by 45% and gives "
+             "customers basic service. Full service costs 35% more and gives them the "
+             "best. Standard sits in between. The service customers meet is one of the "
+             "five things that earn your brand's standing.",
+        tradeoff="Lean saves the same rupees whatever you charge, and costs a premium "
+                 "brand the standing that justifies its price. Full service earns a "
+                 "premium store more than it costs; at a low price it does not pay "
+                 "for itself.",
+        watch="Strategy fit in the report, brand standing, and the payroll and "
+              "warehouse lines of your P&L.",
+        mistake="Charging a premium on lean overheads. Your price promises more than "
+                "customers get, standing falls, and orders follow it. Changing every "
+                "month is the other one: each change costs PKR 400,000 and starts a "
+                "month later.",
+        related=["1.1", "1.5", "8.5", "3.9"]),
     "11.1": dict(
         does="Builds a 'customers also bought' engine. Lifts average order value "
              "once it is live.",
@@ -482,6 +496,7 @@ MEASURE_NAMES = {
     "turns": "Stock turns", "service": "Service level",
     "runway": "Runway", "free_cash": "Cash generated", "net_margin": "Net profit margin",
     "decisions": "Decisions taken", "memo": "Board memo",
+    "strategy_fit": "Strategy fit",
 }
 
 SCORE_IMPACT = {
@@ -657,6 +672,11 @@ SCORE_IMPACT = {
         ("order_growth", "+", "A generous policy converts better."),
         ("leak", "-", "A generous policy invites more returns."),
         ("gm", "-", "Returns that cannot be resold are written off."),
+    ],
+    "10.5": [
+        ("ebitda", "+", "Lean overheads leave more of each month's sales."),
+        ("earned", "+", "Service that matches your price keeps the customers who pay it."),
+        ("strategy_fit", "+", "Overheads that match your price."),
     ],
     "11.1": [
         ("cm_pre", "+", "Bigger baskets once it is live spread the cost of each order."),

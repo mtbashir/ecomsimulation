@@ -162,17 +162,22 @@ def run(world, params, resolved, ctx) -> None:
         if tid in ctx.get("funding", {}):
             record["funding"] = dict(ctx["funding"][tid])
         if getattr(world, "positioning_rules", False):
-            from .. import lowcost
+            from .. import lowcost, operating
             used = team.buying_discount
-            saved = lowcost.overhead_saving(team, params, ctx["resolved"][tid])
             lowcost.record_buying(team, ctx.get("next_buying", {}).get(tid, 0.0), params)
             record["low_cost"] = {
                 "discount": used, "saved_on_stock": pnl["cogs"] * used / (1 - used),
-                "overhead_saving": saved,
-                "saved_on_overheads": saved * (params["payroll_base"]
-                                               + params["warehouse_fixed_cost"]),
                 "units_per_product": lowcost.bulk_volume(team),
                 "next_discount": team.buying_discount}
+            near = (record.get("price_vs_market") or {}).values()
+            record["operating"] = {
+                "model": team.ops_model, "next": team.ops_planned,
+                "overheads": pnl["payroll"] + pnl["warehouse"],
+                "against_standard": pnl["payroll"] + pnl["warehouse"]
+                                    - params["payroll_base"] - params["warehouse_fixed_cost"],
+                "change_cost": pnl["ops_change"]}
+            record["strategy_fit"] = operating.strategy_fit(
+                team, params, ctx["resolved"][tid], sum(near) / len(near) if near else 1.0)
         record["ab_tests"] = targeting.ab_tests(team.history + [record])
         team.history.append(record)
         ctx.setdefault("scorecard", {})[tid] = _scorecard(team, params, record)

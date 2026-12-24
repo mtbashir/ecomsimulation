@@ -354,8 +354,8 @@ at the end of mechanism 8 and the price terms in M7 and M8.
 **Standing** (0 to 100%) is what customers believe a brand is worth. Each month
 it closes 40% of the gap to what the store's work deserves, or loses 25% of the
 gap when the work stops. What it deserves is half the average and half the
-weakest of four scores: product quality, creatives, brand spending (full marks
-at PKR 250,000 a month) and delivery. A new brand starts at 15%. Selling on
+weakest of five scores: product quality, creatives, brand spending (full marks
+at PKR 250,000 a month), delivery, and service (mechanism 11). A new brand starts at 15%. Selling on
 discount from a shelf price more than 10% above the market lowers it.
 
 **The price a segment accepts**, against the market price, slides with standing:
@@ -386,19 +386,14 @@ checks that a premium pays when earned and fails when only claimed.
 
 ---
 
-## Mechanism 10 — A low-cost operation (engine 2.9.0)
+## Mechanism 10 — Buying terms and suppliers (engines 2.9.0 and 2.10.0)
 
 A low price pays only if the store costs less to run. In games on the
-positioning rules any store can earn two savings (`lowcost.py`):
-
-- **Buying terms.** The supplier takes up to 12% off for large regular orders:
-  nothing at 300 units per product per month, the whole 12% at 1,100. The volume
-  is a three-month average, less stock sent back, times the share of those
-  months that had an order. It applies to orders, cost of goods and refunds from
-  the following month.
-- **A no-frills shop.** Economy quality with basic packaging saves up to 45% of
-  payroll and warehouse: all of it with 12 products or fewer, none with 20. Both
-  choices hold standing down, so a premium store cannot use it.
+positioning rules the supplier takes up to 12% off for large regular orders
+(`lowcost.py`): nothing at 300 units per product per month, the whole 12% at
+1,100. The volume is a three-month average, less stock sent back, times the
+share of those months that had an order. It applies to orders, cost of goods and
+refunds from the following month.
 
 **The cheapest supplier has a price.** Supplier A is 12% cheaper and its stock is
 worse. `supplier_quality_pull` (2.0) carries the gap to the baseline supplier
@@ -408,7 +403,40 @@ adds little profit for a premium or mainstream store and costs both points in
 the score, and it pays a low-cost store that spends on quality checks. Its longer delivery changes little:
 both 21 and 14 days land the next month.
 
-A range much narrower than 12 does not pay: eight products lose about a third of
-a store's orders. *The rates and thresholds are assumptions*, set so that a
-well-run affordable store makes a small profit and one that only cuts its price
-does not. `tools/position_check.py` checks both.
+---
+
+## Mechanism 11 — Overheads as a choice, and strategy fit (engine 2.11.0)
+
+**How you run the business (decision 10.5)** sets payroll and warehouse cost and
+the service customers meet (`operating.py`). It replaced an automatic saving for
+no-frills shops.
+
+| Choice | Payroll and warehouse | Service, of 1.0 |
+|---|---|---|
+| Lean | -45% | 0.25 |
+| Standard | 0% | 0.65 |
+| Full service | +35% | 1.0 |
+
+The first choice is free and starts at once. A change starts the next month and
+costs PKR 400,000, so a strategy is a commitment.
+
+**Mismatches are punished by customers, not by decree.** Service is one of the
+five things standing is earned from, and the weakest holds a brand back. A
+premium price on lean overheads loses the standing that justified the price. A
+low price with full service loses no customers; the store pays for something its
+buyers do not value.
+
+**Strategy fit** is 3 of the 10 decision-quality points. Price, product quality,
+packaging, brand spending and overheads are each placed from low to premium, and
+the four are compared with the price. Within a quarter of the scale counts as a
+match. The mark is half the average match and half the worst. The monthly report
+shows it with the piece most out of step.
+
+**Market size.** These games run on a market 15% bigger (`market_lift`), set so
+that an ordinary mainstream store loses about PKR 3M a year and a well-run one
+makes about 4M.
+
+*The rates, service scores and market size are assumptions.*
+`tools/position_check.py` runs with the costs of a real game (packaging, 3PL and
+quality tier) and checks that each position pays when run to fit, and loses when
+not.

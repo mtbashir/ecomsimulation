@@ -1,10 +1,10 @@
-"""A low-cost operation: large regular orders and a no-frills shop."""
+"""A low-cost operation: buying terms, a low price and the cheap supplier."""
 import pytest
 
 from ecomsim import bootstrap, loans, lowcost, params as P
 from ecomsim.engine import run_round
 
-PLAIN = {"1.5": "economy", "8.5": "basic"}
+PLAIN = {"10.5": "lean"}
 
 
 def _world(rules=1):
@@ -52,17 +52,6 @@ def test_the_discount_lowers_what_orders_and_goods_cost():
     full = landed_index(t, code)
     t.buying_discount = 0.10
     assert landed_index(t, code) == pytest.approx(full * 0.9)
-
-
-def test_only_a_no_frills_shop_saves_overheads():
-    p, w = _world()
-    t = w.teams["team_01"]
-    t.active_skus = t.active_skus[:12]
-    assert lowcost.overhead_saving(t, p, PLAIN) == pytest.approx(p["lean_overhead_max"])
-    assert lowcost.overhead_saving(t, p, PLAIN | {"8.5": "premium"}) == 0
-    assert lowcost.overhead_saving(t, p, {"1.5": "premium"}) == 0
-    t.active_skus = [s["code"] for s in p.skus]
-    assert lowcost.overhead_saving(t, p, PLAIN) == 0
 
 
 def test_loan_quote_and_pnl_agree_on_fixed_costs():

@@ -476,9 +476,6 @@ def _stock(record: dict, team=None, tag: str = "") -> str:
                  f'(PKR {low["saved_on_stock"]:,.0f}). Over the last three months you bought '
                  f'{low["units_per_product"]:,.0f} units per product a month, counting only '
                  f'regular ordering, which earns {low["next_discount"]:.1%} next month.')
-        if low["overhead_saving"] > 0:
-            note += (f' Running a no-frills shop saved {low["overhead_saving"]:.0%} of payroll and '
-                     f'warehouse (PKR {low["saved_on_overheads"]:,.0f}).')
     return (
         f'<h2 class="sec">Stock by product, end of month {month}{tag}</h2>'
         '<section class="prods"><div class="sx"><table class="perf">'
@@ -496,6 +493,35 @@ def _stock(record: dict, team=None, tag: str = "") -> str:
         'amber. Demand missed is units customers wanted that were not in stock. On order '
         'is stock bought and not yet landed, with the month it lands. Stock value is '
         f'closing stock at landed cost.{note}{_outside_note(record, team, outside)}</p></section>')
+
+
+def _strategy_section(record: dict) -> str:
+    """How the business was run, and whether its pieces match its price."""
+    from . import operating
+    ops, fit = record.get("operating"), record.get("strategy_fit")
+    if not ops or not fit:
+        return ""
+    word = lambda x: "low" if x < 0.25 else "premium" if x > 0.75 else "middle"
+    cells = [("Price", fit["price_level"])] + [
+        (operating.PARTS[k].capitalize(), v) for k, v in fit["parts"].items()]
+    cost = (f'Payroll and warehouse were PKR {ops["overheads"]:,.0f}'
+            + (f', PKR {abs(ops["against_standard"]):,.0f} '
+               f'{"less" if ops["against_standard"] < 0 else "more"} than standard'
+               if abs(ops["against_standard"]) > 0.5 else "") + ".")
+    if ops["change_cost"] > 0:
+        cost += (f' You chose {operating.NAMES[ops["next"]].lower()} from next month, which '
+                 f'cost PKR {ops["change_cost"]:,.0f}.')
+    return (
+        f'<h2 class="sec">Does your strategy fit together?</h2>'
+        '<section class="prods"><div class="sx"><table class="perf"><tr>'
+        + "".join(f'<th class="v">{escape(n)}</th>' for n, _ in cells)
+        + '<th class="v">Strategy fit</th></tr><tr>'
+        + "".join(f'<td class="v">{word(v)}</td>' for _, v in cells)
+        + f'<td class="v">{fit["fit"]:.0%}</td></tr></table></div>'
+        f'<p class="fn">{escape(operating.fit_sentence(fit))} You ran the business as '
+        f'{operating.NAMES[ops["model"]].lower()}. {cost} Strategy fit is worth 3 of the 10 '
+        'decision-quality points: each part is compared with the price you charge, and the '
+        'worst match counts most.</p></section>')
 
 
 def _outside_note(record: dict, team, outside: set) -> str:
@@ -924,6 +950,7 @@ td.v.warn{{color:var(--warn)}}
 <h2 class="sec">Every measure, month {round_}{against}</h2>
 <div class="grid">{"".join(cards)}</div>
 {_products(record, "products" not in hidden, "buyers" not in hidden, tag("products"), tag("buyers"))}
+{_strategy_section(record)}
 {"" if "stock" in hidden else _stock(record, team, tag("stock"))}
 {"" if "campaigns" in hidden else _campaigns(record, tag("campaigns"))}
 {"" if "campaigns" in hidden else _tests(record, tag("campaigns"))}

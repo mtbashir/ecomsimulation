@@ -83,6 +83,12 @@ actions, not standing settings. A withdrawn lever (11.3 dynamic pricing, from
 months and the relative P1 on the v2 months, weighted by the months' round
 weights; P6 is 5 for each v1 month.
 
+## Strategy fit (engine 2.11.0)
+
+In games on the positioning rules decision quality splits 5 for decisions taken,
+2 for the board memo and 3 for strategy fit: how well product quality, packaging,
+brand spending and overheads match the price charged (`03`, mechanism 11).
+
 ## Profit scoring (engine 2.8.0)
 
 New games score what was earned beside how efficiently it was earned

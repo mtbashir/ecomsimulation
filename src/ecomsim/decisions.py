@@ -325,6 +325,18 @@ REGISTRY: dict[str, DecisionSpec] = {
                 ("restocking", "Restocking fee charged",
                  "Fewest returns, weakest conversion"))),
 
+        DecisionSpec(
+            "10.5", "G10", "How you run the business", "select", "standard",
+            frozenset({"standard", "advanced", "expert"}),
+            help="Your overheads: payroll and warehouse, and the service your "
+                 "customers get for it. Match it to your price. A change starts "
+                 "next month and costs PKR 400,000 to make.",
+            options=(
+                ("lean", "Lean", "45% lower payroll and warehouse, basic service"),
+                ("standard", "Standard", "The usual cost, normal service"),
+                ("full", "Full service", "35% higher payroll and warehouse, the best "
+                 "service"))),
+
         # --- Technology & AI ------------------------------------------------------
         DecisionSpec(
             "11.1", "G11", "Product recommendation engine", "select", False,
@@ -401,7 +413,7 @@ TAGS: dict[str, tuple[str, int]] = {
     "7.4": ("supply", 3),
     "8.2": ("fulfilment", 1), "8.3": ("fulfilment", 2), "8.5": ("fulfilment", 3),
     "9.1": ("payments", 1), "9.2": ("payments", 2), "9.3": ("payments", 2),
-    "10.1": ("service", 1), "10.4": ("service", 2),
+    "10.1": ("service", 1), "10.4": ("service", 2), "10.5": ("service", 1),
     "5.1": ("technology", 1), "11.1": ("technology", 3), "11.2": ("technology", 3),
     "11.3": ("technology", 3), "11.4": ("technology", 3), "11.5": ("technology", 3),
     "12.6": ("finance", 1), "12.7": ("finance", 2),

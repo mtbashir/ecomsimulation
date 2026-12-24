@@ -91,6 +91,7 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
 | **G10** | **Customer service** | | | | | | |
 | 10.1 | Customer service team size | Number | month 2 | SAE | 4 people | Agents handling calls, chat and complaints. Too few and response times slide, which shows up in churn and reviews a month later. |  |
 | 10.4 | Returns policy | Choice | month 2 | SAE | Customer pays return shipping | Who pays when a customer sends something back. A generous policy converts better and invites more returns. |  |
+| 10.5 | How you run the business | Choice | month 1 | SAE | Standard | Your overheads: payroll and warehouse, and the service your customers get for it. Match it to your price. A change starts next month and costs PKR 400,000 to make. |  |
 | **G11** | **Technology & AI** | | | | | | |
 | 11.1 | Product recommendation engine | Choice | month 3 | AE | No | Personalised 'customers also bought'. Lifts average order value once it is live, after a build period. |  |
 | 11.2 | AI demand forecasting | Choice | month 3 | AE | No | Sharper forecasts mean fewer stock-outs and less dead stock for the same cover. |  |
@@ -103,7 +104,7 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
 | 12.6 | Working capital loan | PKR | month 1 | FSAE | blank | How much the bank may lend you this month, at 22% a year, charged only on what the month draws. Your stock, marketing and other spending must fit your cash plus this loan: a month that spends more cannot be submitted. | Games on the loan rules (`game.loans_from`): new games from month 1; blank = no new borrowing |
 | 12.7 | Extra loan repayment | PKR | month 1 | FSAE | blank | Pay back more than the automatic repayment. Spare cash above a month of fixed costs repays the loan anyway; this pays down more, saving interest at the cost of a thinner cushion. | Games on the loan rules, as 12.6 |
 
-38 decisions in the registry. Enabled per preset: foundation 20, standard 33, advanced 37, expert 37. Presets: F foundation, S standard, A advanced, E expert.
+39 decisions in the registry. Enabled per preset: foundation 20, standard 34, advanced 38, expert 38. Presets: F foundation, S standard, A advanced, E expert.
 
 <!-- registry:end -->
 

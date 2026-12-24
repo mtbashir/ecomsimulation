@@ -144,6 +144,9 @@ def published(rules_from: int = 1, profit: bool = False) -> list[tuple]:
             summary = ("Based on the clear strategy your team has, and on taking each "
                        "decision with proper thinking behind it. Your board memo is where "
                        "you show that thinking: what you decided this month and why"
+                       + (". Three of the ten points are for a strategy that fits "
+                          "together: product quality, packaging, brand spending and "
+                          "overheads that match the price you charge" if profit else "")
                        + (f". For {early}, every team is held at 5 of 10." if early else "."))
             rows = []
         out.append((name, pts, summary, rows))
@@ -194,6 +197,7 @@ def _share(history: list[dict], key: str, base: str) -> float:
 
 PROFIT = (("cm_pre", "contribution_pre_marketing_pct"), ("ebitda", "ebitda_margin_pct"),
           ("gm", "gross_margin_pct"))
+FIT_POINTS = 3.0         # of decision quality, for a strategy that fits together
 KEEP_SHARE = 0.75        # rules v2: full decision marks at three-quarters of those open
 
 
@@ -286,7 +290,8 @@ def _decision_quality(team, record: dict, rejected: set) -> float:
     Rules v1 held it at 5 for everyone. Rules v2: 8 for decisions taken - full
     marks at three-quarters of the decisions open that month, in proportion
     below - and 2 for a board memo, unless the instructor judged it does not
-    match the month's decisions.
+    match the month's decisions. In a game on the positioning rules 3 of the 8
+    go to strategy fit: how well what the store offers matches its price.
     """
     if not _v2(record):
         return 5.0
@@ -295,6 +300,9 @@ def _decision_quality(team, record: dict, rejected: set) -> float:
     taken = min(1.0, float(d.get("taken") or 0) / (KEEP_SHARE * open_)) if open_ else 0.0
     key = (getattr(team, "team_id", ""), int(record.get("round", 0)))
     memo = 2.0 if d.get("memo") and key not in rejected else 0.0
+    fit = record.get("strategy_fit")
+    if fit:
+        return (8.0 - FIT_POINTS) * taken + memo + FIT_POINTS * fit["fit"]
     return 8.0 * taken + memo
 
 
@@ -585,7 +593,8 @@ def breakdown(team, params, all_teams: dict, memo_rejected: set | None = None) -
 
     # Decision quality: decisions taken and board memos, month by month.
     rejected = memo_rejected or set()
-    dec = memo = 0.0
+    dec = memo = fit = 0.0
+    fit_max = 0.0
     for i, x in enumerate(h):
         if not _v2(x):
             dec += w[i] * 4.0
@@ -594,10 +603,15 @@ def breakdown(team, params, all_teams: dict, memo_rejected: set | None = None) -
         d = x.get("decisions") or {}
         open_ = float(d.get("open") or 0)
         taken = min(1.0, float(d.get("taken") or 0) / (KEEP_SHARE * open_)) if open_ else 0.0
-        dec += w[i] * 8.0 * taken
+        pts = FIT_POINTS if x.get("strategy_fit") else 0.0
+        dec += w[i] * (8.0 - pts) * taken
+        fit += w[i] * pts * (x["strategy_fit"]["fit"] if pts else 0.0)
+        fit_max += w[i] * pts
         k = (getattr(team, "team_id", ""), int(x.get("round", 0)))
         memo += w[i] * (2.0 if d.get("memo") and k not in rejected else 0.0)
-    put("decisions", dec, None, 8.0)
+    put("decisions", dec, None, 8.0 - fit_max)
+    if fit_max:
+        put("strategy_fit", fit, None, fit_max)
     put("memo", memo, None, 2.0)
     return out
 
@@ -607,4 +621,4 @@ PILLAR_OF = {"earned": "p1", "volume": "p2", "cm_pre": "p1", "ebitda": "p1", "gm
              "ltv_cac": "p3", "repeat": "p3", "active": "p3", "nps": "p3",
              "service": "p4", "delivery": "p4", "leak": "p4", "turns": "p4",
              "runway": "p5", "free_cash": "p5", "net_margin": "p5",
-             "decisions": "p6", "memo": "p6"}
+             "decisions": "p6", "memo": "p6", "strategy_fit": "p6"}

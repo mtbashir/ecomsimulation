@@ -33,7 +33,7 @@ def test_the_breakdown_adds_up_to_the_final_score(rules_from):
     for team in world.teams.values():
         card = scoring.final_score(team, params, world.teams, rejected)
         parts = scoring.breakdown(team, params, world.teams, rejected)
-        assert set(parts) == set(scoring.PILLAR_OF) - {"earned", "volume"}
+        assert set(parts) == set(scoring.PILLAR_OF) - {"earned", "volume", "strategy_fit"}
         for p in ("p1", "p2", "p3", "p4", "p5", "p6"):
             got = sum(v["points"] for k, v in parts.items() if scoring.PILLAR_OF[k] == p)
             assert got == pytest.approx(card[p], abs=1e-9), p

@@ -167,6 +167,9 @@ def _diagnose(key: str, team, params, d: dict, part: dict) -> list[str]:
         if dd.get("open"):
             out.append(f"Filled in {int(dd.get('taken', 0))} of {int(dd['open'])} decisions "
                        f"last month; full marks at three-quarters.")
+    elif key == "strategy_fit":
+        from . import operating
+        out.append(operating.fit_sentence(h.get("strategy_fit") or {}))
     elif key == "memo":
         missing = sum(1 for x in team.history if not (x.get("decisions") or {}).get("memo"))
         if missing:

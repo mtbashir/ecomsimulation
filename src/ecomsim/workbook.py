@@ -294,7 +294,7 @@ def _pnl_lines(h, params) -> dict:
                    return_ship=-_p(h, "return_shipping"),
                    marketing=-_p(h, "marketing_spend"), affiliate=-_p(h, "affiliate"))
         for k in ("payroll", "service_team", "warehouse", "technology", "website",
-                  "quality_assurance"):
+                  "quality_assurance", "ops_change"):
             out[k] = -_p(h, k)
         out["unsplit"] = None
     else:
@@ -311,7 +311,7 @@ def _pnl_lines(h, params) -> dict:
                    return_ship=-ret_ship, marketing=-(_p(h, "marketing") - affiliate),
                    affiliate=-affiliate)
         for k in ("payroll", "service_team", "warehouse", "technology", "website",
-                  "quality_assurance"):
+                  "quality_assurance", "ops_change"):
             out[k] = None
         out["unsplit"] = -(_p(h, "below_line") - _p(h, "research") - _p(h, "holding")
                            - _p(h, "ageing") - _p(h, "restocking"))
@@ -386,12 +386,14 @@ def _pnl(book, params, history, months):
            note="Contribution / net revenue: the report's Contribution margin")
 
     s.section("Overheads (below the line)")
-    keys = [("payroll", "Payroll", "Fixed team cost"),
+    keys = [("payroll", "Payroll", "Fixed team cost, at the way you run the business (10.5)"),
             ("service_team", "Customer service team", "Grows with orders and the service backlog"),
-            ("warehouse", "Warehouse", "Fixed"),
+            ("warehouse", "Warehouse", "Fixed, at the way you run the business (10.5)"),
             ("technology", "Technology", "Fixed platform cost plus running cost of AI modules you bought"),
             ("website", "Website and UX spend", "Decision 5.1"),
             ("quality_assurance", "Quality assurance", "Decision 7.4")]
+    if any(col("ops_change")):
+        keys.append(("ops_change", "Changing how you run the business", "One-time cost of a new choice in 10.5"))
     over = []
     if any(ln["unsplit"] is not None for ln in lines):
         over.append(s.line("unsplit", "Overheads (not split for this month)",

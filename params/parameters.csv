@@ -59,9 +59,13 @@ low_price_lift,M8,1.8,1.0,3.0,0.0,4.0,exponent,,Positioning: how strongly a pric
 bulk_discount_max,M3,0.12,0.05,0.18,0.0,0.3,ratio,,Low-cost operation: the most a supplier takes off for large regular orders
 bulk_units_from,M3,300,200,500,0,5000,units,,Low-cost operation: units per product per month (3-month average) where the discount starts
 bulk_units_full,M3,1100,800,2000,100,10000,units,,Low-cost operation: units per product per month that earn the whole discount
-lean_overhead_max,M14,0.45,0.1,0.5,0.0,0.7,ratio,,Low-cost operation: the most a no-frills shop saves of payroll and warehouse
-lean_range_none,M14,20,16,20,8,40,products,,Low-cost operation: a range this wide saves nothing
-lean_range_full,M14,12,8,14,1,19,products,,Low-cost operation: a range this narrow or narrower saves the most
+ops_lean_saving,M14,0.45,0.25,0.55,0.0,0.7,ratio,,How you run the business (10.5): payroll and warehouse saved by running lean
+ops_full_extra,M14,0.35,0.2,0.5,0.0,1.0,ratio,,How you run the business (10.5): extra payroll and warehouse for full service
+ops_change_cost,M14,400000,200000,800000,0,3000000,PKR,,How you run the business (10.5): one-time cost of changing the model
+ops_service_lean,M7,0.25,0.1,0.4,0.0,1.0,ratio,,Positioning: what lean service earns towards brand standing
+ops_service_standard,M7,0.65,0.5,0.8,0.0,1.0,ratio,,Positioning: what standard service earns towards brand standing
+ops_service_full,M7,1.0,0.9,1.0,0.0,1.0,ratio,,Positioning: what full service earns towards brand standing
+market_lift,M1,1.15,0.9,1.4,0.5,2.0,multiplier,,Positioning games: size of the whole market against the calibrated one. Lifts every store alike
 cheap_doubt,M7,6.0,2.0,10.0,0.0,20.0,coefficient,,Positioning: how strongly quality buyers distrust a little-known brand priced more than 15 percent under the market
 price_index_floor,M7,0.5,0.3,0.8,0.1,0.9,ratio,,Lower clamp on price index
 price_index_cap,M7,2.0,1.4,3.0,1.1,5.0,ratio,,Upper clamp on price index

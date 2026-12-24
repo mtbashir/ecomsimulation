@@ -107,6 +107,9 @@ def run(world, params, resolved, ctx) -> None:
         # the automatic line - before anything reads it (ecomsim.loans).
         from .. import loans
         loans.fund(team, world, params, d, ctx)
+        if getattr(world, "positioning_rules", False):
+            from .. import operating
+            operating.start_month(team, params, d, ctx)
 
     # Price index is relative, so it needs every team's price first. Incumbents
     # sit in the average too - they are part of the market a team is priced against.
