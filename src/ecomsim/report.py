@@ -514,10 +514,10 @@ def _strategy_section(record: dict) -> str:
     return (
         f'<h2 class="sec">Does your strategy fit together?</h2>'
         '<section class="prods"><div class="sx"><table class="perf"><tr>'
-        + "".join(f'<th class="v">{escape(n)}</th>' for n, _ in cells)
-        + '<th class="v">Strategy fit</th></tr><tr>'
-        + "".join(f'<td class="v">{word(v)}</td>' for _, v in cells)
-        + f'<td class="v">{fit["fit"]:.0%}</td></tr></table></div>'
+        + "".join(f'<th>{escape(n)}</th>' for n, _ in cells)
+        + '<th>Strategy fit</th></tr><tr>'
+        + "".join(f'<td>{word(v)}</td>' for _, v in cells)
+        + f'<td>{fit["fit"]:.0%}</td></tr></table></div>'
         f'<p class="fn">{escape(operating.fit_sentence(fit))} You ran the business as '
         f'{operating.NAMES[ops["model"]].lower()}. {cost} Strategy fit is worth 3 of the 10 '
         'decision-quality points: each part is compared with the price you charge, and the '
