@@ -396,9 +396,17 @@ positioning rules any store can earn two savings (`lowcost.py`):
   is a three-month average, less stock sent back, times the share of those
   months that had an order. It applies to orders, cost of goods and refunds from
   the following month.
-- **A no-frills shop.** Economy quality with basic packaging saves up to 35% of
+- **A no-frills shop.** Economy quality with basic packaging saves up to 45% of
   payroll and warehouse: all of it with 12 products or fewer, none with 20. Both
   choices hold standing down, so a premium store cannot use it.
+
+**The cheapest supplier has a price.** Supplier A is 12% cheaper and its stock is
+worse. `supplier_quality_pull` (2.0) carries the gap to the baseline supplier
+into product quality: Supplier A takes 12 points off a store's quality score and
+Supplier C adds 6. Quality moves standing, ratings and returns. So Supplier A
+adds little profit for a premium or mainstream store and costs both points in
+the score, and it pays a low-cost store that spends on quality checks. Its longer delivery changes little:
+both 21 and 14 days land the next month.
 
 A range much narrower than 12 does not pay: eight products lose about a third of
 a store's orders. *The rates and thresholds are assumptions*, set so that a

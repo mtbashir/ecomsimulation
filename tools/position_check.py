@@ -31,9 +31,11 @@ from strategies.archetypes import ARCHETYPES  # noqa: E402
 
 # price against the catalogue, and the decisions that make or fake the position
 EARN = {"1.5": "premium", "3.8": 400_000, "3.9": 550_000, "7.4": 250_000}
+# Supplier A's stock is cheap and worse, so a low-cost store that is run well
+# pays for quality checks.
 LOW_COST = {"1.5": "economy", "7.2": "A", "7.5": 3.0, "3.1": 330_000, "3.2": 160_000,
             "3.4": 120_000, "3.8": 150_000, "3.9": 100_000, "5.1": 0, "6.1": 120_000,
-            "7.4": 60_000}
+            "7.4": 250_000}
 RANGE = {"affordable, low-cost (-14%)": 12}      # products; the rest sell the usual 14
 POSITIONS = {
     "premium, earned (+50%)": (1.50, EARN),

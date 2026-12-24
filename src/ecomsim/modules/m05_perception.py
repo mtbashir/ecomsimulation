@@ -7,6 +7,9 @@ PKR 300,000 study (docs/03 mechanism 2).
 from __future__ import annotations
 
 
+SUPPLIER_NORM = 0.92          # Supplier B, the baseline (params/suppliers.csv)
+
+
 def _clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return max(lo, min(hi, x))
 
@@ -21,7 +24,7 @@ def run(world, params, resolved, ctx) -> None:
         d = resolved[team.team_id]
         _brand_equity(team, params, d)
         _creative_quality(team, params, d)
-        _actual_scores(team, params, d, ctx)
+        _actual_scores(team, params, d, ctx, world)
         _perceived_scores(team, params, d)
         _gap(team, params, world.round, ctx)
 
@@ -54,11 +57,17 @@ def _creative_quality(team, params, resolved) -> None:
     team.creative_quality = _clamp(cq)
 
 
-def _actual_scores(team, params, resolved, ctx) -> None:
+def _actual_scores(team, params, resolved, ctx, world=None) -> None:
     tier = ctx.get("quality_tier", {}).get(team.team_id, 0.60)
     qa = ctx.get("qa_score", {}).get(team.team_id, 0.55)
     supplier_q = ctx.get("supplier_quality", {}).get(team.team_id, 0.92)
-    team.quality_actual = _clamp(0.55 * tier + 0.25 * qa + 0.20 * supplier_q)
+    quality = 0.55 * tier + 0.25 * qa + 0.20 * supplier_q
+    if getattr(world, "positioning_rules", False):
+        # Who makes the stock shows in the product. At a weight of 0.20 the
+        # cheapest supplier cost one point of quality in a hundred, so 12% off
+        # every unit was free money.
+        quality += params["supplier_quality_pull"] * (supplier_q - SUPPLIER_NORM)
+    team.quality_actual = _clamp(quality)
 
     # Value and delivery actuals are written by M9 and M10 of the PRIOR round;
     # on round 1 they hold their seeded values.

@@ -142,6 +142,7 @@ def catalogue_options(params, name: str) -> list[dict]:
     if name == "suppliers":
         return [{"value": r["code"], "label": r["name"],
                  "note": (f'cost index {float(r["cost_index"]):.2f} - '
+                          f'quality {float(r["quality_index"]):.0%} - '
                           f'{int(r["lead_time_days"])}-day lead time - '
                           f'minimum order {int(r["moq_units"]):,} units')}
                 for r in params.suppliers]
@@ -620,8 +621,9 @@ def handbook_page(con) -> dict:
         "running": spec["ongoing"], "odds": spec["p"]}
         for spec in PROJECTS.values()}
     facts = {
-        "7.2": ("Supplier", ["Unit cost", "Lead time", "Minimum order"],
+        "7.2": ("Supplier", ["Unit cost", "Quality", "Lead time", "Minimum order"],
                 [(s["name"], f"{float(s['cost_index']):.0%} of baseline",
+                  f"{float(s['quality_index']):.0%}",
                   f"{int(s['lead_time_days'])} days", f"{int(s['moq_units']):,} units")
                  for s in params.suppliers]),
         "8.3": ("Courier", ["Cost per order", "Delivered first time", "Days",

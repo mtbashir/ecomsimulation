@@ -10,6 +10,17 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.10.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games on the positioning rules.
+
+- **The cheapest supplier is no longer free money** (M5, `supplier_quality_pull`):
+  Supplier A's worse stock cost about one point of quality in a hundred, so 12%
+  off every unit had no downside. It now takes 12 points off quality.
+- The supplier table on the decisions form shows each supplier's quality.
+- A no-frills shop saves up to 45% of payroll and warehouse (was 35%), so a
+  well-run affordable store still makes a small profit.
+
 ## Engine 2.9.0 — 2026-12-24 (branch `modular-sim`)
 
 *Applies to:* new games on the positioning rules.

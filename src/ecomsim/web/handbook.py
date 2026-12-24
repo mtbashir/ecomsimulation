@@ -71,7 +71,7 @@ ENTRIES = {
              "Choosing premium is only a claim: customers accept a higher price once "
              "quality, creatives, brand spending and delivery have earned it, which "
              "takes about four months. The weakest of the four holds you back. "
-             "Economy with basic packaging is a no-frills shop: it saves up to 35% "
+             "Economy with basic packaging is a no-frills shop: it saves up to 45% "
              "of payroll and warehouse with 12 products or fewer, and nothing with "
              "the full catalogue.",
         tradeoff="Perceived quality and conversion against cost of goods. It also "
@@ -262,8 +262,10 @@ ENTRIES = {
                 "has to be bought again at full CAC.",
         related=["8.5", "10.1", "2.2"]),
     "7.2": dict(
-        does="Chooses who makes your stock. Suppliers differ in cost, lead time and "
-             "minimum order size.",
+        does="Chooses who makes your stock. Suppliers differ in cost, quality, lead "
+             "time and minimum order size. The cheapest makes a visibly worse "
+             "product: more comes back, ratings slip and your brand's standing "
+             "falls. Spending on quality checks wins part of it back.",
         tradeoff="Cheap stock arrives slowly in large batches, tying up cash and "
                  "leaving you exposed if anything disrupts supply. Fast stock costs "
                  "more per unit.",

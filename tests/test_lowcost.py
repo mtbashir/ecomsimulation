@@ -90,3 +90,21 @@ def test_a_low_price_lifts_conversion_even_for_an_unknown_brand():
         ctx = run_round(w, p, {"team_01": {"3.8": 0, "3.9": 0}})
         return ctx["cr_parts"]["team_01"]["price"]
     assert lift(0.85) > 1.15 * lift(1.0)
+
+
+def test_the_cheapest_supplier_makes_a_visibly_worse_product():
+    def quality(code, rules=1):
+        p, w = _world(rules)
+        run_round(w, p, {"team_01": {"7.2": code}})
+        return w.teams["team_01"].quality_actual
+    assert quality("B") - quality("A") > 0.10
+    assert quality("C") > quality("B")
+    assert quality("B", 0) - quality("A", 0) < 0.02      # games off the rules
+
+
+def test_quality_checks_win_part_of_it_back():
+    def quality(spend):
+        p, w = _world()
+        run_round(w, p, {"team_01": {"7.2": "A", "7.4": spend}})
+        return w.teams["team_01"].quality_actual
+    assert quality(250_000) > quality(60_000) + 0.03
