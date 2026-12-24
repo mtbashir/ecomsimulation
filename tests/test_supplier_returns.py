@@ -108,4 +108,4 @@ def test_the_handbook_explains_returns_with_the_game_numbers(tmp_path):
     card = card[:card.index("</section>")]
     assert "Return Stock to Supplier" in card or "Return stock to supplier" in card
     assert "50% of its cost" in card and "2.1% of its value" in card
-    assert 'href="/guide/scoring#m-free_cash"' in card
+    assert 'href="/guide/scoring#m-debt"' in card

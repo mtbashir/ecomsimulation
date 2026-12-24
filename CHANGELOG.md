@@ -10,6 +10,18 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.12.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games (`profit_scoring`).
+
+- **The scorecard no longer favours expensive brands** (docs/08). New measures:
+  profit after overheads in rupees, share held, repeat orders allowing for the kind
+  of buyer, loan owed, months in profit. Gone: EBITDA margin, share gained, runway,
+  cash generated. Pillar weights are the same.
+- The scoring guide, handbook, playbook and coach describe the card in force.
+- Known: "research pays" (I7) now fails by 0.9 points. MR-01 costs PKR 150,000
+  and the card counts rupees; the scripted buyer uses only its season forecast.
+
 ## Engine 2.11.0 — 2026-12-24 (branch `modular-sim`)
 
 *Applies to:* new games on the positioning rules.

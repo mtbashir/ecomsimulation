@@ -940,7 +940,7 @@ def test_a_lagged_study_says_when_it_was_measured(game):
 
 
 def test_scoring_guide_publishes_the_anchors_the_engine_uses(game):
-    from ecomsim.scoring import SCORECARD, published
+    from ecomsim.scoring import PROFIT_CARD as SCORECARD, published
     app, pw, path = game
     _trading(app, path)
     page = _team(app, pw).get("/guide/scoring").data.decode()
@@ -951,14 +951,15 @@ def test_scoring_guide_publishes_the_anchors_the_engine_uses(game):
     for _name, _pts, _s, rows in published(profit=True):
         for label, _p, where in rows:
             assert label in page
-    # a new game is on rules v2 from month 1: profitability against the best team
-    assert "Against the best team in the room" in page
+    # a new game: contribution against the best team, profit against fixed levels
+    assert "The best team earns full marks" in page
+    assert "how well you ran the business you chose" in page
     assert "92% scores nothing, 94% half, 95.8% full" in page   # delivery: still fixed
     # decision quality is described, not its arithmetic
     assert "clear strategy" in page and "proper thinking behind it" in page
     assert "of the decisions open" not in page and "in proportion below" not in page
     brief = _team(app, pw).get("/brief").data.decode()
-    assert "Against the best team in the room" in brief
+    assert "The best team earns full marks" in brief
     assert "0.8x scores nothing" not in brief          # the stale calibration
 
 
@@ -966,6 +967,8 @@ def test_a_game_that_switched_rules_says_so(game):
     from ecomsim.web import db as D
     app, pw, path = game
     con = _trading(app, path)
+    con.execute("UPDATE game SET profit_scoring = 0")          # a game on the old card
+    con.commit()
     D.set_game(con, rules_from=3)
     page = _team(app, pw).get("/guide/scoring").data.decode()
     assert "from month 3" in page

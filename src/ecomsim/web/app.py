@@ -1210,7 +1210,8 @@ def register_routes(app: Flask) -> None:
         move them and where teams lose the points - for coaching."""
         return render_template("admin_playbook.html", ops=service.operations_guide(g.db),
                                cust=service.customer_guide(g.db),
-                               pillars=service.pillar_guide(g.db))
+                               pillars=service.pillar_guide(g.db),
+                               profit=db.profit_scoring(g.db))
 
     @app.route("/admin/strategy")
     @login_required("admin")

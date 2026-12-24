@@ -5,9 +5,11 @@
   <div><p class="eyebrow">Handbook</p>
     <h1>How you are scored</h1>
     <p>100 points across six pillars. Most measures are marked against fixed,
-    published targets, so every team in the room can score well on them. Two
+    published targets, so every team in the room can score well on them.
+    {% if profit %}A few depend on your rivals: market share, and four measures where the
+    best team in the room sets full marks.{% else %}Two
     depend on your rivals: market share, and profitability, where the best team
-    in the room sets full marks{% if rules_from > 1 %} from month {{ rules_from }}{% endif %}.
+    in the room sets full marks{% if rules_from > 1 %} from month {{ rules_from }}{% endif %}.{% endif %}
     Decision quality rests on a clear strategy that fits together, and on each decision taken with
     proper thinking behind it.</p></div>
   <div class="cta"><a class="btn ghost" href="{{ url_for('handbook') }}">Decision handbook</a></div>
@@ -40,11 +42,26 @@
 the value that scores half, and the value that scores full marks. In between,
 marks rise in a straight line; beyond the ends they stop. A measure worth 8
 points at its half-way anchor earns 4.</p>
-<p class="callout"><strong>Example.</strong> Market share gained is worth {{ 5 if profit else 7 }} points:
+{% if profit %}<p class="callout"><strong>Example.</strong> Profit after overheads is worth 8 points:
+a loss of PKR 1 million a month scores nothing, a loss of 250,000 half, and a profit of
+350,000 or more full marks. Breaking even earns about 5.7.</p>
+<p>The card asks <b>how well you ran the business you chose</b>. A low-price store, a family
+store and a luxury brand can all reach the top; a badly run one cannot, whatever its
+price.</p>{% else %}<p class="callout"><strong>Example.</strong> Market share gained is worth 7 points:
 losing 2 points of share scores nothing, holding level half, gaining 2.5 points full.
-Gaining 1.25 points is half-way from level to full, so it earns {{ '3.75' if profit else '5.25' }}.</p>
+Gaining 1.25 points is half-way from level to full, so it earns 5.25.</p>{% endif %}
 <div class="g2">
-  <div><h3>Profitability: against the best team</h3>
+  {% if profit %}<div><h3>Four measures: against the best team</h3>
+    <p>Contribution in rupees, orders that paid, contribution margin and gross margin are
+    marked against the best in the room: the best team earns full marks, every other team
+    the same share as its figure is of the best's. Profit after overheads is not: every
+    team can earn full marks for it.</p></div>
+  <div><h3>Repeat orders: for your kind of buyer</h3>
+    <p>Bargain hunters come back less than quality loyalists, whoever serves them. Your
+    repeat share is compared with what your own mix of buyers usually does, so you are
+    marked on keeping them, not on whom you chose.</p></div>
+</div>
+{% else %}  <div><h3>Profitability: against the best team</h3>
     <p>{% if rules_from > 1 %}From month {{ rules_from }}, each{% else %}Each{% endif %}
     margin is marked against the best in the room: the best team earns full marks,
     every other team the same share as its margin is of the best's. A margin of 10%
@@ -57,7 +74,7 @@ Gaining 1.25 points is half-way from level to full, so it earns {{ '3.75' if pro
     counts as more than 16 months. Running out of cash scores nothing on the whole
     cash pillar.</p></div>
 </div>
-</section>
+{% endif %}</section>
 
 <section id="months">
 <h2>3 &middot; Which months count</h2>
@@ -68,7 +85,7 @@ thrown away cannot.</p>
 <p>Margins are the margins of the whole period &mdash; total profit over total
 revenue &mdash; not an average of monthly percentages, so a fat margin on a tiny
 month cannot lift the score. Revenue growth compares your last month with your
-first. Active customers, NPS, runway and cash are read <b>as they stand at the
+first. Active customers, NPS and {{ "the loan you owe" if profit else "runway and cash" }} are read <b>as they stand at the
 end</b>.</p>
 </section>
 
@@ -126,10 +143,12 @@ entry, which says how - and what it costs elsewhere.</p>
     <p>A month selling under a twentieth of what the middle team sold is not trading:
     your whole score is multiplied by the share of months you traded. A team that ends
     insolvent cannot score above 50.</p></div>{% endif %}
-  <div><h3>Hoarding cash</h3>
+  {% if profit %}<div><h3>Living on the loan</h3>
+    <p>What you still owe at the end, less cash in hand, is marked against your credit
+    limit. Running out of cash scores nothing on the whole cash pillar.</p></div>{% else %}<div><h3>Hoarding cash</h3>
     <p>Runway is a band, not &ldquo;most wins&rdquo;: more than 9 months of
     idle cash scores less than 3 to 9 months. Running out scores nothing on the
-    whole cash pillar.</p></div>
+    whole cash pillar.</p></div>{% endif %}
   <div><h3>Coasting</h3>
     <p>Leaving the levers alone keeps last month's settings, but a month in
     which nothing was weighed shows no strategy and no thinking, and decision

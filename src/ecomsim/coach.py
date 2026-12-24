@@ -94,9 +94,11 @@ def _diagnose(key: str, team, params, d: dict, part: dict) -> list[str]:
                    f"stock-outs last month" if lost >= 1 else "") + ".")
         if _num(d, "7.5", 3) < 2:
             out.append(f"{_lever('7.5')} is only {_num(d, '7.5', 3):g} weeks.")
-    elif key in ("ltv_cac", "repeat", "active"):
+    elif key in ("ltv_cac", "repeat", "repeat_kind", "active"):
         if key == "ltv_cac":
             out.append(f"Lifetime value is {v:.1f}x what a customer costs to win.")
+        elif key == "repeat_kind":
+            out.append(f"Repeat share is {v:.1%} once the kind of buyer it serves is allowed for.")
         elif key == "repeat":
             out.append(f"{v:.1%} of orders come from returning customers.")
         else:
@@ -109,7 +111,7 @@ def _diagnose(key: str, team, params, d: dict, part: dict) -> list[str]:
         if crm < CRM_FULL:
             out.append(f"{_lever('6.1')} is {_pkr(crm)}, reaching about "
                        f"{sqrt(max(crm, 0) / CRM_FULL):.0%} of the customers it could.")
-        if str(d.get("4.1", "off")) != "off" and key == "repeat":
+        if str(d.get("4.1", "off")) != "off" and key in ("repeat", "repeat_kind"):
             out.append(f"Marketplace buyers ({_lever('4.1')}) are out of CRM's reach.")
     elif key == "nps":
         out.append(f"NPS {v:.0f}, rating {float(h.get('rating', 0) or 0):.2f}.")
@@ -142,6 +144,21 @@ def _diagnose(key: str, team, params, d: dict, part: dict) -> list[str]:
         out.append(f"Earned {_pkr(v)} after delivery and marketing, over the run.")
     elif key == "volume":
         out.append(f"{v:,.0f} orders in months that made a contribution.")
+    elif key == "profit":
+        out.append(f"Averaged {_pkr(v)} a month after overheads.")
+        rev = float(h.get("revenue_net", 0) or 0)
+        if rev > 0:
+            out.append(f"Marketing was {float(h['pnl'].get('marketing', 0) or 0) / rev:.0%} of "
+                       f"revenue last month.")
+    elif key == "paying_months":
+        out.append(f"Made a profit in {v:.0%} of its months.")
+    elif key == "share_held":
+        out.append(f"Held {v:.2f}x an equal share of the teams' sales over the last three months.")
+    elif key == "debt":
+        out.append(f"Owes {v:.0%} of its credit limit after cash in hand.")
+        if float(h.get("weeks_cover", 0) or 0) > 8:
+            out.append(f"{float(h['weeks_cover']):.1f} weeks of stock tie cash up "
+                       f"({_lever('7.1')}, {_lever('7.5')}).")
     elif key == "order_growth":
         out.append(f"Orders {v:+.0%} against a baseline business, over the run.")
     elif key == "runway":

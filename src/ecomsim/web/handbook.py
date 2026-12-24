@@ -490,6 +490,9 @@ MEASURE_NAMES = {
     "order_growth": "Orders against a baseline",
     "earned": "Contribution earned, in rupees",
     "volume": "Orders in months that made a contribution",
+    "profit": "Profit after overheads", "share_held": "Market share held",
+    "repeat_kind": "Repeat orders, for your kind of buyer",
+    "debt": "Loan owed at the end", "paying_months": "Months in profit",
     "ltv_cac": "LTV against CAC", "repeat": "Repeat order share",
     "active": "Active customers", "nps": "NPS",
     "delivery": "Delivery success", "leak": "Refused and returned parcel costs",
@@ -718,9 +721,30 @@ SCORE_IMPACT = {
 }
 
 
+# Measures the new-game card (scoring.PROFIT_CARD) replaced, and by what: the
+# decisions that moved the old one move the new one.
+NOW = {"ebitda": "profit", "share_pp": "share_held", "order_growth": "volume",
+       "repeat": "repeat_kind", "runway": "debt", "free_cash": "debt"}
+
+
+def impact(code: str, profit: bool) -> list[tuple]:
+    """How a decision moves the score, in the words of the card in force."""
+    out, seen = [], set()
+    for m, sign, why in SCORE_IMPACT.get(code, []):
+        key = NOW.get(m, m) if profit else m
+        if not profit and key in ("earned", "strategy_fit"):
+            continue
+        if (key, why) not in seen:
+            seen.add((key, why))
+            out.append((MEASURE_NAMES[key], sign, why, key))
+    return out
+
+
 def levers_for(measure: str, sign: str | None = None) -> list[str]:
     """The decisions that move a measure, in reading order; "+" only those
     that can win it points."""
-    measure = {"earned": "cm_pre", "volume": "order_growth"}.get(measure, measure)
+    measure = {"earned": "cm_pre", "volume": "order_growth", "profit": "ebitda",
+               "paying_months": "ebitda", "share_held": "share_pp", "repeat_kind": "repeat",
+               "debt": "free_cash"}.get(measure, measure)
     return [code for code, lines in SCORE_IMPACT.items()
             if any(m == measure and (sign is None or s == sign) for m, s, _ in lines)]

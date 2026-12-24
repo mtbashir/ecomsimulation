@@ -615,8 +615,7 @@ def handbook_page(con) -> dict:
             "related": [(c, REGISTRY[c].name, handbook_anchor(c))
                         for c in entry.get("related", []) if c in REGISTRY],
             "guide": guide,
-            "impact": [(hb.MEASURE_NAMES[m], sign, why, m)
-                       for m, sign, why in hb.SCORE_IMPACT.get(spec.code, [])],
+            "impact": hb.impact(spec.code, db.profit_scoring(con)),
         })
     projects = {spec["decision"]: {
         "capex": spec["capex"], "months": spec["lead"],
@@ -2661,8 +2660,10 @@ def customer_guide(con) -> dict:
     from ..modules.m00_resolve import PACKAGING_SCORE
     params = load_params(con)
     measures = {key: (label, pts, anchors, kind)
-                for name, _, _, ms in scoring.SCORECARD if name.startswith("Customer")
+                for name, _, _, ms in scoring.scorecard(db.profit_scoring(con))
+                if name.startswith("Customer")
                 for key, label, pts, anchors, kind in ms}
+    measures.setdefault("repeat", measures.get("repeat_kind"))    # one lever list for both cards
     how = {"organic": "No paid ads: customers who found you",
            "meta": "Meta ads (3.1) the biggest paid budget",
            "google_search": "Google Search ads (3.2) the biggest",

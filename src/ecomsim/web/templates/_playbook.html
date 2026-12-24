@@ -362,7 +362,7 @@ of stock bought to save a few percent - or so little that the best sellers run o
   {{ dl('4.1', 'marketplace') }}, which takes a commission; bigger baskets
   ({{ dl('1.2', 'bundles') }}, {{ dl('2.4', 'free-delivery threshold') }}) that spread the
   per-order costs.</td></tr>
-<tr><td><b>EBITDA margin</b><br><span class="hint">Contribution after marketing, less the
+<tr><td><b>{{ "Profit after overheads, a month; contribution earned" if profit else "EBITDA margin" }}</b><br><span class="hint">Contribution after marketing, less the
   costs of running the business</span></td><td>Marketing that pays back
   ({{ dl('3.1', 'Meta') }}, {{ dl('3.2', 'Google') }}, {{ dl('3.4', 'TikTok') }},
   {{ dl('3.8', 'creative') }}, {{ dl('3.9', 'brand') }}, {{ dl('3.6', 'affiliates') }},
@@ -373,8 +373,9 @@ of stock bought to save a few percent - or so little that the best sellers run o
   ({{ dl('7.1', 'stock to purchase') }}, {{ dl('7.5', 'safety stock') }}); and more revenue
   over the same fixed costs.</td></tr>
 </tbody></table>
-<p class="hint">Profitability is marked against the best team in the room, so a margin is
-only as good as your rivals let it be.</p>
+<p class="hint">{% if profit %}Contribution and margins are marked against the best team in the
+room; profit after overheads is marked against fixed levels, so every team can earn it.{% else %}Profitability is marked against the best team in the room, so a margin is
+only as good as your rivals let it be.{% endif %}</p>
 </section>
 
 {% endmacro %}
@@ -393,11 +394,11 @@ only as good as your rivals let it be.</p>
   {{ dl('5.1', 'website') }} that converts; bigger baskets ({{ dl('1.2', 'bundles') }},
   {{ dl('2.4', 'free-delivery threshold') }}, {{ dl('11.1', 'recommendations') }}); enough
   stock that best sellers do not run out ({{ dl('7.1', 'stock to purchase') }}).</td></tr>
-<tr><td><b>Market share gained</b></td><td>Win customers from rivals: a price customers
+<tr><td><b>{{ "Market share held over the last three months" if profit else "Market share gained" }}</b></td><td>Win customers from rivals: a price customers
   see as fair for what you sell ({{ dl('1.1', 'range prices') }}); a range in the categories
   and segments with room to grow ({{ dl('1.3', 'range changes') }}); a rating customers
   trust; the {{ dl('4.1', 'marketplace') }} for reach.</td></tr>
-<tr><td><b>Orders against a baseline business</b></td><td>The same levers, every month, not
+<tr><td><b>{{ "Orders in months that made a contribution" if profit else "Orders against a baseline business" }}</b></td><td>The same levers, every month, not
   only at the end: each month counts, later ones more.</td></tr>
 </tbody></table>
 <p class="hint">Growth bought with deep discounts shows up here and costs you twice
@@ -413,7 +414,14 @@ elsewhere: in margin, and in deal-driven customers who leave.</p>
 <table class="gloss hb-facts hb-levers">
 <thead><tr><th>Measure</th><th>Levers that raise it</th></tr></thead>
 <tbody>
-<tr><td><b>Runway at the end</b><br><span class="hint">Cash over the month's operating cash
+{% if profit %}<tr><td><b>Loan owed at the end</b><br><span class="hint">What the bank is owed less
+  cash in hand, against the credit limit</span></td><td>Earn it back: profit, and less cash tied up
+  in stock ({{ dl('7.1', 'stock to purchase') }}, {{ dl('7.5', 'safety stock') }}, a
+  {{ dl('7.2', 'supplier') }} with a small minimum order); more customers paying in advance
+  ({{ dl('9.2', 'discount for paying online') }}); {{ dl('12.7', 'extra repayment') }}.</td></tr>
+<tr><td><b>Months in profit</b></td><td>The levers that raise profit after overheads, held
+  month after month.</td></tr>
+{% else %}<tr><td><b>Runway at the end</b><br><span class="hint">Cash over the month's operating cash
   burn</span></td><td>Aim for the middle band, not the most cash: end the game with
   enough cash for 3 to 9 months of burn. Spend down a cash pile on growth; cut burn, or hold
   less stock ({{ dl('7.1', 'stock to purchase') }}, {{ dl('7.5', 'safety stock') }}), if you
@@ -427,7 +435,7 @@ elsewhere: in margin, and in deal-driven customers who leave.</p>
   since cash-on-delivery money arrives later; AI tools in G11 cost cash up front.
   Borrowing does not count as cash generated, and repaying the bank
   ({{ dl('12.7', 'extra repayment') }}) does not count against you.</td></tr>
-<tr><td><b>Net profit margin</b><br><span class="hint">EBITDA less interest</span></td><td>Every
+{% endif %}<tr><td><b>Net profit margin</b><br><span class="hint">EBITDA less interest</span></td><td>Every
   lever that raises EBITDA margin, plus borrowing only what you need
   ({{ dl('12.6', 'working capital loan') }}) and paying it down
   ({{ dl('12.7', 'extra repayment') }}) to cut the interest.</td></tr>
@@ -445,14 +453,17 @@ pillar however strong the rest.</p>
 <table class="gloss hb-facts hb-levers">
 <thead><tr><th>Mark</th><th>What earns it</th></tr></thead>
 <tbody>
-<tr><td><b>Decisions taken</b> (8 points a month)</td><td>Fill in the decisions open to you
+<tr><td><b>Decisions taken</b> ({{ 5 if profit else 8 }} points a month)</td><td>Fill in the decisions open to you
   each month, rather than leaving them to carry over: full marks at three-quarters of
   them.</td></tr>
 <tr><td><b>Board memo</b> (2 points a month)</td><td>Write a {{ dl('12.5', 'board memo') }}
   every month that says what you decided and why, and that matches the decisions you
   submitted. Your instructor can withdraw these marks for a memo that does not. Use what
   your report and {{ dl('12.1', 'market research') }} told you.</td></tr>
-</tbody></table>
+{% if profit %}<tr><td><b>Strategy fit</b> (3 points a month)</td><td>Product quality, packaging,
+  brand spending and {{ dl('10.5', 'overheads') }} that match the price charged. The report
+  names the part most out of step.</td></tr>
+{% endif %}</tbody></table>
 </section>
 {% endmacro %}
 

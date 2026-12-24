@@ -27,7 +27,7 @@ def test_breakdown_agrees_with_the_score(game):
     p, w = game
     for t in w.teams.values():
         parts, card = scoring.breakdown(t, p, w.teams), scoring.final_score(t, p, w.teams)
-        for pillar in ("p1", "p2", "p3", "p4"):
+        for pillar in ("p1", "p2", "p3", "p4", "p5"):
             got = sum(v["points"] for k, v in parts.items() if scoring.PILLAR_OF[k] == pillar)
             assert got == pytest.approx(card[pillar])
 
@@ -59,7 +59,7 @@ def test_more_profitable_orders_score_more(game):
     for h in teams["team_02"].history:
         h["pnl"]["contribution"] = 1e6
     a, b = (scoring.breakdown(teams[t], p, teams) for t in ("team_01", "team_02"))
-    assert a["earned"]["points"] == 9 and b["earned"]["points"] == pytest.approx(1)
+    assert a["earned"]["points"] == 8 and b["earned"]["points"] == pytest.approx(8 / 9)
     assert a["volume"]["points"] > 2 * b["volume"]["points"]
 
 
@@ -81,3 +81,44 @@ def test_games_under_way_keep_their_score(tmp_path, monkeypatch):
     db.migrate(con)
     con.commit()
     assert service.load_params(con)["profit_scoring"] == 0
+
+
+def test_profit_after_overheads_is_marked_in_rupees_for_everyone(game):
+    p, w = game
+    teams = copy.deepcopy(w.teams)
+    for t, monthly in zip(teams.values(), (400_000, 400_000, -250_000, -1_200_000)):
+        for h in t.history:
+            h["ebitda"] = monthly
+    got = [scoring.breakdown(t, p, teams)["profit"]["points"] for t in teams.values()]
+    assert got == pytest.approx([8, 8, 4, 0])          # two teams can both earn it all
+
+
+def test_repeat_orders_allow_for_the_kind_of_buyer(game):
+    p, w = game
+    teams = copy.deepcopy(w.teams)
+    for t, seg, share in (("team_01", "deal_hunters", 0.15), ("team_02", "quality_loyalists", 0.30)):
+        for h in teams[t].history:
+            h["order_segments"], h["repeat_order_share"] = {seg: h["orders"]}, share
+    bargain, loyal = (scoring.breakdown(teams[t], p, teams)["repeat_kind"] for t in ("team_01", "team_02"))
+    assert bargain["points"] > loyal["points"]         # half the share, from buyers who rarely return
+
+
+def test_holding_an_equal_share_is_full_marks_wherever_it_started(game):
+    p, w = game
+    teams = copy.deepcopy(w.teams)
+    for h, s in zip(teams["team_01"].history, [0.5] + [0.25] * 7):
+        h["market_share"] = s                          # led early, held its own
+    assert scoring.breakdown(teams["team_01"], p, teams)["share_held"]["points"] == 6
+
+
+def test_a_month_on_its_own_is_marked_on_the_same_card(game):
+    p, w = game
+    for t in w.teams.values():
+        for m in (1, 8):
+            card = scoring.month_score(t, p, w.teams, m)
+            assert 0 <= card["total"] <= 100 and card["p1"] <= 25 and card["p5"] <= 10
+
+
+def test_the_old_card_is_untouched():
+    keys = [m[0] for _, _, _, ms in scoring.scorecard(False) for m in ms]
+    assert "runway" in keys and "share_pp" in keys and "profit" not in keys

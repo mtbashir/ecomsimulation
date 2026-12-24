@@ -89,23 +89,43 @@ In games on the positioning rules decision quality splits 5 for decisions taken,
 2 for the board memo and 3 for strategy fit: how well product quality, packaging,
 brand spending and overheads match the price charged (`03`, mechanism 11).
 
-## Profit scoring (engine 2.8.0)
+## The new-game card (engine 2.12.0)
 
-New games score what was earned beside how efficiently it was earned
-(`profit_scoring`). Margins alone let a Fall-2026 team that had stopped
-selling for seven months outscore one with 34,000 orders.
+New games (`profit_scoring`) are scored on how well a team ran the business it
+chose. The first profit card (2.8.0) still favoured expensive brands: a low-price
+store run well was the most profitable in the room in ten replays out of ten and
+ranked fifth in nine of them. The pillars and their weights did not change; the measures did.
 
-| Pillar | Points |
+| Pillar | Measures and points |
 |---|---|
-| Profitability (25) | Contribution earned in rupees 9, contribution margin before marketing 8, EBITDA margin 5, gross margin 3 |
-| Growth (20) | Orders in months that made a contribution 9, revenue multiple 6, market share gained 5 |
+| Profitability (25) | Contribution earned in rupees 8*, profit after overheads a month 8, contribution margin before marketing 6*, gross margin 3* |
+| Growth (20) | Orders in months that made a contribution 8*, revenue last month against first 6, market share held over the last three months 6 |
+| Customer value (20) | LTV against CAC 6, active customers 6, repeat orders allowing for the kind of buyer 5, NPS 3 |
+| Operational efficiency (15) | As before |
+| Cash & capital (10) | Loan owed at the end less cash, against the credit limit 5, months in profit 3, net margin 2 |
 
-The two new measures are marked against the best team in the room. Volume
-counts only when it pays, so orders cannot be bought with discounts. Then:
+\* Marked against the best team in the room; the rest have fixed anchors
+(`scoring.PROFIT_CARD`).
 
-- the total is multiplied by the share of months the team was trading (selling
-  at least 5% of what the middle team sold);
-- a team that ends insolvent scores at most 50.
+What was unfair, or dead:
+
+- **Share gained** since month 1 gave nothing to a store that led from the start
+  and held on. An equal share, held at the end, is now full marks.
+- **Repeat share** marked whom a store serves. It is divided by how readily its
+  own mix of buyers returns (`_buyers_repeat`).
+- **NPS** needed 82 for half marks, which only premium quality reaches.
+- **Runway and cash generated** predate the loan rules. A profitable team earned
+  1.5 of 5 for runway, and nobody earned the cash points.
+- **Profit after overheads** was not scored in rupees at all.
+
+Still true: a team keeps only the share of its score for months it traded, and one
+that ends insolvent scores at most 50.
+
+**How it was tested.** Each of six positions was run well and run badly against
+random mixes of rivals, 32 games a position on mixes not used to set the anchors.
+Run badly, none reached the top two in 96 games. Run well, five of the six did.
+The home and hygiene specialist did not: it loses money whatever it does, which is
+the market's doing and not the card's.
 
 ## Two structural decisions
 
