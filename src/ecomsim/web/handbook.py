@@ -729,6 +729,22 @@ NOW = {"ebitda": "profit", "share_pp": "share_held", "order_growth": "volume",
        "repeat": "repeat_kind", "runway": "debt", "free_cash": "debt"}
 
 
+# Added to an entry's trade-off, and to 1.3's help on the decisions form, only in
+# games with a shopper budget (service.shopper_budget).
+BUDGET_TRADEOFF = {
+    "1.1": "Shoppers bring a budget to each category, so the products you sell in it "
+           "set how many items each order holds.",
+    "1.3": "Shoppers bring a budget to each category: drop its cheaper products and "
+           "each order holds fewer items, drop its dearer ones and it holds more. At "
+           "market prices the order is worth about the same, so a wider range gains "
+           "by drawing more shoppers, not bigger orders.",
+}
+BUDGET_HELP = {
+    "1.3": "Shoppers bring a budget to each category: sell only its dearer products "
+           "and each order holds fewer items, only its cheaper ones and it holds more.",
+}
+
+
 def impact(code: str, profit: bool) -> list[tuple]:
     """How a decision moves the score, in the words of the card in force."""
     out, seen = [], set()

@@ -10,6 +10,30 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.14.0 — 2027-01-01 (branch `modular-sim`)
+
+*Applies to:* games on the positioning rules. New games have it from month 1. A game
+already running on those rules from 2.13.0 picks it up from its next month.
+
+- **Shoppers bring a budget to each category** (`mix.store_basket`, docs/03
+  mechanism 13). A store with only the dearer products of a category sells fewer
+  items per order there; one with only the cheaper products sells more. At catalogue
+  prices the order is worth about the same.
+- Before, every order held the same number of items whatever they cost, so leaving
+  out cheap products made every order richer.
+- Opening stock, launch orders, first listings and the free-delivery bar follow the
+  rule. The size of the market and report MR-01 do not.
+- The strength is `shopper_budget`, 1.0, an assumption. At 0 a game plays exactly as
+  on 2.13.0.
+- The set-up page, the handbook (1.1, 1.3), MR-01 and the workbook explain it. The
+  debrief's stock warning reads the units shoppers wanted, not a fixed basket.
+- The re-run workbook uses the rule, because it plays on the positioning rules.
+- Known: the home and hygiene specialist still does not reach the top two.
+- Known: one more check in `tools/position_check.py` fails, "an ordinary one loses a
+  little, not a lot": PKR -5.6M a year against a bound of -5M (-0.4M on 2.13.0). The
+  scripted stores' only homecare product is laundry liquid, so they sell about 9%
+  fewer items per order at the same delivery cost. Re-tuning waits for the price rule.
+
 ## Engine 2.13.0 — 2027-01-01 (branch `modular-sim`)
 
 *Applies to:* new games on the positioning rules.

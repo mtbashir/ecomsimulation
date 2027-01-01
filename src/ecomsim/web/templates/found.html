@@ -81,6 +81,8 @@ set your margins, your return rate and what customers think of your quality.
 stock. Categories differ in size; market research says by how much.
 {% if positioning %}Customers judge your price against what your brand has earned. A new
 brand has earned little, whatever it claims.{% endif %}
+{% if budget %}Shoppers bring a budget to each category. A range of only dear
+products sells fewer items per order.{% endif %}
 {% else %}A category nobody else sells is not an empty market, because every team
 competes for the same shoppers.{% endif %}</p>
 <p><strong>{{ f.categories|map('title')|join(' and ') or 'Choose your range in step 3' }}</strong></p>
@@ -149,6 +151,11 @@ position &mdash; change either and every cost here moves. Gross margin is
 simply what is left. The market reference is what the category charges today;
 you are free to ignore it, and the consequence shows up in how many people
 buy.</p>
+{% if budget %}
+<p class="help">Shoppers bring a budget to each category. A range of only dear
+products sells fewer items per order, and a range of only cheap ones sells more.
+At market prices the order is worth about the same either way.</p>
+{% endif %}
 
 <table class="catalogue">
 <thead><tr>

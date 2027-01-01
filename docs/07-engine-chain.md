@@ -418,6 +418,20 @@ no product category: products enter the share only through range fit, price
 index and in-stock rate, and an order's contents are decided in M9 by the
 store's own product mix (`00-game-world.md` has a worked example).
 
+**Category pools (engine 2.4.0) and shopper budgets (2.14.0).** Each category is
+its own market, and its orders allow for how many items an order holds:
+
+```
+category_orders[t] = category[t] / AOV_market[t-1] × basket_market[t-1] × orders_per_standard_basket
+basket_market[t]   = mean over stores of Σ_c orders[i,c] × basket[c] / Σ_c orders[i,c]
+basket_factor[i]   = Σ_c orders[i,c] × basket[c] × budget[i,c] / Σ_c orders[i,c]
+budget[i,c]        = (list price of category c / list price of the lines i carries in c) ^ shopper_budget
+```
+
+Prices are averages weighted by the market's units. `basket_market` leaves the
+budget out on purpose, so the ranges stores choose do not change the rupees the
+market spends. `budget` is 1 off the positioning rules. See `docs/03`, mechanism 13.
+
 ---
 
 ## M8 — Conversion & order realisation
@@ -504,6 +518,11 @@ The conversion side is `M_ship` in M8.
 judged against the store's own typical basket, orders under it pay a delivery
 fee, and the fee enters the price M7 compares. `M_ship` is then 1.0. See
 `docs/03`, mechanism 12.
+
+**Shopper budgets (engine 2.14.0).** `units_per_order` below is the store's own:
+`units_per_order × basket_factor[i]`, where M7's `basket_factor` carries the
+budget for the range the store sells. Each category's units are scaled the same
+way before they are split by product. See `docs/03`, mechanism 13.
 
 ```
 gross_revenue[i] = orders[i] × AOV[i]

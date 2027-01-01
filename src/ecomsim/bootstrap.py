@@ -38,8 +38,9 @@ def new_world(params, n_teams: int | None = None, run_id: str = "run",
     # world.loans stays False here: borrowing as a decision is a classroom
     # rule the web game switches on per month (db.loans_from). Engine-only runs
     # - calibration, the archetype harness - keep the automatic credit line.
+    budget = params["shopper_budget"] if world.positioning_rules else 0.0
     world.teams = {
-        f"team_{i + 1:02d}": new_team(params, f"team_{i + 1:02d}", world.category_pools)
+        f"team_{i + 1:02d}": new_team(params, f"team_{i + 1:02d}", world.category_pools, budget)
         for i in range(n_teams)
     }
 
@@ -145,8 +146,8 @@ def _steady_brand(params) -> tuple[float, float]:
     return min(1.0, brand), min(1.0, creative)
 
 
-def new_team(params, team_id: str, pools: bool = False) -> TeamState:
-    team = TeamState(team_id=team_id, cash=params["starting_cash"])
+def new_team(params, team_id: str, pools: bool = False, budget: float = 0.0) -> TeamState:
+    team = TeamState(team_id=team_id, cash=params["starting_cash"], shopper_budget=budget)
     team.brand_equity, team.creative_quality = _steady_brand(params)
     # The lag in M5 peaks at t-1, so a going concern also opens with three
     # months of that spend behind it rather than a blank history.
@@ -160,10 +161,10 @@ def new_team(params, team_id: str, pools: bool = False) -> TeamState:
     baseline_orders = params["baseline_team_revenue"] / params["aov_base"]
     from . import mix
     if pools:
-        team.basket_factor = mix.range_basket_factor(team.active_skus, params)
+        team.basket_factor = mix.range_basket_factor(team.active_skus, params, budget)
     units = baseline_orders * mix.units_per_order(team, params)
     weeks = params["starting_inventory_weeks"]
-    shares = mix.expected_shares(team.active_skus, params, pools)
+    shares = mix.expected_shares(team.active_skus, params, pools, budget)
     for sku in active:
         team.inventory[sku["code"]] = units * shares[sku["code"]] * (weeks / 4.33)
 

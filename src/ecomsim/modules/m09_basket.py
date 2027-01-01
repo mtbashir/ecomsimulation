@@ -66,9 +66,9 @@ def run(world, params, resolved, ctx) -> None:
 
     if aovs:
         world.market_avg_aov = sum(aovs.values()) / len(aovs)
+        baskets = ctx.get("market_basket", {})      # category pools only (M7)
         world.market_avg_basket = sum(
-            (getattr(t, "basket_factor", None) or 1.0) for t in world.teams.values()
-        ) / len(world.teams)
+            (baskets.get(tid) or 1.0) for tid in world.teams) / len(world.teams)
 
 
 def _unit_net_price(team, params, d, code: str) -> float:

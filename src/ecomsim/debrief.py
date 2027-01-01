@@ -230,7 +230,10 @@ def _observations(team, params, sub, h, room, open_codes) -> tuple[list[str], li
     if sub.get("9.1") == "off":
         watch.append("Cash on delivery switched off: far fewer orders in a COD market.")
 
-    demand_units = h["orders"] * params["units_per_order"]
+    # With a shopper budget, items per order follow the store's own range: what
+    # its shoppers wanted, including lines that ran out.
+    demand_units = (sum(r["wanted"] for r in h["products"]) if h.get("shopper_budget")
+                    else h["orders"] * params["units_per_order"])
     bought, _ = purchase_plan(sub.get("7.1"))
     if bought is not None and bought < 0.6 * demand_units:
         watch.append(f"Bought only {bought:,.0f} units against about "

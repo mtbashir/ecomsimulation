@@ -46,7 +46,8 @@
   {% endfor %}
   </tbody></table>
   <p class="note">Orders from shoppers still choosing a store, valued at the
-  market's reference prices. Below, demand against an ordinary month.</p>
+  market's reference prices.{% if f.full_range_items %} Items in an order are for a
+  store that sells the category's full range.{% endif %} Below, demand against an ordinary month.</p>
   {% endif %}
 
   {% if f.series %}

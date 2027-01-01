@@ -124,6 +124,8 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
   ordered at once (a month of expected sales, normal supplier terms) and goes
   on sale when it lands; a dropped product stops selling at once and its stock
   goes back refunded less a 20% restocking fee. The range stays 12-18 products.
+  In games on the positioning rules the range also sets how many items an order
+  holds (`03`, mechanism 13), and the form says so in those games only.
 - **2.4 Free-delivery threshold.** A trade-off, not a free lift: free delivery
   on everything lifts conversion 4% and shrinks baskets 3%; a bar up to half a
   basket above a typical order lifts basket size; beyond that small buyers walk

@@ -29,6 +29,32 @@ reasoned argument.
 
 ## Entries
 
+### 2027-01-01 · shopper_budget: new, 1.0 (engine 2.14.0)
+
+**Basis:** The instructor's judgement: shoppers bring a budget to a category, so a
+range of only dear products should not make every order richer. Approved at full
+strength. It is an assumption, not data.
+
+**Confidence:** Medium on the direction, low on the strength.
+
+**Invalidated by:** order data showing that stores with only the dearer lines of a
+category sell as many items per order as stores with the full range.
+
+**Downstream:** Items per order, and so revenue, stock and courier cost per order.
+The default range carries one homecare product, laundry liquid, so its orders hold
+about 9% fewer items. Results are sensitive to the strength: 0.8 and 1.0 gave
+clearly different rankings in trials. Games off the positioning rules do not move.
+
+**Market size:** the rule would have changed the market's rupees through the average
+basket M7 sizes orders on. M9 now averages baskets without the budget, so it does not.
+
+**Known failure:** `tools/position_check.py`, "an ordinary one loses a little, not a
+lot". The ordinary mainstream store went from PKR -0.4M EBITDA a year on 2.13.0 to
+-5.6M; the bound is -5M. The scripted stores sell the default 14 products, whose only
+homecare line is laundry liquid, so they sell about 9% fewer items per order while
+delivery still costs the same per order. `market_lift` is unchanged. Re-tuning waits
+for the price rule.
+
 ### 2026-09-21 · Studies are commissioned where they are read
 
 **Basis:** The choice only makes sense next to the answers.

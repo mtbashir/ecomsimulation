@@ -234,7 +234,9 @@ half of personal care (skincare, haircare and hygiene together):
 **Baskets.** Household and hygiene goods are bought several at a time:
 `basket_homecare` and `basket_hygiene`, 1.5x the others. *This is an
 assumption, not data.* The market's average order stays at 2.4 items, the
-level the economy was calibrated on. Letting the average rise instead made
+level the economy was calibrated on. These are the figures for a store with the
+category's full range. In games on the positioning rules, since engine 2.14.0, a
+partial range sells fewer or more (mechanism 13). Letting the average rise instead made
 every store richer and failed invariant I7. How often customers come back is
 the same for every category.
 
@@ -434,7 +436,9 @@ shows it with the piece most out of step.
 
 **Market size.** These games run on a market 15% bigger (`market_lift`), set so
 that an ordinary mainstream store lost about PKR 3M a year and a well-run one made
-about 4M. With delivery fees (mechanism 12) the same stores make about -1M and 9M.
+about 4M. On engine 2.14.0 the scripted stores in `tools/position_check.py` make
+about -5.6M and +0.5M EBITDA a year: shopper budgets (mechanism 13) give their
+default range fewer items per order. `market_lift` has not been re-tuned since.
 
 *The rates, service scores and market size are assumptions.*
 `tools/position_check.py` runs with the costs of a real game (packaging, 3PL and
@@ -471,7 +475,7 @@ assumed to have a bar of PKR 2,500 on a PKR 3,000 basket.
 bar from 2,500 to 4,500 was a free PKR 2.5M to 3.9M a year for every position.
 
 **What it does now.** The fee costs orders in every segment and most among
-price-led buyers. Tried on six positions, the best bar was about PKR 5,000 for the
+price-led buyers. Tried on six positions (measured on 2.13.0), the best bar was about PKR 5,000 for the
 three dearer stores and the family store, 2,500 or less for the low-price store, and
 free delivery for the home and hygiene specialist.
 
@@ -480,3 +484,55 @@ and the marketplace sets its own terms. It is taken off fulfilment cost in the P
 with its own line in the workbook. Strategy fit reads the shelf price without it.
 
 *The fee, its weight, the spread of baskets and the top-up shares are assumptions.*
+
+---
+
+## Mechanism 13 — Shopper budgets (engine 2.14.0)
+
+*Applies only to games on the positioning rules (`positioning_rules`).* In every
+other game an order holds the usual items whatever the range.
+
+**The rule.** Shoppers come to a category with a budget, not a shopping list. A
+store that carries only the dearer products of a category sells fewer items in each
+order there. One that carries only the cheaper products sells more. At catalogue
+prices the order is worth about the same either way. A wider range still wins,
+because more shoppers choose the store (mechanism 8).
+
+```
+items per order in a category = the category's usual items
+    x (average catalogue price of the whole category
+       / average catalogue price of the products carried) ^ shopper_budget
+```
+
+Averages are weighted by how much of each product the market buys.
+`shopper_budget` is 1.0: a full budget. At 0 every store sells the usual items.
+
+| Range | Average price, whole category | Average price, carried | Items per order |
+|---|---|---|---|
+| Homecare: laundry liquid only | PKR 916 | PKR 1,490 | 0.61 of usual |
+| Homecare: all but laundry liquid | PKR 916 | PKR 597 | 1.53 of usual |
+| Skincare: all but serum | PKR 1,516 | PKR 1,221 | 1.24 of usual |
+| Skincare: all but facewash | PKR 1,516 | PKR 1,741 | 0.87 of usual |
+| Any category, full range | | | 1.00 |
+
+**What was wrong before.** Every order held the same number of items whatever they
+cost. Leaving out cheap products made every order richer and cost the store little.
+
+**Details**
+
+- Only catalogue prices count. What the store charges is judged once, by
+  mechanisms 9 and 12.
+- An added product counts from the month it goes on sale. A dropped one stops
+  counting at once. A product that is out of stock still counts: running out of a
+  cheap line does not raise the items in an order, it loses those sales.
+- For the month the range changes, the stock check and the free-delivery bar still
+  read last month's items per order, as they do for the mix of categories.
+- Opening stock, launch orders, first listings and automatic orders follow the rule.
+- The size of the market does not. M9 averages baskets without the budget, so
+  shoppers spend the same rupees whatever ranges the stores choose. Report MR-01
+  shows the items for a store with the full range.
+- Packs, the free-delivery bar and recommendations add to the order as before.
+- Campaigns and a store's customer mix can still tilt the items in an order toward
+  dearer products. That gap is small and was left.
+
+*The strength, and that shoppers hold a budget by category, are assumptions.*

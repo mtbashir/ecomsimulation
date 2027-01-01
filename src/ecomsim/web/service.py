@@ -10,7 +10,7 @@ import csv
 import io
 import json
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from .. import (assortment, bootstrap, console, founding as founding_mod, naming, operating,
                params as P, version,
@@ -102,7 +102,21 @@ def form_decisions(con, round_: int) -> list:
     decision quality counts. The site-wide discount (2.2) has no tile: it is
     set product by product in the range grid, and the engine still reads it
     for the file runner and the scripted strategies."""
-    return [s for s in open_decisions(con, round_) if s.code != "2.2"]
+    from . import handbook as hb
+    notes = hb.BUDGET_HELP if shopper_budget(con, load_params(con), round_) else {}
+    return [replace(s, help=f"{s.help} {notes[s.code]}") if s.code in notes else s
+            for s in open_decisions(con, round_) if s.code != "2.2"]
+
+
+def shopper_budget(con, params, month: int | None = None) -> float:
+    """How far items per order follow shoppers' budgets in this game (docs/03,
+    mechanism 13), in `month` or the one being played. 0 in a game without the
+    rule. M0 gives the engine the same figure."""
+    if month is None:
+        g = db.game(con)
+        month = max(g["open_round"] or g["round"], 1)
+    on = db.category_pools(con, month) and db.positioning_rules(con)
+    return params["shopper_budget"] if on else 0.0
 
 
 def _reading_order(spec):
@@ -599,6 +613,7 @@ def handbook_page(con) -> dict:
     g = db.game(con)
     open_now = ({s.code for s in open_decisions(con, g["open_round"])}
                 if g["open_round"] else set())
+    notes = hb.BUDGET_TRADEOFF if shopper_budget(con, params) else {}
     groups: dict[str, list] = {}
     for spec in sorted(REGISTRY.values(), key=_reading_order):
         entry = hb.ENTRIES.get(spec.code, {})
@@ -610,7 +625,8 @@ def handbook_page(con) -> dict:
             "unlock": spec.unlock_round,
             "in_game": get_module(g["preset"]).enables(spec.code),
             "open_now": spec.code in open_now,
-            "does": entry.get("does", ""), "tradeoff": entry.get("tradeoff", ""),
+            "does": entry.get("does", ""), "tradeoff": " ".join(
+                filter(None, (entry.get("tradeoff"), notes.get(spec.code)))),
             "watch": entry.get("watch", ""), "mistake": entry.get("mistake", ""),
             "related": [(c, REGISTRY[c].name, handbook_anchor(c))
                         for c in entry.get("related", []) if c in REGISTRY],
@@ -805,7 +821,7 @@ def range_rows(con, team_id: str, current: dict) -> dict | None:
             continue
         how = founding_mod.sourcing_of(f, c) if f else "mixed"
         cost = founding_mod.unit_cost(sku, how, tier, params, base)
-        units = month * mix.expected_shares(held + [c], params, pools)[c]
+        units = month * mix.expected_shares(held + [c], params, pools, team.shopper_budget)[c]
         others.append({
             "code": c, "name": sku["name"], "category": sku["category"],
             "price": founding_mod.reference_price(sku, tier), "cost": cost,
@@ -2076,8 +2092,10 @@ STUDY_READS = {
 }
 
 
-def _finding(code: str, payload: dict, params, history: dict | None) -> dict | None:
-    """One study, rendered as something a student can act on in ten seconds."""
+def _finding(code: str, payload: dict, params, history: dict | None,
+             budget: float = 0.0) -> dict | None:
+    """One study, rendered as something a student can act on in ten seconds.
+    `budget` is the game's shopper budget (`shopper_budget`)."""
     meta = STUDY_READS.get(code)
     study = next((s for s in params.studies if s["code"] == code), None)
     if meta is None or study is None or payload is None:
@@ -2116,6 +2134,7 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
                 f"Shoppers choosing a store spend about PKR {payload['market'] / 1e6:,.0f}M "
                 f"in month {out['size_month']}. {top['category'].title()} is the largest "
                 f"category, at {top['share']:.0%}.")
+            out["full_range_items"] = budget > 0
             out["categories"] = [
                 {"name": c["category"].title(), "orders": f"{round(c['orders'], -1):,.0f}",
                  "basket": f"{c['items']:.1f}", "size": f"{c['size'] / 1e6:,.1f}M",
@@ -2148,7 +2167,7 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
     elif kind == "dossier":
         parts = payload.get("bundles", {})
         out["parts"] = [f for f in
-                        (_finding(c, p, params, history) for c, p in parts.items())
+                        (_finding(c, p, params, history, budget) for c, p in parts.items())
                         if f]
         cover = payload.get("competitor_stock")
         out["headline"] = (f"The field holds {cover:.1f} weeks of stock"
@@ -2195,7 +2214,8 @@ def setup_findings(con, team_id: str) -> list[dict]:
     params = load_params(con)
     config = (db.founding(con, team_id) or {}).get("config", {}) or {}
     held = founding_reports(con, params, team_id, config.get("research"))
-    return [f for f in (_finding(c, p, params, None) for c, p in held.items()) if f]
+    budget = shopper_budget(con, params)
+    return [f for f in (_finding(c, p, params, None, budget) for c, p in held.items()) if f]
 
 
 def research_desk(con, team_id: str) -> dict:
@@ -2207,6 +2227,7 @@ def research_desk(con, team_id: str) -> dict:
     history = team.history[-1] if team and team.history else None
 
     findings, seen = [], set()
+    budget = shopper_budget(con, params)
     reports = dict(getattr(team, "reports", {}) or {}) if team else {}
     if team is None and game["start_mode"] == "founding":
         # Bought at set-up and readable before the first month runs.
@@ -2218,7 +2239,7 @@ def research_desk(con, team_id: str) -> dict:
             if code in seen:
                 continue                     # the latest reading is the reading
             seen.add(code)
-            found = _finding(code, payload, params, history)
+            found = _finding(code, payload, params, history, budget)
             if found:
                 found["bought_round"] = rnd
                 findings.append(found)

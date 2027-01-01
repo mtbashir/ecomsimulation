@@ -507,7 +507,10 @@ def _kpis(book, params, history, months, pl):
                    [float(h.get("units_sold") or (h.get("orders") or 0) * params["units_per_order"])
                     for h in history], kind="int",
                    note="Units shipped, packs counted as three")
-    s.line("upo", "Units per order", units / orders, kind="num2", note="Units sold / orders")
+    s.line("upo", "Units per order", units / orders, kind="num2", note="Units sold / orders" + (
+               ". Shoppers bring a budget to each category, so a range of only its dearer "
+               "products sells fewer items per order"
+               if any(h.get("shopper_budget") for h in history) else ""))
     stock = s.line("stock", "Units in stock at month end", _v(history, "inventory_units"), kind="int")
     s.line("cover", "Weeks of cover", stock * 4.33 / units, kind="num1",
            note="Units in stock x 4.33 weeks / units sold this month: how long stock lasts at this pace")

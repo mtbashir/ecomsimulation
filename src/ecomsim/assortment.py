@@ -88,6 +88,7 @@ def listing_units(team, params, added: list[str]) -> dict[str, float]:
     """Each added product's first order: its catalogue share of a month."""
     codes = list(team.active_skus) + list(team.pending_lines) + list(added)
     from . import mix
-    shares = mix.expected_shares(codes, params, pools=bool(getattr(team, "basket_factor", None)))
+    shares = mix.expected_shares(codes, params, pools=bool(getattr(team, "basket_factor", None)),
+                                 budget=team.shopper_budget)
     month = expected_units(team, params)
     return {c: month * shares[c] for c in added}

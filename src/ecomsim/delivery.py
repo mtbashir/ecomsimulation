@@ -49,7 +49,8 @@ def typical_basket(team, params, d) -> float:
     """The store's usual order at this month's prices, before packs or a bar."""
     from . import mix
     shares = mix.expected_shares(mix.active(team, params), params,
-                                 bool(getattr(team, "basket_factor", None)))
+                                 bool(getattr(team, "basket_factor", None)),
+                                 team.shopper_budget)
     return mix.units_per_order(team, params) * sum(
         w * mix.unit_net_price(team, params, d, c) for c, w in shares.items())
 

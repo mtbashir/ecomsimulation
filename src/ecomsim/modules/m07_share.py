@@ -147,6 +147,10 @@ def run(world, params, resolved, ctx) -> None:
         ctx.setdefault("repeat_demand", {})[team.team_id] = repeat
         if ctx.get("category_pools"):
             team.basket_factor = mix.basket_factor(team, params, ctx)
+            # Without the shopper budget: what M9 sizes the market on, so the
+            # ranges stores choose do not change the rupees shoppers spend.
+            ctx.setdefault("market_basket", {})[team.team_id] = mix.basket_factor(
+                team, params, ctx, budget=0.0)
 
     ctx["potential"] = potential
 

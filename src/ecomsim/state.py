@@ -75,6 +75,10 @@ class TeamState:
     # Items in this store's typical order against the market's, from the
     # categories its orders came for (M7, category pools). None until known.
     basket_factor: float | None = None
+    # How far items per order follow shoppers' budgets when the range carries
+    # only the dearer or cheaper lines of a category (mix.store_basket). M0 sets
+    # it each month; 0 off the positioning rules and in older saved worlds.
+    shopper_budget: float = 0.0
     # What customers have come to believe the brand is worth, 0 to 1, and the
     # segments its customers come from (positioning.py). None until first run.
     market_standing: float | None = None

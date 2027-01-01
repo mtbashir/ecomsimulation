@@ -173,7 +173,8 @@ def _readme(book, f, game, months, checks):
         ("Every month the engine makes the market's orders and shares them out in this order "
          "(docs/00-game-world.md and docs/07-engine-chain.md):", "txt"),
         ("1. Market size (M1): PKR, grown each month, times the seasonal index, after any event.", "txt"),
-        ("2. Orders: market size divided by last month's average order value.", "txt"),
+        ("2. Orders: market size divided by last month's average order value. Where each category is a "
+         "market of its own, the orders also depend on how many items a typical order holds.", "txt"),
         ("3. Segments: those orders split by customer segment (fixed shares).", "txt"),
         ("4. Attractiveness (M7): each store, team or AI competitor, gets a utility per segment = "
          "sum of weight x score for price, perceived quality, perceived delivery, in stock, brand and "

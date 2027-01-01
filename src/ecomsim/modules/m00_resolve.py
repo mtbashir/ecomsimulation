@@ -51,10 +51,12 @@ def run(world, params, resolved, ctx) -> None:
         getattr(world, "positioning_rules", False))
     for team in world.teams.values():
         from .. import mix
+        team.shopper_budget = params["shopper_budget"] if ctx["positioning"] else 0.0
         if not ctx["category_pools"]:
             team.basket_factor = None
         elif getattr(team, "basket_factor", None) is None:
-            team.basket_factor = mix.range_basket_factor(mix.active(team, params), params)
+            team.basket_factor = mix.range_basket_factor(
+                mix.active(team, params), params, team.shopper_budget)
 
     for team in world.teams.values():
         tid = team.team_id

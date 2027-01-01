@@ -183,6 +183,8 @@ def run(world, params, resolved, ctx) -> None:
                 team, params, ctx["resolved"][tid], shelf)
             if terms:
                 record["delivery_terms"] = dict(terms)
+            if team.shopper_budget > 0:
+                record["shopper_budget"] = team.shopper_budget
         record["ab_tests"] = targeting.ab_tests(team.history + [record])
         team.history.append(record)
         ctx.setdefault("scorecard", {})[tid] = _scorecard(team, params, record)

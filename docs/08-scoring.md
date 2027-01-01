@@ -126,7 +126,7 @@ random mixes of rivals, 32 games a position on mixes not used to set the anchors
 Run badly, none reached the top two in 96 games. Run well, five of the six did.
 The home and hygiene specialist did not. It was first thought to lose money whatever
 it did. That was wrong: with Supplier A, economy quality, lean overheads and, since
-engine 2.13.0, free delivery, it makes about PKR 6M a year. It still finishes fifth on
+engine 2.13.0, free delivery, it makes about PKR 7M a year (on 2.14.0). It still finishes fifth on
 average, mostly on growth and delivery, so the question left is its score, not its
 profit.
 
