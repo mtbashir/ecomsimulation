@@ -35,6 +35,7 @@ def run(world, params, resolved, ctx) -> None:
     rules = bool(ctx.get("positioning"))
     if rules:
         positioning.update(world, params, ctx)
+        positioning.judge_prices(world, params, ctx)
         delivery.set_terms(world, params, ctx)
         standings = ({t: x.market_standing for t, x in world.teams.items()}
                      | {i["id"]: positioning.RIVALS.get(i["id"], (1.0, 0.4))[1]
@@ -168,7 +169,9 @@ def _draws(world, utilities, ratios, standings, seg, cat_share, scored, beta, pa
         if tid not in ratios:
             out[tid] = 0.0
             continue
-        t = positioning.terms(ratios[tid], standings[tid], seg, params)
+        seen, kept = positioning.felt(ctx, tid)
+        t = positioning.terms(ratios[tid] * seen, standings[tid], seg, params)
+        t["over_price"] += math.log(kept)
         if tid in ai:
             out[tid] = math.exp(sum(t.values()) + beta * (ai[tid] - params["incumbent_a_utility"]))
             continue
@@ -194,8 +197,9 @@ def _customers_kept(team, won, by_category, params, ctx) -> float:
     total = sum(by_category.get(c, 0.0) for c in prices)
     price = (sum(p * by_category.get(c, 0.0) for c, p in prices.items()) / total if total
              else max(prices.values(), default=1.0))
-    out = sum(held.get(s["code"], 0.0)
-              * positioning.keep(price, team.market_standing, s, params) for s in params.segments)
+    seen, kept = positioning.felt(ctx, team.team_id)
+    out = kept * sum(held.get(s["code"], 0.0) * positioning.keep(
+        price * seen, team.market_standing, s, params) for s in params.segments)
     if sum(won.values()) > 0:
         team.customer_mix = {s: 0.5 * held.get(s, 0.0) + 0.5 * v for s, v in mix_now.items()}
     return out

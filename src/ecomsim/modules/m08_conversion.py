@@ -108,6 +108,7 @@ def _conversion_rate(team, params, ctx) -> float:
         m_price = _clamp(price_index ** params["price_elasticity"], 0.5, 1.8)
     # Shoppers a price well above the rest of the market turns away (M7).
     m_price *= ctx.get("price_keep", {}).get(tid, 1.0)
+    m_memory = 1.0
     if ctx.get("positioning"):
         # The same judgement of worth and price that shared the orders (M7),
         # not a second penalty: orders are the lesser of demand and visitors
@@ -115,7 +116,10 @@ def _conversion_rate(team, params, ctx) -> float:
         from .. import positioning
         near = ctx.get("price_vs_market", {}).get(tid, {})
         cheap = min(1.0, sum(near.values()) / len(near)) if near else 1.0
-        pull = positioning.offer_pull(near,
+        # What customers notice of the price only over time is left out here and
+        # comes back as the share of them kept (price memory).
+        seen, m_memory = positioning.felt(ctx, tid)
+        pull = positioning.offer_pull({c: p * seen for c, p in near.items()},
                                       team.market_standing, params)
         m_price = _clamp(pull ** params["offer_conversion"], 0.3,
                          params["offer_conversion_cap"])
@@ -138,9 +142,9 @@ def _conversion_rate(team, params, ctx) -> float:
     ctx.setdefault("cr_parts", {})[tid] = {
         "base": params["cr_base"], "price": m_price, "website": m_ux, "rating": m_rating,
         "stock": m_stock, "payment": m_pay, "delivery": m_deliv, "range": m_assort,
-        "free_delivery": m_ship, "ux_score": team.ux_score, "rating_value": team.rating}
+        "free_delivery": m_ship, "price_memory": m_memory, "ux_score": team.ux_score, "rating_value": team.rating}
     return (params["cr_base"] * m_price * m_ux * m_rating
-            * m_stock * m_pay * m_deliv * m_assort * m_ship)
+            * m_stock * m_pay * m_deliv * m_assort * m_ship * m_memory)
 
 
 def _reoffer_by_choice(world, params, ctx, orders, spare) -> None:

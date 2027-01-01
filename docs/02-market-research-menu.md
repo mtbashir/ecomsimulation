@@ -41,7 +41,7 @@ Error band ≈ 95% interval on the reported figure.
 | Code | Study | Tells you | Price (PKR) | Lag | Error | Notes |
 |---|---|---|---|---|---|---|
 | MR-01 | Category Demand & Seasonality | Orders, basket and worth of each category this month, **next 3 rounds' seasonal index** | 150,000 | 0 | ±8% | Covers three months, so it pays when bought every third month and loses when bought every month |
-| MR-02 | Competitor Price Tracker | Every team's avg net selling price and discount depth | 50,000 | 0 | ±3% | Net of promo — the free scrape is not |
+| MR-02 | Competitor Price Tracker | Every team's avg net selling price and discount depth | 50,000 | 0 | ±3% | Net of promo — the free scrape is not. In games with price memory it also says what stores like yours charge (`03`, mechanism 14) |
 | MR-03 | Market Share Report | Revenue and order share by team | 60,000 | 0 | ±5% | |
 | MR-04 | Competitor Ad Spend Estimate | Est. spend by channel by competitor | 75,000 | 0 | ±20% **and biased −10%** | Deliberately unreliable. Teaches that competitive intel is an estimate |
 | MR-05 | Category Signal Report | Forward-looking: entrants, regulation, supply signals | 45,000 | 0 | Qualitative | Gives a 1-round warning on ~60% of events |

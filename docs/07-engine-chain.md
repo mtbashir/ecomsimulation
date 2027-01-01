@@ -432,6 +432,13 @@ Prices are averages weighted by the market's units. `basket_market` leaves the
 budget out on purpose, so the ranges stores choose do not change the rupees the
 market spends. `budget` is 1 off the positioning rules. See `docs/03`, mechanism 13.
 
+**Price memory (engine 2.15.0, positioning games).** After standing is updated,
+`positioning.judge_prices` compares each store's net price with its fair price and
+writes `ctx["price_view"]`: price, fair price, gap, slow part and share kept. The draw on
+each segment and the share of repeat customers kept read `price x exp(-slow part)` and
+are then multiplied by the share kept, once each. `TeamState.price_gaps` holds the
+months customers remember. See `docs/03`, mechanism 14.
+
 ---
 
 ## M8 — Conversion & order realisation
@@ -461,6 +468,9 @@ which they are earned.
 - `M_ship`, the free-delivery threshold (2.4): free delivery on everything
   ×(1 + 0.04); a bar up to half a basket above a typical order 1.0; beyond that
   `1 - 0.40 × (excess in baskets)`, floor 0.70 (`freeship_*` parameters).
+- Positioning games: `M_price` reads the price less its slow part, and `M_memory`, the
+  share of customers kept (`docs/03`, mechanism 14), multiplies the rate. It is 1.0 in
+  every other game. Engine 2.15.0.
 - Marketplace orders (4.1) are converted from the marketplace pool at
   `mp_cr_mult` (1.5) × the own-site rate from the same stock, and
   `mp_cannibalisation` (10%) of own-site orders move across.

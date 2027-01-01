@@ -83,6 +83,10 @@ class TeamState:
     # segments its customers come from (positioning.py). None until first run.
     market_standing: float | None = None
     customer_mix: dict = field(default_factory=dict)
+    # How far above the fair price this store was, month by month, as far back
+    # as customers remember (positioning.judge_prices). Empty until the first
+    # month on the rule, and absent from worlds saved before it.
+    price_gaps: list[float] = field(default_factory=list)
     warehouse_capacity: float = 6_000.0
     cs_agents: int = 4
     cs_backlog: float = 0.0

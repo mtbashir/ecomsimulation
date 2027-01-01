@@ -29,6 +29,40 @@ reasoned argument.
 
 ## Entries
 
+### 2027-01-01 · price memory: twelve new parameters (engine 2.15.0)
+
+`price_memory_strength` 6.0, `price_memory_months` 12, `price_slow_part` 0.14,
+`price_shock` 4.0, `price_worth_economy` -0.05, `price_worth_standard` 0.10,
+`price_worth_premium` 0.40, `price_worth_from` 0.30, `price_worth_full` 0.85,
+`price_peer_similarity` 0.15, `price_peer_other_tier` 0.4, `price_peer_weight` 0.5.
+
+**Basis:** The instructor's estimate of what a well-run store loses by charging 10% more
+than similar well-run stores: about 5% of orders in the first months, 40-50% in the end,
+20-30% over the year. It is an estimate, not data. The strength and the months were set
+to reproduce it: 4% in month 1, 48% in month 12, 28% over the year (16 games;
+`tests/test_price_memory.py` holds it). The fair premiums of 10% for a proven standard
+store and 40% for a proven premium one, and the peer settings, are assumptions nobody has
+checked.
+
+`price_slow_part` is 0.14, not 0.10. A young brand's standing is low in month 1, so its
++10% is a wider gap at first, and at 0.10 part of it was noticed at once: 13% lost in
+month 1.
+
+**Confidence:** Medium on the shape, low on the fair premiums.
+
+**Invalidated by:** order histories of stores that raised prices against steady rivals.
+
+**Downstream:** Orders, repeat orders and profit of every store above its fair price.
+Games off the positioning rules, or with the strength at 0, do not move.
+
+**Known failures:** `tools/position_check.py`, 16 games. "A well-run mainstream store
+makes money" fails: PKR 0.5M EBITDA a year on 2.14.0, -3.3M now, because it charges 10%
+over the catalogue and 5% to 8% is fair for it. "No position dominates" fails: an earned
+premium at +30% scores 76.1 against a median of 57.0, a limit of 71.3. The median fell;
+that score rose from 72.6. An earned premium at +50% goes from 11.2M to -5.9M. "An
+ordinary one loses a little, not a lot" passes again, at -4.6M. Nothing was re-tuned to
+hide this.
+
 ### 2027-01-01 · shopper_budget: new, 1.0 (engine 2.14.0)
 
 **Basis:** The instructor's judgement: shoppers bring a budget to a category, so a

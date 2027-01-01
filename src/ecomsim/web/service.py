@@ -103,7 +103,7 @@ def form_decisions(con, round_: int) -> list:
     set product by product in the range grid, and the engine still reads it
     for the file runner and the scripted strategies."""
     from . import handbook as hb
-    notes = hb.BUDGET_HELP if shopper_budget(con, load_params(con), round_) else {}
+    notes = rule_notes(con, load_params(con), hb.BUDGET_HELP, hb.PRICE_HELP, round_)
     return [replace(s, help=f"{s.help} {notes[s.code]}") if s.code in notes else s
             for s in open_decisions(con, round_) if s.code != "2.2"]
 
@@ -117,6 +117,31 @@ def shopper_budget(con, params, month: int | None = None) -> float:
         month = max(g["open_round"] or g["round"], 1)
     on = db.category_pools(con, month) and db.positioning_rules(con)
     return params["shopper_budget"] if on else 0.0
+
+
+def price_memory(con, params, month: int | None = None) -> bool:
+    """Whether customers remember a price above the fair one in this game
+    (docs/03, mechanism 14), in `month` or the one being played."""
+    if month is None:
+        g = db.game(con)
+        month = max(g["open_round"] or g["round"], 1)
+    return (db.category_pools(con, month) and db.positioning_rules(con)
+            and params["price_memory_strength"] > 0)
+
+
+def rule_notes(con, params, budget: dict, price: dict, month: int | None = None) -> dict:
+    """What to add to each decision's text for the rules this game runs on."""
+    on = ([budget] if shopper_budget(con, params, month) else []) + (
+        [price] if price_memory(con, params, month) else [])
+    return {code: " ".join(d[code] for d in on if code in d) for code in {c for d in on for c in d}}
+
+
+def last_price_view(team) -> dict | None:
+    """Last month's price and fair price, to the whole percent; None in a game
+    without price memory, or before its first month."""
+    view = team.history[-1].get("price_view") if team is not None and team.history else None
+    return ({"price": round(view["price"], 2), "fair": round(view["fair"], 2)}
+            if view else None)
 
 
 def _reading_order(spec):
@@ -613,7 +638,7 @@ def handbook_page(con) -> dict:
     g = db.game(con)
     open_now = ({s.code for s in open_decisions(con, g["open_round"])}
                 if g["open_round"] else set())
-    notes = hb.BUDGET_TRADEOFF if shopper_budget(con, params) else {}
+    notes = rule_notes(con, params, hb.BUDGET_TRADEOFF, hb.PRICE_TRADEOFF)
     groups: dict[str, list] = {}
     for spec in sorted(REGISTRY.values(), key=_reading_order):
         entry = hb.ENTRIES.get(spec.code, {})
@@ -735,6 +760,7 @@ def monthly_catalogue(con, team_id: str, current: dict) -> list[dict]:
                                    if team is not None and team.history
                                    and "products" not in db.hidden_sections(
                                        con, len(team.history)) else [])}
+    view = last_price_view(team)
     rows = []
     for code in active:
         sku = params.sku(code)
@@ -755,6 +781,8 @@ def monthly_catalogue(con, team_id: str, current: dict) -> list[dict]:
             "weight": float(sku["revenue_weight"]),
             "standing": standing,
             "reference": founding_mod.reference_price(sku, tier),
+            # What shoppers thought fair for this store last month (price memory).
+            "fair": view and float(sku["list_price"]) * view["fair"],
             "cost_local": founding_mod.unit_cost(sku, "local", tier, params, supplier),
             "cost_import": founding_mod.unit_cost(sku, "import", tier, params, supplier),
             "cost_mixed": founding_mod.unit_cost(sku, "mixed", tier, params, supplier),
@@ -2194,6 +2222,9 @@ def _finding(code: str, payload: dict, params, history: dict | None,
                           else "Promise and delivery are in line")
     elif kind == "pkr":
         out["headline"] = f"PKR {value:,.0f}"
+        if payload.get("similar"):
+            out["verdict"] = (f"Stores like yours charge about {payload['similar']:.0%} of "
+                              "catalogue prices, after discounts.")
     elif kind == "pct":
         out["headline"] = f"{value:.1%}"
     elif kind == "score":

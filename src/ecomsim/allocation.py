@@ -20,7 +20,8 @@ SCORES = (("price", "Price"), ("over_price", "Over what the segment pays"),
 CR_PARTS = (("base", "Base rate"), ("price", "Price"), ("website", "Website"),
             ("rating", "Customer rating"), ("stock", "In stock"),
             ("payment", "Payment and cash on delivery"), ("delivery", "Perceived delivery"),
-            ("range", "Range fit"), ("free_delivery", "Free-delivery threshold"))
+            ("range", "Range fit"), ("free_delivery", "Free-delivery threshold"),
+            ("price_memory", "Price memory (customers kept)"))
 BOUND = {"under_marketing": "Traffic (too few visitors)", "stock_out": "Stock",
          "wasted_spend": "Demand (more visitors than buyers)", "balanced": "Balanced"}
 
@@ -343,14 +344,21 @@ def _attract_sheet(book, f, months, order, labels, segs):
             r += 1
 
 
+def _cr_parts(months):
+    """The conversion factors to show: price memory only where it turned someone away."""
+    used = any(x["cr"].get("price_memory", 1.0) < 1 for m in months for x in m["teams"].values())
+    return [(k, n) for k, n in CR_PARTS if k != "price_memory" or used]
+
+
 def _conversion_sheet(book, f, months, order, labels):
     ws = book.add_worksheet("Conversion")
+    factors = _cr_parts(months)
     heads = (["Month", "Team", "Paid visitors", "Organic visitors", "Returning visitors",
               "Affiliate visitors", "Visitors (own site)"]
-             + [n for _, n in CR_PARTS]
+             + [n for _, n in factors]
              + ["Conversion rate", "Campaign aim (paid visitors)", "Cold-visitor conversion",
                 "Traffic capacity", "Website score", "Customer rating"])
-    _hdr(ws, f, 0, heads, [7, 24] + [11] * (5 + len(CR_PARTS) + 6))
+    _hdr(ws, f, 0, heads, [7, 24] + [11] * (5 + len(factors) + 6))
     ws.freeze_panes(1, 2)
     r = 1
     for m in months:
@@ -364,7 +372,7 @@ def _conversion_sheet(book, f, months, order, labels):
             for k in ("paid", "organic", "returning", "affiliate"):
                 ws.write(r, c, x["sessions"][k], f["int"]); c += 1
             ws.write(r, c, x["own_sessions"], f["int"]); c += 1
-            for k, _ in CR_PARTS:
+            for k, _ in factors:
                 v = x["cr"].get(k)
                 ws.write(r, c, v if v is not None else "", f["pct"] if k == "base" else f["n3"]); c += 1
             ws.write(r, c, x["conversion_rate"], f["pct"]); c += 1
@@ -467,7 +475,7 @@ def _team_sheet(book, f, months, tid, label, segs, describe):
     row("Organic visitors", "3.9 brand, 5.1 website", [x["sessions"]["organic"] for x in X], "int")
     row("Returning visitors", "Existing customers", [x["sessions"]["returning"] for x in X], "int")
     row("Affiliate visitors", "3.6 commission", [x["sessions"]["affiliate"] for x in X], "int")
-    for k, name in CR_PARTS:
+    for k, name in _cr_parts(months):
         row(f"Conversion factor: {name}", _CR_DRIVES.get(k, ""), [x["cr"].get(k) for x in X],
             "pct" if k == "base" else "n3")
     row("Conversion rate", "Base x every factor", [x["conversion_rate"] for x in X], "pct")
@@ -495,6 +503,7 @@ _CR_DRIVES = {
     "delivery": "Perceived delivery",
     "range": "Range fit",
     "free_delivery": "2.4 free-delivery threshold",
+    "price_memory": "Net price (1.1) above the fair one, this month and over the last year",
 }
 
 

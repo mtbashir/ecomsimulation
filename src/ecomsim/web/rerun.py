@@ -565,6 +565,9 @@ def _build(con, data: dict) -> bytes:
          "and delivery build a brand's standing over about four months; standing raises the price "
          "each segment accepts, up to 60% above the market. Above it, shoppers leave faster with "
          "each point.", "txt"),
+        *([("Customers also remember. A price above what a store like that should charge loses "
+            "few of them at first and more each month, for a year.", "txt")]
+          if data["params"]["price_memory_strength"] > 0 else []),
         ("", None), ("How far to trust it", "b"), (reproduces, "txt"),
         ("Teams chose their stock, prices and spend for the old market. On the new one they would "
          "have seen different results and decided differently, so read this as a test of the "

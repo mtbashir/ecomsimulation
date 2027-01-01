@@ -10,7 +10,7 @@ it is the only genuinely zero-sum one.
 """
 from __future__ import annotations
 
-from .. import mix, targeting
+from .. import mix, positioning, targeting
 
 
 def anchor(value: float, zero: float, fifty: float, hundred: float) -> float:
@@ -183,6 +183,15 @@ def run(world, params, resolved, ctx) -> None:
                 team, params, ctx["resolved"][tid], shelf)
             if terms:
                 record["delivery_terms"] = dict(terms)
+            view = ctx.get("price_view", {}).get(tid)
+            if view:
+                # Similar stores' prices are what MR-02 sells, so they stay out.
+                could = min(ctx["sellable"][tid] / view["kept"],
+                            ctx.get("stock_capacity", {}).get(tid, float("inf")))
+                record["price_view"] = {k: view[k] for k in ("price", "fair", "gap", "kept")} | {
+                    "above": sorted(c for c, x in view["over"].items() if x > positioning.ABOVE),
+                    "orders_lost": max(0.0, could - ctx["orders"][tid])
+                                   if view["kept"] < 1 else 0.0}
             if team.shopper_budget > 0:
                 record["shopper_budget"] = team.shopper_budget
         record["ab_tests"] = targeting.ab_tests(team.history + [record])

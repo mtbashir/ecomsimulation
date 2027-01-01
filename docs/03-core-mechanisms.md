@@ -351,7 +351,9 @@ It was withdrawn and every team that bought it refunded (mechanism 3).
 
 The consumer-goods market rules agreed with the instructor on 24 December
 2026. New games run on them (`positioning_rules`); they replace the price rule
-at the end of mechanism 8 and the price terms in M7 and M8.
+at the end of mechanism 8 and the price terms in M7 and M8. Since engine 2.15.0
+customers also remember a price above the fair one (mechanism 14), and the terms
+below do not see the first part of that gap.
 
 **Standing** (0 to 100%) is what customers believe a brand is worth. Each month
 it closes 40% of the gap to what the store's work deserves, or loses 25% of the
@@ -384,7 +386,8 @@ at 10% cheaper, 49% more at 20%. A store's own customers judge its price by the
 segments they came from.
 
 `python tools/position_check.py` plays eight positions against each other and
-checks that a premium pays when earned and fails when only claimed.
+checks that a premium pays when earned and fails when only claimed. On engine 2.15.0
+an earned +50% no longer makes money there, and +30% does (mechanism 14).
 
 ---
 
@@ -438,7 +441,9 @@ shows it with the piece most out of step.
 that an ordinary mainstream store lost about PKR 3M a year and a well-run one made
 about 4M. On engine 2.14.0 the scripted stores in `tools/position_check.py` make
 about -5.6M and +0.5M EBITDA a year: shopper budgets (mechanism 13) give their
-default range fewer items per order. `market_lift` has not been re-tuned since.
+default range fewer items per order. On 2.15.0, with price memory (mechanism 14),
+they make about -4.6M and -3.3M: the well-run one charges 10% above the catalogue.
+`market_lift` has not been re-tuned since either rule.
 
 *The rates, service scores and market size are assumptions.*
 `tools/position_check.py` runs with the costs of a real game (packaging, 3PL and
@@ -536,3 +541,76 @@ cost. Leaving out cheap products made every order richer and cost the store litt
   dearer products. That gap is small and was left.
 
 *The strength, and that shoppers hold a budget by category, are assumptions.*
+
+---
+
+## Mechanism 14 — Price memory (engine 2.15.0)
+
+*Applies only to games on the positioning rules (`positioning_rules`).*
+
+**The rule.** Customers know roughly what a store like yours should charge. Go above
+that fair price and few leave at first. Each month the store stays above it, more
+notice and go elsewhere, and they remember for a year. A premium the store has earned
+costs nothing. A very large jump is noticed at once.
+
+**The fair price**, against the catalogue price, is at least half what the store is
+worth and at most half what similar stores charge.
+
+| Quality tier | Unproven brand | Fully earned standing |
+|---|---|---|
+| Economy | -5% | -5% |
+| Standard | 0% | +10% |
+| Premium | 0% | +40% |
+
+- The premium starts at a standing of 30% and is complete at 85%.
+- Every other seller counts as similar by how close its standing is
+  (`price_peer_similarity`, 0.15), and counts 0.4 as much if its quality tier is
+  different. AI rivals count as standard. With no similar store, worth alone decides.
+- Quality left on automatic uses the tier nearest to what the store sources.
+
+**What a gap costs.** The price is net of discounts. Each category is judged on its
+own and the gaps are averaged by rupees, so a cheap category cannot hide a dear one.
+
+```
+gap          = average over categories of max(0, ln(price / fair price))
+slow part    = min(gap, 0.14)
+memory       = sum of the last 12 months' slow parts / 12
+share kept   = exp(-6 x memory - 4 x (gap - slow part))
+```
+
+The other price terms (mechanism 9) read the price without its slow part, so nobody is
+charged twice for it. The share kept applies once to each of the store's draw on new
+shoppers, its repeat orders and its conversion rate. Marketplace orders carry it through
+the last two. The extra sales a low price brings still follow the real price. Delivery
+fees stay out of the gap: shoppers react to them at once (mechanism 12).
+
+**What it was fitted to.** One store 10% above seven similar, well-run stores that
+themselves charge 10% over the catalogue:
+
+| Month | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Year |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Orders lost | 4% | 9% | 14% | 18% | 23% | 23% | 25% | 32% | 38% | 42% | 45% | 48% | 28% |
+
+(Averages of 16 games.) *The target is the instructor's estimate, not data: about 5% in
+the first months, 40-50% in the end, 20-30% over the year.* The store also earns PKR 3.7M
+less over the year. On 2.14.0 it lost 6% of its orders and earned 7.7M more. At 20% above
+it loses 33% in month 1 and 50% over the year.
+
+**Cutting the price** stops the loss growing but does not undo it: a month above the
+fair price is forgotten a year later.
+
+**Raising prices late** still pays a little, because the customers leave after the game
+has ended. A 10% rise earned PKR 0.5M from month 7, 1.2M from month 10 and 0.6M in month
+12 alone. In month 12 alone, +30% lost 0.3M and +50% lost 1.7M. The score does not
+correct for this.
+
+**What teams see.** The report and the price grid show the fair price to the whole
+percent, and the report says about how many orders the price cost. Neither splits the
+fair price into its parts: what similar stores charge is sold in report MR-02.
+
+**Known effects on balance.** In `tools/position_check.py` an earned premium at +50%
+goes from PKR 11.2M EBITDA a year on 2.14.0 to -5.9M, and a well-run mainstream store at
++10% from 0.5M to -3.3M. A premium at +30% still makes 4.8M.
+
+*The fair premiums (+10% and +40%), the weight of similar stores, the year of memory and
+the 0.14 limit are assumptions.*

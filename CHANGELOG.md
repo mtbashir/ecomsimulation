@@ -10,6 +10,35 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.15.0 — 2027-01-01 (branch `modular-sim`)
+
+*Applies to:* games on the positioning rules. New games have it from month 1. A game
+already running on those rules picks it up from its next month, with nothing remembered
+from before.
+
+- **Customers remember a price above the fair one** (`positioning.judge_prices`, docs/03
+  mechanism 14). A fair price depends on quality, brand standing and what similar stores
+  charge. Above it few leave at first, more leave each month, and they remember for a
+  year. A very large jump is noticed at once.
+- Before, a well-run store 10% above seven similar ones lost about 6% of its orders in a
+  year and earned PKR 7.7M more. Now it loses about 28% (4% in month 1, 48% in month 12)
+  and earns 3.7M less. The target is the instructor's estimate; the fair premiums are
+  assumptions.
+- The report, the price grid (1.1), the handbook (1.1, 1.5), the debrief, the KPI sheet,
+  the allocation workbook and report MR-02 show it, in games with the rule only.
+- `price_memory_strength` 0 turns it off: a game then plays exactly as on 2.14.0.
+- The re-run workbook uses the rule, because it plays on the positioning rules.
+- Known: two checks in `tools/position_check.py` that passed on 2.14.0 now fail. A
+  well-run mainstream store at +10% loses PKR 3.3M a year (made 0.5M), and an earned
+  premium at +30% scores 76.1, more than 1.25 times the median of 57.0. An earned premium
+  at +50% loses 5.9M (made 11.2M). "An ordinary one loses a little, not a lot" passes
+  again. Nothing has been re-tuned.
+- Checked: one dear category among cheap ones gains at most PKR 0.7M a year, and
+  switching between high and low prices loses money. `market_lift` does not fix the two
+  failed checks.
+- Known: raising prices in the last months still pays a little, up to about PKR 1.2M for
+  +10% from month 10, because customers leave after the game ends.
+
 ## Engine 2.14.0 — 2027-01-01 (branch `modular-sim`)
 
 *Applies to:* games on the positioning rules. New games have it from month 1. A game

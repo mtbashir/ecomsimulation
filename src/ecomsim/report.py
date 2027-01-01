@@ -525,6 +525,35 @@ def _strategy_section(record: dict) -> str:
         'worst match counts most.</p></section>')
 
 
+def _price_section(record: dict) -> str:
+    """The store's price against what shoppers think fair for it (price memory)."""
+    view = record.get("price_view")
+    if not view:
+        return ""
+    fair = round(view["fair"], 2)          # whole percents: its parts stay unsaid
+    above = view["above"]
+    if above:
+        names = " and ".join(", ".join(escape(c.title()) for c in above).rsplit(", ", 1))
+        verdict = (f'You charged more than the fair price in {names}. Each category is judged on its '
+                   'own, so a cheap one does not make up for a dear one.')
+    else:
+        verdict = "No category was above the fair price this month."
+    if view["orders_lost"] >= 1 and not above:
+        verdict += " The orders lost come from earlier months, which customers still remember."
+    return (
+        '<h2 class="sec">Is your price fair?</h2>'
+        '<section class="prods"><div class="sx"><table class="perf"><tr>'
+        '<th>Your price</th><th>Fair price for a store like yours</th>'
+        '<th>Your price against the fair one</th><th>Orders it cost you, about</th></tr><tr>'
+        f'<td>{view["price"]:.0%}</td><td>{fair:.0%}</td><td>{view["price"] / fair - 1:+.0%}</td>'
+        f'<td>{view["orders_lost"]:,.0f}</td></tr></table></div>'
+        f'<p class="fn">Prices are after discount, and 100% is the catalogue price. {verdict} '
+        'A fair price depends on your product quality, your brand standing and what similar '
+        'stores charge, so it can move when you change nothing. Few customers leave in the '
+        'first month above it, unless the jump is very large. More leave each month it lasts, '
+        'and customers remember for a year.</p></section>')
+
+
 def _outside_note(record: dict, team, outside: set) -> str:
     """Why a product the team does not sell is on its shelf, and where it went."""
     if not outside:
@@ -951,7 +980,7 @@ td.v.warn{{color:var(--warn)}}
 <h2 class="sec">Every measure, month {round_}{against}</h2>
 <div class="grid">{"".join(cards)}</div>
 {_products(record, "products" not in hidden, "buyers" not in hidden, tag("products"), tag("buyers"))}
-{_strategy_section(record)}
+{_strategy_section(record)}{_price_section(record)}
 {"" if "stock" in hidden else _stock(record, team, tag("stock"))}
 {"" if "campaigns" in hidden else _campaigns(record, tag("campaigns"))}
 {"" if "campaigns" in hidden else _tests(record, tag("campaigns"))}

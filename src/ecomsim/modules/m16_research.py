@@ -83,12 +83,19 @@ def _generate(world, params, ctx, tid: str, study: dict) -> dict:
     band = float(study["error_band"])
     epsilon = rng.normal(world.run_id, world.round, tid, "study",
                          0.0, band / 2, study["code"]) if band > 0 else 0.0
-    return {
+    out = {
         "as_of_round": world.round,
         "reported": biased * (1 + epsilon),
         "error_band": band,
         "status": "ok",
     }
+    similar = ctx.get("price_view", {}).get(tid, {}).get("similar")
+    if code == "MR-02" and similar:
+        # Games with price memory: what stores like this one charge, against
+        # the catalogue, with its own error inside the same band.
+        out["similar"] = similar * (1 + rng.normal(
+            world.run_id, world.round, tid, "study", 0.0, band / 2, code, "similar"))
+    return out
 
 
 def _forward_view(world, params, ctx, tid: str, code: str):  # noqa: C901

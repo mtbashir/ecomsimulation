@@ -729,8 +729,9 @@ NOW = {"ebitda": "profit", "share_pp": "share_held", "order_growth": "volume",
        "repeat": "repeat_kind", "runway": "debt", "free_cash": "debt"}
 
 
-# Added to an entry's trade-off, and to 1.3's help on the decisions form, only in
-# games with a shopper budget (service.shopper_budget).
+# Added to an entry's trade-off, and to the help on the decisions form, only in
+# games with the rule: BUDGET_ with a shopper budget, PRICE_ with price memory
+# (service.rule_notes).
 BUDGET_TRADEOFF = {
     "1.1": "Shoppers bring a budget to each category, so the products you sell in it "
            "set how many items each order holds.",
@@ -742,6 +743,21 @@ BUDGET_TRADEOFF = {
 BUDGET_HELP = {
     "1.3": "Shoppers bring a budget to each category: sell only its dearer products "
            "and each order holds fewer items, only its cheaper ones and it holds more.",
+}
+PRICE_TRADEOFF = {
+    "1.1": "Shoppers know roughly what a store like yours should charge. That fair price "
+           "depends on your product quality, your brand standing and what similar stores "
+           "charge. Go above it and few leave at first, more leave each month you stay "
+           "there, and they remember for a year. A very large rise is noticed at once. Each "
+           "category is judged on its own. Your report shows your fair price.",
+    "1.5": "Higher quality raises the price shoppers think fair for you, but only as far as "
+           "your brand standing has earned it.",
+}
+PRICE_HELP = {
+    "1.1": "Shoppers know roughly what a store like yours should charge. Stay above that "
+           "fair price and you lose more of them each month; they remember for a year.",
+    "1.5": "Higher quality raises the price shoppers think fair for you, once your brand "
+           "standing has earned it.",
 }
 
 

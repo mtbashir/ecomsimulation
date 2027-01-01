@@ -475,6 +475,25 @@ def _kpis(book, params, history, months, pl):
                note="What customers believe the brand is worth. Earned from quality, creatives, "
                     "brand spending and delivery together; raises the price they accept")
 
+    views = [h.get("price_view") or {} for h in history]
+    if any(views):
+        s.section("Your price against the fair one")
+        price = s.line("price_level", "Your price against the catalogue",
+                       [v.get("price") for v in views], kind="pct",
+                       note="Net of discounts, averaged over your range by rupees. 100% is the "
+                            "catalogue price")
+        fair = s.line("fair_price", "Fair price for a store like yours",
+                      [round(v["fair"], 2) if v else None for v in views], kind="pct",
+                      note="What shoppers expect, from your product quality, your brand standing "
+                           "and what similar stores charge. To the nearest percent")
+        s.line("price_gap", "Your price against the fair one", (price - fair) / fair, kind="pct",
+               note="(Your price - fair price) / fair price. Each category is judged on its own, "
+                    "so a dear one costs orders even when this is zero or below. Ignore it in "
+                    "a month with no fair price: the rule had not started")
+        s.line("price_lost", "Orders lost to price, about", [v.get("orders_lost") for v in views],
+               kind="int", note="Estimated. Customers remember for a year, so a price above the "
+                                "fair one costs more orders each month it lasts")
+
     s.section("Commercial")
     s.line("gm", "Gross margin", link("gm"), kind="pct", link=True, note="From the P&L")
     s.line("cm", "Contribution margin", link("cm_pct"), kind="pct", link=True, note="From the P&L")

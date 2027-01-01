@@ -230,6 +230,14 @@ def _observations(team, params, sub, h, room, open_codes) -> tuple[list[str], li
     if sub.get("9.1") == "off":
         watch.append("Cash on delivery switched off: far fewer orders in a COD market.")
 
+    past = [x.get("price_view") or {} for x in team.history[-2:]]
+    if len(past) == 2 and all(v.get("above") for v in past):
+        view = past[-1]
+        watch.append(f"Priced above what shoppers think fair for this store two months running "
+                     f"(now {', '.join(c.title() for c in view['above'])}): about "
+                     f"{view['orders_lost']:,.0f} orders lost this month, and more each month "
+                     f"it stays. Customers remember for a year.")
+
     # With a shopper budget, items per order follow the store's own range: what
     # its shoppers wanted, including lines that ran out.
     demand_units = (sum(r["wanted"] for r in h["products"]) if h.get("shopper_budget")
