@@ -33,7 +33,8 @@ def run(world, params, resolved, ctx) -> None:
         # team's own product mix at its own net prices (ecomsim.mix): a store
         # selling more serum has a dearer basket and a dearer cost of goods.
         terms = _pack_terms(team, params, d)
-        ship = _freeship_effect(float(d.get("2.4", 0) or 0), params)
+        bar = ctx.get("delivery_terms", {}).get(tid)     # positioning games: delivery.py
+        ship = bar["lift"] if bar else _freeship_effect(float(d.get("2.4", 0) or 0), params)
         # Reaching for the bar means adding items, and items cost money: the
         # basket's extra value carries its cost of goods, as packs do.
         ctx.setdefault("bundle_units_mult", {})[tid] = (1 + terms["uplift"]) * ship

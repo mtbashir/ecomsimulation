@@ -81,6 +81,8 @@ def price_ratios(world, cat_skus, params, ctx) -> dict[str, float]:
             w = sum(cat_skus[c] for c in sold) or 1.0
             rel[tid] = sum(cat_skus[c] * mix.unit_net_price(team, params, ctx["resolved"][tid], c)
                            / float(params.sku(c)["list_price"]) for c in sold) / w
+            # Shoppers compare what they pay in all, delivery included.
+            rel[tid] *= ctx.get("delivery_terms", {}).get(tid, {}).get("price_factor", 1.0)
     total, n, anchor = sum(rel.values()), len(rel), params["price_anchor"]
     return {t: r / max(anchor + (1 - anchor) * ((total - r) / (n - 1) if n > 1 else 1.0), 0.05)
             for t, r in rel.items()}

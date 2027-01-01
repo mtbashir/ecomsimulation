@@ -92,7 +92,7 @@ def capture(world, params, ctx) -> dict:
 DRIVERS = [
     ("1.1", "Price index and range fit (prices, discounts and the range)"),
     ("1.5", "Quality tier: range fit by segment, and real quality"),
-    ("2.4", "Conversion (free-delivery threshold) and basket size"),
+    ("2.4", "Conversion (free-delivery threshold, or the delivery fee in the price) and basket size"),
     ("3.1", "Paid visitors (Meta)"),
     ("3.2", "Paid visitors (Google Search)"),
     ("3.4", "Paid visitors (TikTok)"),

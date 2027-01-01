@@ -59,7 +59,7 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
 | 1.5 | Product quality positioning | Choice | month 1 | FSAE | blank | Where your catalogue sits on quality. A higher tier lifts how customers rate you and converts better, but costs more to source. Leave on automatic and your actual product mix decides it for you. |  |
 | **G2** | **Pricing** | | | | | | |
 | 2.2 | Site-wide discount | % | month 1 | FSAE | 0% | Average discount off list price across the whole site. Every point you give away buys volume and costs margin. | No tile: set product by product in the 1.1 grid |
-| 2.4 | Free-delivery order threshold | PKR | month 1 | FSAE | PKR 2,500 | Cart value above which the customer pays no delivery fee. Set a little above a typical basket and customers add items to reach it; set far above and small buyers walk away. Free delivery on everything wins orders but baskets shrink. |  |
+| 2.4 | Free-delivery order threshold | PKR | month 1 | FSAE | PKR 2,500 | Cart value above which the customer pays no delivery fee. Set a little above a typical basket and customers add items to reach it; set far above and small buyers walk away. Free delivery on everything wins orders but gives no one a reason to add items. |  |
 | **G3** | **Marketing** | | | | | | |
 | 3.1 | Meta ads (Facebook & Instagram) | PKR | month 1 | FSAE | PKR 468,000 | Your volume channel: mid intent, mid cost, the largest audience. Most of your new customers come from here. |  |
 | 3.2 | Google Search ads | PKR | month 1 | FSAE | PKR 234,000 | The highest-intent traffic you can buy - people already looking for what you sell - but the audience runs out, so returns fall away fast above a point. |  |
@@ -127,7 +127,9 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
 - **2.4 Free-delivery threshold.** A trade-off, not a free lift: free delivery
   on everything lifts conversion 4% and shrinks baskets 3%; a bar up to half a
   basket above a typical order lifts basket size; beyond that small buyers walk
-  away; items added to reach the bar carry their cost of goods (2026-10-07).
+  away; items added to reach the bar carry their cost of goods (2026-10-07). In
+  games on the positioning rules the bar is judged against the store's own basket
+  and orders under it pay a fee (`03`, mechanism 12).
 - **3.10 Campaign setup.** Splits each Meta, TikTok and Google budget into up to
   three campaigns aimed by product, age, gender, city tier, interests, language
   and format. The report shows CTR, CPC, CVR, ROAS and CAC per campaign, and

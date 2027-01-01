@@ -123,9 +123,10 @@ REGISTRY: dict[str, DecisionSpec] = {
             help="Cart value above which the customer pays no delivery fee. "
                  "Set a little above a typical basket and customers add items "
                  "to reach it; set far above and small buyers walk away. Free "
-                 "delivery on everything wins orders but baskets shrink.",
-            guide="Typical PKR 1,500-3,500. Enter 0 for free delivery on "
-                  "everything."),
+                 "delivery on everything wins orders but gives no one a reason "
+                 "to add items.",
+            guide="Typical PKR 1,500-3,500; compare it with your own average "
+                  "order. Enter 0 for free delivery on everything."),
 
         # --- Marketing -------------------------------------------------------
         DecisionSpec(

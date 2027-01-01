@@ -170,6 +170,9 @@ def run(world, params, resolved, ctx) -> None:
                 "units_per_product": lowcost.bulk_volume(team),
                 "next_discount": team.buying_discount}
             near = (record.get("price_vs_market") or {}).values()
+            terms = ctx.get("delivery_terms", {}).get(tid) or {}
+            # Strategy fit reads the price on the shelf, without delivery.
+            shelf = (sum(near) / len(near) if near else 1.0) / terms.get("price_factor", 1.0)
             record["operating"] = {
                 "model": team.ops_model, "next": team.ops_planned,
                 "overheads": pnl["payroll"] + pnl["warehouse"],
@@ -177,7 +180,9 @@ def run(world, params, resolved, ctx) -> None:
                                     - params["payroll_base"] - params["warehouse_fixed_cost"],
                 "change_cost": pnl["ops_change"]}
             record["strategy_fit"] = operating.strategy_fit(
-                team, params, ctx["resolved"][tid], sum(near) / len(near) if near else 1.0)
+                team, params, ctx["resolved"][tid], shelf)
+            if terms:
+                record["delivery_terms"] = dict(terms)
         record["ab_tests"] = targeting.ab_tests(team.history + [record])
         team.history.append(record)
         ctx.setdefault("scorecard", {})[tid] = _scorecard(team, params, record)

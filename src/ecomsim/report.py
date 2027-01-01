@@ -38,6 +38,7 @@ BLOCKS = [
         ("EBITDA", "ebitda", "pkr", True),
         ("Discount rate", "discount_rate", "pct1", False),
         ("Fulfilment cost", "pnl.fulfilment", "pkr", False),
+        ("Delivery fees collected", "pnl.delivery_fees", "pkr", True),
         ("Payment costs", "pnl.payment_costs", "pkr", False),
         ("Marketplace commission", "pnl.commission", "pkr", False),
     ]),

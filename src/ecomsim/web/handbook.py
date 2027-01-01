@@ -126,14 +126,16 @@ ENTRIES = {
         related=["1.1", "2.4", "6.1"]),
     "2.4": dict(
         does="The cart value above which delivery is free. Enter 0 for free "
-             "delivery on everything.",
-        tradeoff="A bar a little above a typical basket makes customers add items to "
-                 "reach it; set more than about half a basket above, it turns small "
-                 "buyers away. Free delivery on everything wins some orders but "
-                 "baskets come in smaller.",
+             "delivery on everything. In games that charge for delivery, smaller "
+             "orders pay a fee, which you keep.",
+        tradeoff="A bar a little above your own typical basket makes customers add "
+                 "items to reach it. The higher it goes, the more of them pay for "
+                 "delivery, and shoppers mind that more than the same rupees on the "
+                 "price. Price-led buyers mind most. Free delivery on everything "
+                 "wins orders, but nobody adds items to reach it.",
         watch="AOV, conversion rate and contribution per order.",
-        mistake="Setting the bar far above what a typical basket costs: it changes "
-                "nobody's basket, it just loses the small orders.",
+        mistake="Copying another store's bar. What matters is how it compares with "
+                "your own average order, and who your buyers are.",
         related=["1.2", "8.3"]),
     "3.1": dict(
         does="Monthly spend on Facebook and Instagram. The largest audience and "

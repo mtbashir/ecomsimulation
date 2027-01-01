@@ -65,6 +65,11 @@ ops_change_cost,M14,400000,200000,800000,0,3000000,PKR,,How you run the business
 ops_service_lean,M7,0.25,0.1,0.4,0.0,1.0,ratio,,Positioning: what lean service earns towards brand standing
 ops_service_standard,M7,0.65,0.5,0.8,0.0,1.0,ratio,,Positioning: what standard service earns towards brand standing
 ops_service_full,M7,1.0,0.9,1.0,0.0,1.0,ratio,,Positioning: what full service earns towards brand standing
+delivery_fee,M14,200,100,300,0,1000,PKR/order,,Positioning games: what a customer pays for delivery on an order under the free-delivery bar (2.4). Assumption
+delivery_fee_weight,M7,2.5,1.0,3.5,0.0,5.0,ratio,,Positioning games: how much a rupee of delivery fee puts shoppers off against a rupee of price. Assumption
+basket_spread,M9,0.5,0.3,0.8,0.1,1.5,ratio,,Positioning games: how widely baskets spread around a store's typical one (log-normal sigma). Assumption
+topup_reach,M9,0.40,0.2,0.5,0.0,0.9,ratio,,Positioning games: shoppers within this share of the free-delivery bar may add items to reach it. Assumption
+topup_share,M9,0.40,0.2,0.6,0.0,1.0,ratio,,Positioning games: share of those shoppers who do add items. Assumption
 market_lift,M1,1.15,0.9,1.4,0.5,2.0,multiplier,,Positioning games: size of the whole market against the calibrated one. Lifts every store alike
 cheap_doubt,M7,6.0,2.0,10.0,0.0,20.0,coefficient,,Positioning: how strongly quality buyers distrust a little-known brand priced more than 15 percent under the market
 price_index_floor,M7,0.5,0.3,0.8,0.1,0.9,ratio,,Lower clamp on price index

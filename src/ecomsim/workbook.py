@@ -287,6 +287,7 @@ def _pnl_lines(h, params) -> dict:
         # Full-cost games only (m14); nothing in a month that predates them.
         "quality_premium": -_p(h, "quality_premium"),
         "packaging": -_p(h, "packaging"), "tpl": -_p(h, "tpl"),
+        "delivery_fees": _p(h, "delivery_fees"),
     }
     if "cogs_sold" in p:
         out.update(cogs_sold=-_p(h, "cogs_sold"), write_off=-_p(h, "write_off"),
@@ -363,6 +364,9 @@ def _pnl(book, params, history, months):
                     f"shipped through the 3PL (8.2)"),
         s.line("courier", "Outbound courier", col("courier"),
                note="Orders x each courier's cost per parcel, by your courier mix"),
+        s.line("delivery_fees", "Delivery fees paid by customers", col("delivery_fees"),
+               note=f"PKR {params['delivery_fee']:,.0f} on each order under your free-delivery "
+                    f"bar (2.4) that was accepted; only in games that charge it"),
         s.line("rto_cost", "Failed and refused parcels: courier out and back", col("rto_cost"),
                note="Every failed or refused parcel pays the courier twice"),
         s.line("return_ship", "Customer returns: courier back", col("return_ship")),
@@ -480,8 +484,9 @@ def _kpis(book, params, history, months, pl):
     s.line("disc", "Discount rate", _v(history, "discount_rate"), kind="pct",
            note="Your discounts averaged across products, weighted by how much of each sells")
     s.line("fulfil", "Fulfilment cost", -(link("pick_pack") + link("packaging") + link("tpl")
-                                          + link("courier")), link=True,
-           note="Pick and pack, packaging, 3PL handling and outbound courier, from the P&L")
+                                          + link("courier") + link("delivery_fees")), link=True,
+           note="Pick and pack, packaging, 3PL handling and outbound courier, less delivery "
+                "fees paid by customers, from the P&L")
     s.line("pay", "Payment costs", -link("payment"), link=True, note="From the P&L")
 
     s.section("Operations")

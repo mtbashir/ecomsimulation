@@ -433,10 +433,50 @@ match. The mark is half the average match and half the worst. The monthly report
 shows it with the piece most out of step.
 
 **Market size.** These games run on a market 15% bigger (`market_lift`), set so
-that an ordinary mainstream store loses about PKR 3M a year and a well-run one
-makes about 4M.
+that an ordinary mainstream store lost about PKR 3M a year and a well-run one made
+about 4M. With delivery fees (mechanism 12) the same stores make about -1M and 9M.
 
 *The rates, service scores and market size are assumptions.*
 `tools/position_check.py` runs with the costs of a real game (packaging, 3PL and
 quality tier) and checks that each position pays when run to fit, and loses when
 not.
+
+---
+
+## Mechanism 12 — Delivery fees and the free-delivery bar (engine 2.13.0)
+
+**The rule.** An order under the store's free-delivery bar (2.4) pays PKR 200 for
+delivery, and the store keeps it. Shoppers count the fee as part of the price, and
+mind a rupee of it 2.5 times as much as a rupee on the shelf. Shoppers already
+within 40% of the bar may add items to reach it; four in ten of them do
+(`delivery.py`).
+
+**The bar is judged against the store's own typical basket**, at this month's
+prices. Baskets spread around it (log-normal, 0.5). PKR 3,000 is a light nudge for
+a gift store and a wall for one that sells soap.
+
+| Bar, against the basket | Orders that pay | Basket grows by | Felt as a price rise of* |
+|---|---|---|---|
+| Free delivery | 0% | 0% | 0% |
+| 0.8x | 30% | 2.0% | 5% |
+| 1.2x | 58% | 3.7% | 10% |
+| 1.5x | 72% | 4.1% | 12% |
+| 3x | 97% | 1.7% | 16% |
+
+\* On a PKR 3,000 basket, before comparing with an ordinary seller, which is
+assumed to have a bar of PKR 2,500 on a PKR 3,000 basket.
+
+**What was wrong before.** The bar was compared with one market-wide basket of PKR
+3,000, the fee was never charged, and nothing was lost up to PKR 4,500. Raising the
+bar from 2,500 to 4,500 was a free PKR 2.5M to 3.9M a year for every position.
+
+**What it does now.** The fee costs orders in every segment and most among
+price-led buyers. Tried on six positions, the best bar was about PKR 5,000 for the
+three dearer stores and the family store, 2,500 or less for the low-price store, and
+free delivery for the home and hygiene specialist.
+
+The fee is income only on accepted own-site parcels: a refused parcel pays nothing,
+and the marketplace sets its own terms. It is taken off fulfilment cost in the P&L,
+with its own line in the workbook. Strategy fit reads the shelf price without it.
+
+*The fee, its weight, the spread of baskets and the top-up shares are assumptions.*

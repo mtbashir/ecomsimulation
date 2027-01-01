@@ -500,6 +500,11 @@ a threshold slightly above natural basket lifts AOV; far above kills conversion
 and the items added to reach it carry their cost of goods, as pack units do.
 The conversion side is `M_ship` in M8.
 
+**Positioning games (engine 2.13.0).** `delivery.py` replaces both: the bar is
+judged against the store's own typical basket, orders under it pay a delivery
+fee, and the fee enters the price M7 compares. `M_ship` is then 1.0. See
+`docs/03`, mechanism 12.
+
 ```
 gross_revenue[i] = orders[i] × AOV[i]
 ```

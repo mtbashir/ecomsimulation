@@ -9,7 +9,7 @@ the line; payroll, warehouse, technology and research sit below.
 """
 from __future__ import annotations
 
-from .. import mix, operating
+from .. import delivery, mix, operating
 
 MARKETING_DECISIONS = ["3.1", "3.2", "3.3", "3.4", "3.5", "3.7", "3.8", "3.9"]
 
@@ -134,8 +134,9 @@ def run(world, params, resolved, ctx) -> None:
             affiliate = net_revenue * tracked * min(0.30, float(d.get("3.6", 0) or 0))
         commission = net_revenue * mp_share * params["marketplace_commission"]
 
+        delivery_fees = delivery.income(ctx, tid, 1 - mp_share, params)
         contribution = (
-            gross_profit - pick_pack - packaging - tpl - courier_forward - rto_shipping
+            gross_profit + delivery_fees - pick_pack - packaging - tpl - courier_forward - rto_shipping
             - return_shipping - gateway_cost - cod_cost
             - marketing - affiliate - commission
         )
@@ -170,7 +171,7 @@ def run(world, params, resolved, ctx) -> None:
             "net_revenue": net_revenue,
             "cogs": cogs,
             "gross_profit": gross_profit,
-            "fulfilment": pick_pack + packaging + tpl + courier_forward,
+            "fulfilment": pick_pack + packaging + tpl + courier_forward - delivery_fees,
             "quality_premium": quality_premium,
             "rto_cost": rto_shipping,          # its own line, deliberately
             "return_cost": return_shipping + write_off,
@@ -193,6 +194,7 @@ def run(world, params, resolved, ctx) -> None:
             "packaging": packaging,
             "tpl": tpl,
             "courier": courier_forward,
+            "delivery_fees": delivery_fees,       # paid by customers, taken off fulfilment
             "return_shipping": return_shipping,
             "gateway": gateway_cost,
             "cod_fee": cod_cost,

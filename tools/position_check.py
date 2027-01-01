@@ -33,8 +33,8 @@ from strategies.archetypes import ARCHETYPES  # noqa: E402
 # price against the catalogue, and the decisions that make or fake the position
 EARN = {"1.5": "premium", "8.5": "premium", "10.5": "full", "3.8": 400_000, "3.9": 550_000, "7.4": 250_000}
 # Supplier A's stock is cheap and worse, so a low-cost store that is run well
-# pays for quality checks.
-LOW_COST = {"1.5": "economy", "10.5": "lean", "7.2": "A", "7.5": 3.0, "3.1": 330_000, "3.2": 160_000,
+# pays for quality checks. Its baskets are small, so it sets a bar to match.
+LOW_COST = {"2.4": 1_500, "1.5": "economy", "10.5": "lean", "7.2": "A", "7.5": 3.0, "3.1": 330_000, "3.2": 160_000,
             "3.4": 120_000, "3.8": 150_000, "3.9": 100_000, "5.1": 0, "6.1": 120_000,
             "7.4": 250_000}
 WELL_RUN = {"3.1": 330_000, "3.2": 160_000, "3.4": 120_000, "3.8": 300_000, "3.9": 300_000,

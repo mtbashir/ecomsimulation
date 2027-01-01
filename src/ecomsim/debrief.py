@@ -335,7 +335,8 @@ def _strategy(team, params, sub: dict, h: dict, room: dict) -> str:
         drivers.append(f"{min(len(fair), 3) if len(fair) > 3 else len(fair)} "
                        f"bundle{'s' if len(fair) != 1 else ''} with a saving"
                        + (f" (of {len(packs)} offered)" if len(packs) > len(fair) or len(packs) > 3 else ""))
-    if threshold is not None and threshold > params["aov_base"]:
+    terms = h.get("delivery_terms")       # judged on the store's own basket, where recorded
+    if threshold is not None and threshold > (terms["basket"] if terms else params["aov_base"]):
         drivers.append(f"free delivery only above {_money(threshold)}")
     if drivers:
         out.append(f"{' and '.join(drivers).capitalize()} pushed customers to add to the "

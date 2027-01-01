@@ -10,6 +10,24 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.13.0 — 2027-01-01 (branch `modular-sim`)
+
+*Applies to:* new games on the positioning rules.
+
+- **Delivery is paid for, and the free-delivery bar is a real choice** (2.4,
+  `delivery.py`, docs/03 mechanism 12). Orders under the bar pay PKR 200, which the
+  store keeps and shoppers count as part of the price. The bar is judged against the
+  store's own typical basket.
+- Before, a PKR 4,500 bar gave every store PKR 2.5M to 3.9M a year for nothing.
+- Stores are richer: well-run ones make about PKR 4M a year more than at their old
+  bars, and about 1M more than the old rule gave at its best bar. `market_lift` is
+  unchanged.
+- The report and the workbook show the fees collected.
+- `tools/position_check.py`: the low-cost store now sets a PKR 1,500 bar. On the
+  default 2,500 its small baskets paid the fee and it sold fewer orders than an
+  ordinary store. All thirteen invariants give the same verdicts as before (I7 fails).
+- Known: a deep discounter goes insolvent less often (6% of games in the check, was 69%).
+
 ## Engine 2.12.0 — 2026-12-24 (branch `modular-sim`)
 
 *Applies to:* new games (`profit_scoring`).

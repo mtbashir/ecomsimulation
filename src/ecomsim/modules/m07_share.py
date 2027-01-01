@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from .. import mix, positioning
+from .. import delivery, mix, positioning
 
 
 def run(world, params, resolved, ctx) -> None:
@@ -35,6 +35,7 @@ def run(world, params, resolved, ctx) -> None:
     rules = bool(ctx.get("positioning"))
     if rules:
         positioning.update(world, params, ctx)
+        delivery.set_terms(world, params, ctx)
         standings = ({t: x.market_standing for t, x in world.teams.items()}
                      | {i["id"]: positioning.RIVALS.get(i["id"], (1.0, 0.4))[1]
                         for i in world.incumbents})

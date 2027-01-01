@@ -132,6 +132,8 @@ def _conversion_rate(team, params, ctx) -> float:
     from .m09_basket import freeship_conversion
     threshold = ctx.get("resolved", {}).get(tid, {}).get("2.4")
     m_ship = freeship_conversion(float(threshold), params) if threshold not in (None, "") else 1.0
+    if tid in ctx.get("delivery_terms", {}):
+        m_ship = 1.0          # the fee is already in the price shoppers compare (delivery.py)
 
     ctx.setdefault("cr_parts", {})[tid] = {
         "base": params["cr_base"], "price": m_price, "website": m_ux, "rating": m_rating,

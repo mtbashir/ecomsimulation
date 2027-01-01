@@ -125,10 +125,10 @@ that ends insolvent scores at most 50.
 random mixes of rivals, 32 games a position on mixes not used to set the anchors.
 Run badly, none reached the top two in 96 games. Run well, five of the six did.
 The home and hygiene specialist did not. It was first thought to lose money whatever
-it did. That was wrong: with Supplier A, economy quality, lean overheads and a
-free-delivery bar of PKR 4,500 it made about PKR 5M a year in 16 random fields, and
-never less than 2.7M. It still finished fifth on average, mostly on growth and
-delivery, so the question left is its score, not its profit.
+it did. That was wrong: with Supplier A, economy quality, lean overheads and, since
+engine 2.13.0, free delivery, it makes about PKR 6M a year. It still finishes fifth on
+average, mostly on growth and delivery, so the question left is its score, not its
+profit.
 
 ## Two structural decisions
 
