@@ -306,6 +306,27 @@ REGISTRY: dict[str, DecisionSpec] = {
                      ("B", "Gateway B - least reliable", "84% of payments succeed"),
                      ("C", "Gateway C - most reliable",
                       "96% of payments succeed"))),
+        # Checks before shipping, only in games on the cash-on-delivery rules (cod.py).
+        DecisionSpec(
+            "9.4", "G9", "Confirm cash-on-delivery orders", "select", "none",
+            frozenset({"standard", "advanced", "expert"}), unlock_round=2,
+            help="Check with customers before you ship. Fewer parcels are refused "
+                 "at the door. A few good orders are lost too. Calls add work for "
+                 "your service team.",
+            options=(("none", "No confirmation", "Every order ships"),
+                     ("whatsapp", "WhatsApp message", "Cheap, stops some refusals"),
+                     ("calls", "Phone call",
+                      "Stops more refusals, needs more service staff"))),
+        DecisionSpec(
+            "9.5", "G9", "Advance payment on large orders", "select", "off",
+            frozenset({"advanced", "expert"}), unlock_round=2,
+            help="Ask customers to pay part of a large cash-on-delivery order "
+                 "before you ship. Fewer large parcels are refused. Some good "
+                 "customers leave, more of them if your rating is low. The advance "
+                 "is refunded if the parcel is refused.",
+            options=(("off", "No advance", "Customers pay the courier in full"),
+                     ("on", "Ask for an advance",
+                      "On orders above PKR 5,000, 20% first"))),
 
         # --- Customer service ---------------------------------------------------
         DecisionSpec(
@@ -421,6 +442,7 @@ TAGS: dict[str, tuple[str, int]] = {
     "7.4": ("supply", 3),
     "8.2": ("fulfilment", 1), "8.3": ("fulfilment", 2), "8.5": ("fulfilment", 3),
     "9.1": ("payments", 1), "9.2": ("payments", 2), "9.3": ("payments", 2),
+    "9.4": ("payments", 2), "9.5": ("payments", 3),
     "10.1": ("service", 1), "10.4": ("service", 2), "10.5": ("service", 1),
     "5.1": ("technology", 1), "11.1": ("technology", 3), "11.2": ("technology", 3),
     "11.3": ("technology", 3), "11.4": ("technology", 3), "11.5": ("technology", 3),

@@ -38,8 +38,11 @@ def run(world, params, resolved, ctx) -> None:
 
         from .. import marketplace
         mp_share = marketplace.order_share(ctx, tid)
-        prepaid = net_revenue * (1 - mp_share) * ctx["prepaid_share"][tid]
-        cod = net_revenue * (1 - mp_share) * ctx["cod_share"][tid]
+        # By accepted value under the cash-on-delivery rules (M10), else by orders.
+        paid = ctx.get("collected", {}).get(tid) or {
+            "online": ctx["prepaid_share"][tid], "cod": ctx["cod_share"][tid]}
+        prepaid = net_revenue * (1 - mp_share) * paid["online"]
+        cod = net_revenue * (1 - mp_share) * paid["cod"]
         mp_sales = net_revenue * mp_share
 
         # Prepaid settles in days, so effectively within the round. COD remits

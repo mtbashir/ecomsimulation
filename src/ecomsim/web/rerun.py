@@ -532,7 +532,7 @@ def _build(con, data: dict) -> bytes:
     g = data["game"]
     pins = {k: g[k] for k in g.keys() if k.endswith("_from") or k in (
         "launch_order", "range_changes", "scaled_purchases", "setup_research", "capital",
-        "engine_repairs",
+        "engine_repairs", "cod_rules",
         "ai_aggression", "preset")}
     facts = [("Rule switches", _text(pins)), ("Game", g["name"]), ("Months played", months[-1]), ("Teams", n),
              ("AI rivals", g["ai_competitors"]), ("How teams started", str(g["start_mode"])),

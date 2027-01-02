@@ -16,7 +16,7 @@ from flask import (
     request, send_file, session, url_for,
 )
 
-from .. import founding, naming, version
+from .. import cod, founding, naming, version
 from .. import charts
 from .. import targeting
 from ..decisions import REGISTRY
@@ -1378,6 +1378,8 @@ def register_routes(app: Flask) -> None:
         open_now = {s.code for s in service.open_decisions(g.db, rnd)}
         by_group: dict[str, list] = {}
         for code, spec in REGISTRY.items():
+            if code in cod.DECISIONS and not db.cod_rules(g.db):
+                continue
             by_group.setdefault(spec.group, []).append(spec)
         return render_template("admin_decisions.html", round=rnd,
                                by_group=by_group, open_now=open_now)

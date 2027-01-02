@@ -142,6 +142,18 @@ def run(world, params, resolved, ctx) -> None:
             record["decisions"] = dict(ctx.get("decisions", {}).get(tid, {}))
         if getattr(world, "engine_repairs", False):
             record["engine_repairs"] = True
+        if ctx.get("cod_rules"):
+            # What became of the month's orders: placed, lost with cash on
+            # delivery switched off, gained from stores that did, and refused.
+            record["cod"] = {
+                "placed": ctx["orders_before_cod"][tid], **ctx["cod_moves"][tid],
+                "shipped": ctx["orders"][tid], "cod_share": ctx["cod_share"][tid],
+                "cod_parcels": ctx["orders"][tid] * ctx["cod_share"][tid],
+                "refused_cod": ctx["refused"][tid]["cod"],
+                "refused_online": ctx["refused"][tid]["online"],
+                "collected": dict(ctx["collected"][tid]),
+                "checks": dict(ctx["screen"][tid]),
+                "refusal": dict(ctx["refusal"][tid])}
         record["stock"] = mix.stock_lines(team, params, ctx, world.round)
         # Selling on the marketplace (decision 4.1): its shoppers, its orders,
         # and their share of the month - only for a team that was listed.
@@ -189,7 +201,8 @@ def run(world, params, resolved, ctx) -> None:
             if view:
                 # Similar stores' prices are what MR-02 sells, so they stay out.
                 could = min(ctx["sellable"][tid] / view["kept"],
-                            ctx.get("stock_capacity", {}).get(tid, float("inf")))
+                            ctx.get("stock_capacity", {}).get(tid, float("inf"))
+                            * ctx.get("ship_keep", {}).get(tid, 1.0))
                 record["price_view"] = {k: view[k] for k in ("price", "fair", "gap", "kept")} | {
                     "above": sorted(c for c, x in view["over"].items() if x > positioning.ABOVE),
                     "orders_lost": max(0.0, could - ctx["orders"][tid])

@@ -9,7 +9,7 @@ price index is relative, so it cannot be computed one team at a time.
 """
 from __future__ import annotations
 
-from .. import assortment
+from .. import assortment, cod
 
 TIER_SCORE = {"economy": 0.38, "standard": 0.62, "premium": 0.88}
 PACKAGING_SCORE = {"basic": 0.25, "branded": 0.55, "premium": 0.85}
@@ -46,6 +46,7 @@ def run(world, params, resolved, ctx) -> None:
     net_prices: dict[str, float] = {}
     ref_prices: dict[str, float] = {}
     ctx["engine_repairs"] = bool(getattr(world, "engine_repairs", False))
+    ctx["cod_rules"] = cod.active(world)
     ctx["fair_pricing"] = bool(getattr(world, "fair_pricing", False))
     ctx["category_pools"] = bool(getattr(world, "category_pools", False))
     ctx["positioning"] = ctx["category_pools"] and bool(
@@ -84,7 +85,7 @@ def run(world, params, resolved, ctx) -> None:
         cod_on = str(d.get("9.1", "on")) != "off"
         ctx.setdefault("cod_enabled", {})[tid] = cod_on
         incentive = float(d.get("9.2", 0) or 0)
-        cod_est = max(0.0, (params["cod_share_base"] if cod_on else 0.0) - 2.4 * incentive)
+        cod_est = cod.share(params, cod_on, incentive, ctx["cod_rules"])
         ctx.setdefault("prepaid_incentive_effect", {})[tid] = incentive * (1 - cod_est)
         ctx.setdefault("packaging", {})[tid] = PACKAGING_SCORE.get(
             str(d.get("8.5", "basic")), 0.25

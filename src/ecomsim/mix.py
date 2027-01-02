@@ -250,7 +250,8 @@ def order_segments(team, params, ctx) -> dict[str, float]:
     market = {s["code"]: float(s["share"]) for s in params.segments}
     mix = ctx.get("segment_mix", {}).get(tid) or market
     orders = ctx.get("orders", {}).get(tid, 0.0)
-    repeat = min(ctx.get("repeat_demand", {}).get(tid, 0.0), orders)
+    repeat = min(ctx.get("repeat_demand", {}).get(tid, 0.0)
+                 * ctx.get("ship_keep", {}).get(tid, 1.0), orders)
     new = max(0.0, orders - repeat)
     back = {s["code"]: float(s["repeat_propensity"]) for s in params.segments}
     tilt = sum(mix.get(s, 0.0) * back[s] for s in back) or 1.0

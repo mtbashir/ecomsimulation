@@ -8,6 +8,8 @@ only the NEXT round's conversion. Reputation is slow to build and slow to lose.
 """
 from __future__ import annotations
 
+from .. import cod
+
 
 def run(world, params, resolved, ctx) -> None:
     for team in world.teams.values():
@@ -15,7 +17,8 @@ def run(world, params, resolved, ctx) -> None:
         d = ctx["resolved"][tid]
 
         tickets = (
-            ctx["orders"][tid] * params["ticket_rate"]
+            (cod.contacts(ctx, tid, params) if ctx.get("cod_rules")
+             else ctx["orders"][tid] * params["ticket_rate"])
             + team.cs_backlog
             + ctx["returned_orders"][tid] * params["backlog_return_coef"]
         )
@@ -39,6 +42,9 @@ def run(world, params, resolved, ctx) -> None:
             + params["rating_pack_coef"] * ctx["packaging"][tid]
             - pending.get("rating", 0.0)
         )
+        if ctx.get("cod_rules") and ctx["screen"][tid]["confirm"] == "calls":
+            # Customers like a call, as far as the team keeps up with its work.
+            target += params["confirm_rating_calls"] * sla_hit
         target = max(1.0, min(5.0, target))
         team.rating += params["rating_convergence"] * (target - team.rating)
 

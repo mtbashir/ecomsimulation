@@ -88,6 +88,8 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
 | 9.1 | Cash on delivery | Choice | month 1 | FSAE | Yes - accept cash on delivery | How most Pakistani shoppers expect to pay. Without it, no parcel is refused at the door. You are paid sooner. Fewer visitors buy. |  |
 | 9.2 | Discount for paying online | % | month 1 | SAE | 3% | A discount offered to customers who pay online instead of cash on delivery. More customers pay in advance, so fewer parcels are refused and you are paid sooner. You give up the discount on every order paid online. |  |
 | 9.3 | Payment gateway | Choice | month 1 | FSAE | Gateway A - balanced | Who processes your online payments. A failed payment is a lost order. All three charge the same fee, so the success rate is the only difference. |  |
+| 9.4 | Confirm cash-on-delivery orders | Choice | month 2 | SAE | No confirmation | Check with customers before you ship. Fewer parcels are refused at the door. A few good orders are lost too. Calls add work for your service team. |  |
+| 9.5 | Advance payment on large orders | Choice | month 2 | AE | No advance | Ask customers to pay part of a large cash-on-delivery order before you ship. Fewer large parcels are refused. Some good customers leave, more of them if your rating is low. The advance is refunded if the parcel is refused. |  |
 | **G10** | **Customer service** | | | | | | |
 | 10.1 | Customer service team size | Number | month 2 | SAE | 4 people | Agents handling calls, chat and complaints. Too few and response times slide, which shows up in churn and reviews a month later. |  |
 | 10.4 | Returns policy | Choice | month 2 | SAE | Customer pays return shipping | Who pays when a customer sends something back. The more generous the policy, the more parcels come back, and each one adds a little work for your service team. It does not change how many visitors buy. |  |
@@ -104,7 +106,7 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
 | 12.6 | Working capital loan | PKR | month 1 | FSAE | blank | How much the bank may lend you this month, at 22% a year, charged only on what the month draws. Your stock, marketing and other spending must fit your cash plus this loan: a month that spends more cannot be submitted. | Games on the loan rules (`game.loans_from`): new games from month 1; blank = no new borrowing |
 | 12.7 | Extra loan repayment | PKR | month 1 | FSAE | blank | Pay back more than the automatic repayment. Spare cash above a month of fixed costs repays the loan anyway; this pays down more, saving interest at the cost of a thinner cushion. | Games on the loan rules, as 12.6 |
 
-39 decisions in the registry. Enabled per preset: foundation 20, standard 34, advanced 38, expert 38. Presets: F foundation, S standard, A advanced, E expert.
+41 decisions in the registry. Enabled per preset: foundation 20, standard 35, advanced 40, expert 40. Presets: F foundation, S standard, A advanced, E expert.
 
 <!-- registry:end -->
 

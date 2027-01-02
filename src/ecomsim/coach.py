@@ -16,7 +16,7 @@ from __future__ import annotations
 from html import escape
 from math import sqrt
 
-from . import scoring
+from . import cod, scoring
 from .decisions import REGISTRY
 from .modules.m10_fulfilment import DEFAULT_MIX
 
@@ -214,7 +214,8 @@ def where_the_points_are(team, params, all_teams: dict, cards: dict, standing: d
             break
         part = parts[key]
         lines = _diagnose(key, team, params, standing, part)
-        levers = ", ".join(_lever(c) for c in hb.levers_for(key, "+")) \
+        levers = ", ".join(_lever(c) for c in hb.levers_for(key, "+")
+                           if c not in cod.DECISIONS or team.history[-1].get("cod")) \
             or "every decision open to the team"
         items.append(
             f'<li><b>{escape(hb.MEASURE_NAMES[key])}</b>, {part["points"]:.1f} of '

@@ -206,3 +206,40 @@ interest_pool_share,M6,0.18,0.12,0.25,0.08,0.40,share,,Share of a platform's use
 retarget_pool,M6,0.008,0.004,0.015,0.002,0.03,share,,Share of the platform's audience that recently visited a typical store - the whole of a retargeting pool. Sized so about a third of a channel's typical budget is all it can use well
 retarget_boost,M6,2.5,1.8,3.2,1.0,5.0,ratio,,Buyer concentration of a retargeting audience against broad
 brand_search_boost,M6,3.0,2.0,4.0,1.0,6.0,ratio,,Buyer concentration of people searching for your brand name against generic search
+cod_rules,M0,0,0,1,0,1,switch,,Cash on delivery as it works in Pakistan (engine 2.17.0) for engine-only runs. Needs engine_repairs. Web games set it per game. On for new web games
+cod_share_real,M0,0.85,0.6,0.95,0.6,0.95,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of orders paid on delivery before the online discount. Assumption
+cod_discount_shift,M0,2.4,0,5,0,5,coefficient,,Cash-on-delivery rules (engine 2.17.0): Share of orders moved to online payment by each point of online discount. Assumption
+cod_off_kept,M8,0.25,0.05,0.3,0.05,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of orders a store keeps when it refuses cash on delivery. The instructor says over 70% are lost; 75% is an assumption
+cod_pay_lift,M8,0.18,0,0.4,0,0.4,coefficient,,Cash-on-delivery rules (engine 2.17.0): Conversion uplift of a store that takes cash on delivery. Assumption
+gateway_reference,M8,0.91,0.8,1,0.8,1,ratio,,Cash-on-delivery rules (engine 2.17.0): Payment success the conversion rate was calibrated on: gateway A
+refusal_weak,M10,0.19,0.1,0.2,0.1,0.2,ratio,,Cash-on-delivery rules (engine 2.17.0): Refusal rate at a low rating. Assumption inside the instructor's 10-20% band
+refusal_strong,M10,0.11,0.1,0.2,0.1,0.2,ratio,,Cash-on-delivery rules (engine 2.17.0): Refusal rate at a high rating. Assumption inside the instructor's 10-20% band
+refusal_rating_low,M10,3.5,3,4,3,4,rating,,Cash-on-delivery rules (engine 2.17.0): Rating at or below which refusals are highest. Assumption
+refusal_rating_high,M10,4.6,4.2,5,4.2,5,rating,,Cash-on-delivery rules (engine 2.17.0): Rating at or above which refusals are lowest. Assumption
+refusal_floor,M10,0.1,0.05,0.15,0.05,0.15,ratio,,Cash-on-delivery rules (engine 2.17.0): Lowest refusal rate. The instructor's
+refusal_ceiling,M10,0.2,0.15,0.3,0.15,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Highest refusal rate without an event. The instructor's
+refusal_event_ceiling,M10,0.25,0.2,0.4,0.2,0.4,ratio,,Cash-on-delivery rules (engine 2.17.0): Highest refusal rate while an event raises refusals. Assumption
+refusal_basket_ref,M10,3000,1000,6000,1000,6000,PKR,,Cash-on-delivery rules (engine 2.17.0): Order value at which the basket leaves refusals alone. Assumption
+refusal_basket_exp,M10,0.2,0,0.5,0,0.5,coefficient,,Cash-on-delivery rules (engine 2.17.0): How much dearer baskets raise refusals. Assumption
+refusal_basket_cap,M10,0.1,0,0.3,0,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): The most the basket moves refusals either way. Assumption
+refusal_day_coef,M10,0.05,0,0.15,0,0.15,coefficient,,Cash-on-delivery rules (engine 2.17.0): Rise in refusals for each extra delivery day. Assumption
+refusal_days_ref,M10,3.31,1,6,1,6,days,,Cash-on-delivery rules (engine 2.17.0): Delivery days at which speed leaves refusals alone: the default courier mix
+prepaid_refusal,M10,0.02,0,0.05,0,0.05,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of parcels paid online that are refused. Assumption
+confirm_cost_whatsapp,M14,5,0,50,0,50,PKR,,Cash-on-delivery rules (engine 2.17.0): Cost of a WhatsApp confirmation per cash-on-delivery order. Assumption
+confirm_cost_calls,M14,10,0,50,0,50,PKR,,Cash-on-delivery rules (engine 2.17.0): Cost of a confirmation call per cash-on-delivery order. Assumption
+confirm_catch_whatsapp,M8,0.2,0,0.7,0,0.7,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of refusals a WhatsApp confirmation prevents. Assumption
+confirm_catch_calls,M8,0.4,0,0.7,0,0.7,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of refusals a confirmation call prevents. Assumption
+confirm_loss_whatsapp,M8,0.005,0,0.05,0,0.05,ratio,,Cash-on-delivery rules (engine 2.17.0): Good orders lost to WhatsApp confirmation. Assumption
+confirm_loss_calls,M8,0.01,0,0.05,0,0.05,ratio,,Cash-on-delivery rules (engine 2.17.0): Good orders lost to confirmation calls. Assumption
+confirm_conversion_calls,M8,0.25,0,0.6,0,0.6,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of orders a call catches that become accepted sales. Assumption
+confirm_contacts_whatsapp,M13,0.03,0,1,0,1,ratio,,Cash-on-delivery rules (engine 2.17.0): Service contacts per WhatsApp confirmation. Assumption
+confirm_contacts_calls,M13,0.45,0,1,0,1,ratio,,Cash-on-delivery rules (engine 2.17.0): Service contacts per confirmation call. Assumption
+confirm_contacts_in_base,M13,0.1,0,0.3,0,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Confirmation contacts already inside ticket_rate. Assumption
+confirm_rating_calls,M13,0.03,0,0.1,0,0.1,rating,,Cash-on-delivery rules (engine 2.17.0): Rise in the rating target from calls a service team keeps up with. Assumption
+advance_bar,M8,5000,2000,15000,2000,15000,PKR,,Cash-on-delivery rules (engine 2.17.0): Order value above which an advance is asked. Assumption
+advance_share,M15,0.2,0.05,0.5,0.05,0.5,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of a large order paid in advance. Refunded if refused. Assumption
+advance_cut,M8,0.7,0,0.9,0,0.9,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of large-order refusals an advance prevents. Assumption
+advance_conversion,M8,0.5,0,0.8,0,0.8,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of large orders an advance catches that become accepted sales. Assumption
+advance_loss_weak,M8,0.12,0,0.3,0,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Good large orders lost to an advance at a low rating. Assumption
+advance_loss_strong,M8,0.05,0,0.3,0,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Good large orders lost to an advance at a high rating. Assumption
+advance_contacts,M13,0.5,0,2,0,2,ratio,,Cash-on-delivery rules (engine 2.17.0): Service contacts per large order asked for an advance. Assumption

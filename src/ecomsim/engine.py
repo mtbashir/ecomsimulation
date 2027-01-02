@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import copy
 
-from . import founding, operating
+from . import cod, founding, operating
 from .decisions import LOAN_DECISIONS, REGISTRY, RETURN_DECISION, Resolver
 from .modules import PIPELINE
 
@@ -68,7 +68,8 @@ def run_round(world, params, submissions: dict[str, dict],
                       and (c != RANGE or getattr(world, "range_changes", False))
                       and (c not in LOAN_DECISIONS or getattr(world, "loans", False))
                       and (c != operating.DECISION or getattr(world, "positioning_rules", False))
-                      and (c != RETURN_DECISION or getattr(world, "supplier_returns", False))]
+                      and (c != RETURN_DECISION or getattr(world, "supplier_returns", False))
+                      and (c not in cod.DECISIONS or cod.active(world))]
     counted = [c for c in open_codes if c != MEMO]
     resolved, decisions = {}, {}
     for tid, team in world.teams.items():
@@ -77,6 +78,9 @@ def run_round(world, params, submissions: dict[str, dict],
         if v2:
             merged = carry(getattr(team, "standing", None) or {}, sub)
         resolved[tid] = resolver.resolve(merged, founding.held_choices(team, world))
+        if not cod.active(world):       # no such decisions in this game
+            for c in cod.DECISIONS:
+                resolved[tid].pop(c, None)
         if v2:
             team.standing = {k: v for k, v in resolved[tid].items() if k not in NOT_CARRIED}
         decisions[tid] = {

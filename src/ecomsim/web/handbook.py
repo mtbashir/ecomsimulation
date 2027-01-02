@@ -360,6 +360,24 @@ ENTRIES = {
         mistake="Expecting a lower fee from the gateway that fails most often. There "
                 "is none.",
         related=["9.1", "9.2"]),
+    "9.4": dict(
+        does="Whether you check cash-on-delivery orders with the customer before "
+             "they ship: not at all, by WhatsApp, or by phone.",
+        tradeoff="Fewer parcels are refused. You pay for each check and lose a few "
+                 "good orders. Calls stop more refusals than messages and give your "
+                 "service team more work.",
+        watch="RTO rate, orders, service backlog and rating.",
+        mistake="Starting calls without enough people to make them.",
+        related=["9.5", "10.1", "9.1"]),
+    "9.5": dict(
+        does="Whether customers pay part of a large cash-on-delivery order before "
+             "it ships. The advance is refunded if the parcel is refused.",
+        tradeoff="Fewer large parcels are refused, and you hold some cash sooner. Some "
+                 "good customers will not pay first, above all at a store with a low "
+                 "rating.",
+        watch="RTO rate, orders, average order value and service backlog.",
+        mistake="Asking for an advance before customers trust the store.",
+        related=["9.4", "9.1", "9.2"]),
     "10.1": dict(
         does="Agents handling calls, chat and complaints. Enter a whole number.",
         tradeoff="Each agent is a fixed monthly cost; too few and response times "
@@ -671,6 +689,15 @@ SCORE_IMPACT = {
     ],
     "9.3": [
         ("order_growth", "+", "A failed payment is a lost order."),
+    ],
+    "9.4": [
+        ("leak", "+", "Fewer parcels are refused at the door."),
+        ("cm_pre", "-", "You pay for every check, and a few good orders are lost."),
+        ("nps", "-", "Calls without enough people to make them leave other customers waiting."),
+    ],
+    "9.5": [
+        ("leak", "+", "Fewer large parcels are refused at the door."),
+        ("order_growth", "-", "Some good customers will not pay before they see the parcel."),
     ],
     "10.1": [
         ("nps", "+", "Tickets answered on time lift rating and NPS. One agent covers about "

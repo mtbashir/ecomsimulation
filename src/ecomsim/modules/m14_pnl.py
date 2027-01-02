@@ -80,6 +80,13 @@ def run(world, params, resolved, ctx) -> None:
                   if repairs else aov)
         returns_value = ctx["returned_orders"][tid] * booked
         rto_value = ctx["rto_orders"][tid] * aov
+        # How the money collected was paid. Under the cash-on-delivery rules it
+        # follows accepted orders, and a refused online order had its discount.
+        paid = {"online": ctx["prepaid_share"][tid], "cod": ctx["cod_share"][tid]}
+        if ctx.get("cod_rules"):
+            paid = ctx["collected"][tid]
+            rto_value = aov * (ctx["refused_sized"][tid] + ctx["refused"][tid]["online"]
+                               * (1 - float(d.get("9.2", 0) or 0)))
         failed_value = ctx["failed_orders"][tid] * booked
         net_revenue = gross_revenue - returns_value - rto_value - failed_value
 
@@ -135,9 +142,9 @@ def run(world, params, resolved, ctx) -> None:
         mp_share = marketplace.order_share(ctx, tid)
         own_revenue = net_revenue * (1 - mp_share)
         gateway_cost = (
-            own_revenue * ctx["prepaid_share"][tid] * params["gateway_fee"]
+            own_revenue * paid["online"] * params["gateway_fee"]
         )
-        cod_cost = own_revenue * ctx["cod_share"][tid] * params["cod_handling_fee"]
+        cod_cost = own_revenue * paid["cod"] * params["cod_handling_fee"]
 
         marketing = sum(float(d.get(k, 0) or 0) for k in MARKETING_DECISIONS)
         marketing += float(d.get("6.1", 0) or 0)  # CRM is marketing (docs/10)
@@ -162,6 +169,10 @@ def run(world, params, resolved, ctx) -> None:
             - return_shipping - gateway_cost - cod_cost
             - marketing - affiliate - commission
         )
+        # Confirming orders (9.4), part of fulfilment: cash and a customer's
+        # lifetime value read it there.
+        order_checks = ctx["screen"][tid]["cost"] if ctx.get("cod_rules") else 0.0
+        contribution -= order_checks
 
         holding, ageing = _inventory_costs(team, params, ctx, tid)
         restocking = float(ctx.get("restocking_fee", {}).get(tid, 0.0))
@@ -193,7 +204,8 @@ def run(world, params, resolved, ctx) -> None:
             "net_revenue": net_revenue,
             "cogs": cogs,
             "gross_profit": gross_profit,
-            "fulfilment": pick_pack + packaging + tpl + courier_forward - delivery_fees,
+            "fulfilment": (pick_pack + packaging + tpl + courier_forward - delivery_fees
+                           + order_checks),
             "quality_premium": quality_premium,
             "rto_cost": rto_shipping,          # its own line, deliberately
             "return_cost": return_shipping + write_off,
@@ -233,6 +245,8 @@ def run(world, params, resolved, ctx) -> None:
         }
         if repairs:       # the part of write_off lost in refused and failed parcels
             ctx["pnl"][tid]["write_off_refused"] = write_off_refused
+        if ctx.get("cod_rules"):
+            ctx["pnl"][tid]["order_checks"] = order_checks
         ctx.setdefault("gross_margin_pct", {})[tid] = (
             gross_profit / net_revenue if net_revenue > 0 else 0.0
         )

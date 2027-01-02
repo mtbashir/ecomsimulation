@@ -295,6 +295,7 @@ def _pnl_lines(h, params) -> dict:
         "quality_premium": -_p(h, "quality_premium"),
         "packaging": -_p(h, "packaging"), "tpl": -_p(h, "tpl"),
         "delivery_fees": _p(h, "delivery_fees"),
+        "order_checks": -_p(h, "order_checks"),
     }
     if "cogs_sold" in p:
         out.update(cogs_sold=-_p(h, "cogs_sold"), write_off=-_p(h, "write_off"),
@@ -329,6 +330,7 @@ def _pnl_lines(h, params) -> dict:
 def _pnl(book, params, history, months):
     lines = [_pnl_lines(h, params) for h in history]
     repairs = any(h.get("engine_repairs") for h in history)
+    checks = any(h.get("cod") for h in history)
     col = lambda k: [ln[k] for ln in lines]
     s = Sheet(book, "P&L", months, "Profit and loss",
               "Read top to bottom: each subtotal is the sum of the lines above it. "
@@ -377,6 +379,9 @@ def _pnl(book, params, history, months):
         s.line("courier", "Outbound courier", col("courier"),
                note=("Delivered orders x each courier's cost per parcel, by your courier mix"
                      if repairs else "Orders x each courier's cost per parcel, by your courier mix")),
+        *([s.line("order_checks", "Confirming cash-on-delivery orders", col("order_checks"),
+                  note="Each message or call, on every cash-on-delivery order placed (9.4)")]
+          if checks else []),
         s.line("delivery_fees", "Delivery fees paid by customers", col("delivery_fees"),
                note=f"PKR {params['delivery_fee']:,.0f} on each order under your free-delivery "
                     f"bar (2.4) that was accepted; only in games that charge it"),
@@ -515,8 +520,11 @@ def _kpis(book, params, history, months, pl):
     s.line("ebitda", "EBITDA", link("ebitda"), link=True, note="From the P&L")
     s.line("disc", "Discount rate", _v(history, "discount_rate"), kind="pct",
            note="Your discounts averaged across products, weighted by how much of each sells")
-    s.line("fulfil", "Fulfilment cost", -(link("pick_pack") + link("packaging") + link("tpl")
-                                          + link("courier") + link("delivery_fees")), link=True,
+    served = (link("pick_pack") + link("packaging") + link("tpl") + link("courier")
+              + link("delivery_fees"))
+    if any(h.get("cod") for h in history):
+        served = served + link("order_checks")
+    s.line("fulfil", "Fulfilment cost", -served, link=True,
            note="Pick and pack, packaging, 3PL handling and outbound courier, less delivery "
                 "fees paid by customers, from the P&L")
     s.line("pay", "Payment costs", -link("payment"), link=True, note="From the P&L")

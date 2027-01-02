@@ -77,13 +77,49 @@ def capture(world, params, ctx) -> dict:
             "stock_capacity": None if math.isinf(stock_cap) else stock_cap,
             "own": own,
             "reoffered": reoffered - own,
-            "marketplace": ctx["orders"][tid] - reoffered,
+            # Before any order is lost with cash on delivery switched off.
+            "marketplace": ctx.get("orders_before_cod", ctx["orders"])[tid] - reoffered,
+            **_cod(ctx, tid),
             "orders": ctx["orders"][tid],
             "binding": ctx.get("binding_constraint", {}).get(tid, ""),
             "decisions": dict(ctx["resolved"][tid]),
             "products": len(getattr(team, "active_skus", None) or []),
         }
     return {"market": market, "teams": teams}
+
+
+def _cod(ctx, tid: str) -> dict:
+    """Orders lost and gained when stores refuse cash on delivery. Empty in a
+    game without the cash-on-delivery rules."""
+    moves = ctx.get("cod_moves", {}).get(tid)
+    if moves is None:
+        return {}
+    return {"cod_lost": moves["lost"], "cod_to_teams": moves["to_teams"],
+            "cod_to_rivals": moves["to_rivals"], "cod_left": moves["left"],
+            "cod_gained": moves["gained_own"] + moves["gained_marketplace"],
+            "cod_kept": ctx["ship_keep"][tid],
+            "cod_stopped": ctx["screen"][tid]["stopped"] + ctx["screen"][tid]["lost_good"],
+            "cod_gained_marketplace": (moves["gained_marketplace"]
+                                       * ctx["screen"][tid]["scale"])}
+
+
+def marketplace_shipped(x: dict) -> float:
+    """A record's marketplace orders as shipped: after the cash-on-delivery rules."""
+    return x["marketplace"] * x.get("cod_kept", 1.0) + x.get("cod_gained_marketplace", 0.0)
+
+
+# The columns a game on the cash-on-delivery rules adds: (field, heading, what drives it).
+COD_COLUMNS = (
+    ("cod_lost", "Lost: no cash on delivery", "9.1 switched off"),
+    ("cod_to_teams", "of which went to other teams", "Their visitors and stock"),
+    ("cod_to_rivals", "of which went to AI competitors", "All take cash on delivery"),
+    ("cod_left", "of which did not buy", ""),
+    ("cod_gained", "Gained from teams without cash on delivery", "Your visitors and stock"),
+    ("cod_stopped", "Stopped by checks before shipping", "9.4 and 9.5"))
+
+
+def _cod_columns(months) -> tuple:
+    return COD_COLUMNS if any("cod_lost" in x for m in months for x in m["teams"].values()) else ()
 
 
 # --- The workbook --------------------------------------------------------------------
@@ -110,6 +146,8 @@ DRIVERS = [
     ("9.1", "Conversion (payment)"),
     ("9.2", "Payment mix"),
     ("9.3", "Conversion (payment success)"),
+    ("9.4", "Orders shipped, refusals and service load"),
+    ("9.5", "Orders shipped, refusals and basket size"),
     ("10.1", "Rating, through service"),
     ("10.4", "Returns and service load"),
     ("11.1", "Basket size, once live"),
@@ -269,9 +307,11 @@ def _orders_sheet(book, f, months, order, labels, segs):
     heads = (["Month", "Team"] + [f"Won: {n}" for _, n in segs]
              + ["Contested orders won", "Share of contested orders", "Repeat demand", "Demand",
                 "Visitors (own site)", "Conversion rate", "Traffic capacity", "Stock capacity",
-                "Orders before re-offer", "From demand re-offered", "Marketplace orders",
-                "Orders", "Orders as recorded at the time", "What bound"])
-    _hdr(ws, f, 0, heads, [7, 24] + [12] * len(segs) + [12] * 13 + [26])
+                "Orders before re-offer", "From demand re-offered", "Marketplace orders"]
+             + [name for _, name, _ in _cod_columns(months)]
+             + ["Orders", "Orders as recorded at the time", "What bound"])
+    _hdr(ws, f, 0, heads, [7, 24] + [12] * len(segs)
+         + [12] * (13 + len(_cod_columns(months))) + [26])
     ws.freeze_panes(1, 2)
     r = 1
     for m in months:
@@ -294,7 +334,8 @@ def _orders_sheet(book, f, months, order, labels, segs):
             else:
                 ws.write(r, c, x["stock_capacity"], f["int"])
             c += 1
-            for v in (x["own"], x["reoffered"], x["marketplace"], x["orders"]):
+            for v in (x["own"], x["reoffered"], x["marketplace"],
+                      *(x.get(k, 0.0) for k, _, _ in _cod_columns(months)), x["orders"]):
                 ws.write(r, c, v, f["int"]); c += 1
             if x.get("recorded_orders") is not None:
                 ws.write(r, c, x["recorded_orders"], f["int"])
@@ -487,6 +528,8 @@ def _team_sheet(book, f, months, tid, label, segs, describe):
     row("Orders before re-offer", "Smallest of demand, traffic capacity, stock", [x["own"] for x in X], "int")
     row("From demand re-offered", "Other teams' unserved demand", [x["reoffered"] for x in X], "int")
     row("Marketplace orders", "4.1", [x["marketplace"] for x in X], "int")
+    for k, name, drives in _cod_columns(months):
+        row(name, drives, [x.get(k, 0.0) for x in X], "int")
     row("Orders", "", [x["orders"] for x in X], "int")
     row("Orders as recorded at the time", "Differs only where the engine changed since",
         [x.get("recorded_orders") for x in X], "int")

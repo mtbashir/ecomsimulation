@@ -9,6 +9,8 @@ rather than collapsing them all into "your conversion rate was low".
 """
 from __future__ import annotations
 
+from .. import cod
+
 
 def _clamp(x: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, x))
@@ -79,6 +81,10 @@ def run(world, params, resolved, ctx) -> None:
     ctx["orders_reoffered"] = dict(orders)
     from .. import marketplace
     marketplace.take_orders(world, params, ctx, orders)
+    if ctx.get("cod_rules"):
+        cod.switch_off(world, params, ctx, orders)
+        cod.set_refusals(world, params, ctx, orders)
+        cod.screen(world, params, ctx, orders)
     ctx["orders"] = orders
     # Marketplace sessions and demand join the totals now, so conversion, the
     # forecast basis and the service level cover every order the team sold.
@@ -131,6 +137,9 @@ def _conversion_rate(team, params, ctx) -> float:
     m_rating = _clamp(1 + params["rating_cr_coef"] * (team.rating - 4.0), 0.70, 1.20)
     m_stock = _clamp(1 - params["stockout_cr_penalty"] * (1 - instock), 0.55, 1.0)
     m_pay = gateway * (1 + params["cod_cr_lift"] * (1.0 if cod_on else 0.0))
+    if ctx.get("cod_rules"):
+        m_pay = cod.payment_factor(
+            params, gateway, float(ctx["resolved"][tid].get("9.2", 0) or 0))
     m_deliv = _clamp(1 + params["deliv_cr_coef"] * (team.delivery_perceived - 0.5), 0.85, 1.20)
     m_assort = _clamp(1 + params["assort_cr_coef"] * (fit - 0.5), 0.90, 1.12)
     from .m09_basket import freeship_conversion

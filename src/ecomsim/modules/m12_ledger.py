@@ -28,7 +28,8 @@ def run(world, params, resolved, ctx) -> None:
         if ctx.get("engine_repairs"):
             # The repeat orders M7 and M8 put in this month's orders, so one lost
             # to price memory or a broken promise is not booked as a new customer.
-            repeat_demand = (ctx["repeat_demand"][tid]
+            # Nor is one lost with cash on delivery (ship_keep, M8).
+            repeat_demand = (ctx["repeat_demand"][tid] * ctx.get("ship_keep", {}).get(tid, 1.0)
                              + ctx.get("mp_repeat_orders", {}).get(tid, 0.0))
         # Repeat customers are rationed alongside everyone else when supply or
         # traffic binds. If repeat demand routinely exceeds total orders the

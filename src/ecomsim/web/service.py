@@ -13,7 +13,7 @@ import math
 
 from dataclasses import asdict, replace
 
-from .. import (assortment, bootstrap, console, founding as founding_mod, naming, operating,
+from .. import (assortment, bootstrap, cod, console, founding as founding_mod, naming, operating,
                params as P, version,
                 report, scoring, targeting)
 from ..decisions import LOAN_DECISIONS, REGISTRY, RETURN_DECISION, Resolver
@@ -86,6 +86,8 @@ def open_decisions(con, round_: int) -> list:
         off.add(RETURN_DECISION)
     if not (db.category_pools(con, round_) and db.positioning_rules(con)):
         off.add(operating.DECISION)      # overheads were fixed before engine 2.11.0
+    if not db.cod_rules(con):
+        off |= set(cod.DECISIONS)        # checks on cash-on-delivery orders (2.17.0)
     # Withdrawn from the game (enabled in no preset): never open, whatever the
     # windows say - the engine would not act on it (m04_capability.WITHDRAWN).
     off |= {code for code, spec in REGISTRY.items() if not spec.presets}
@@ -577,7 +579,8 @@ def founding_preview(con, f: founding_mod.Founding) -> dict | None:
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1),
         positioning_rules=db.positioning_rules(con),
-        engine_repairs=db.engine_repairs(con))
+        engine_repairs=db.engine_repairs(con),
+        cod_rules=db.cod_rules(con))
     subject = next(iter(world.teams))
     founding_mod.apply(f, world.teams[subject], params, launch_order=db.launch_order(con),
                        charge_research=db.setup_research(con))
@@ -614,7 +617,8 @@ def founding_reports(con, params, team_id: str, codes) -> dict[str, dict]:
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1),
         positioning_rules=db.positioning_rules(con),
-        engine_repairs=db.engine_repairs(con))
+        engine_repairs=db.engine_repairs(con),
+        cod_rules=db.cod_rules(con))
     if team_id not in world.teams:
         return {}
     ctx = run_round(world, params, {}, preset=g["preset"])
@@ -682,6 +686,8 @@ def handbook_page(con) -> dict:
     hidden = set() if db.range_changes(con) else {assortment.DECISION}
     if not db.positioning_rules(con):
         hidden.add(operating.DECISION)
+    if not db.cod_rules(con):
+        hidden |= set(cod.DECISIONS)
     for spec in sorted(REGISTRY.values(), key=_reading_order):
         if spec.code in hidden:
             continue
@@ -1152,7 +1158,8 @@ def first_world(con, params, g):
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1),
         positioning_rules=db.positioning_rules(con),
-        engine_repairs=db.engine_repairs(con))
+        engine_repairs=db.engine_repairs(con),
+        cod_rules=db.cod_rules(con))
     if g["start_mode"] == "founding":
         apply_foundings(con, world, params)
     else:
@@ -1255,6 +1262,7 @@ def _set_rules(con, world, month: int) -> None:
     world.category_pools = db.category_pools(con, month)
     world.positioning_rules = world.category_pools and db.positioning_rules(con)
     world.engine_repairs = db.engine_repairs(con)
+    world.cod_rules = db.cod_rules(con)
 
 
 def _prepare_month(con, world, g, nxt: int) -> tuple[dict, int, dict]:
@@ -1331,6 +1339,7 @@ def _matches(record: dict, after, month: int, labels: dict) -> tuple[bool, str]:
     marketplace (4.1), which was rebuilt in a game already under way."""
     if after is None:
         return False, "No saved record to compare"
+    from ..allocation import marketplace_shipped as mp_shipped
     worst, who, mp_gap = 0.0, "", 0.0
     for tid, x in record["teams"].items():
         h = _recorded(after, tid, month)
@@ -1340,13 +1349,13 @@ def _matches(record: dict, after, month: int, labels: dict) -> tuple[bool, str]:
         served = float(mp.get("new_orders", 0.0) or 0.0) + float(mp.get("repeat_orders", 0.0) or 0.0)
         own_sessions = float(h.get("sessions", 0.0) or 0.0) - float(mp.get("sessions", 0.0) or 0.0)
         for key, got, want in (
-                ("orders", x["orders"] - x["marketplace"], float(h.get("orders", 0.0) or 0.0) - served),
+                ("orders", x["orders"] - mp_shipped(x), float(h.get("orders", 0.0) or 0.0) - served),
                 ("demand", x["potential"], float(h.get("potential", 0.0) or 0.0)),
                 ("visitors", x["own_sessions"], own_sessions)):
             gap = abs(got - want) / max(abs(want), 1.0)
             if gap > worst:
                 worst, who = gap, f"{labels.get(tid, tid)}, {key}"
-        mp_gap += abs(x["marketplace"] - served)
+        mp_gap += abs(mp_shipped(x) - served)
     if worst <= 1e-6 and mp_gap <= 0.5:
         return True, "Yes"
     if worst <= 1e-6:
@@ -2909,7 +2918,8 @@ def scoring_guide(con) -> list[dict]:
             "name": name, "points": pts, "summary": summary, "blurb": blurb,
             "rows": [{"key": k, "label": label, "points": p, "where": where,
                       "levers": [(c, REGISTRY[c].name, handbook_anchor(c))
-                                 for c in hb.levers_for(k)]}
+                                 for c in hb.levers_for(k)
+                                 if c not in cod.DECISIONS or db.cod_rules(con)]}
                      for k, (label, p, where) in zip(keys, rows)],
         })
     return out

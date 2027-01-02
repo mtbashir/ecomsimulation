@@ -335,7 +335,8 @@ def test_set_up_choices_run_from_month_1_until_changed(tmp_path):
     w = _run(con)                                     # a blank month 1
     assert _ran(w) == ("off", "C", 7)
     h = w.teams["team_01"].history[-1]
-    assert h["pnl"]["rto_value"] == 0 and h["pnl"]["cod_fee"] == 0
+    # No parcel is refused at the door; a few paid online still come back (2.17.0).
+    assert h["cod"]["refused_cod"] == 0 and h["pnl"]["cod_fee"] == 0
     p = service.load_params(con)
     assert h["pnl"]["service_team"] == 7 * p["cs_cost_per_agent"]
     assert _ran(w, "team_02") == ("on", "A", 4)       # never set up: the default set-up

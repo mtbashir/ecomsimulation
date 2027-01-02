@@ -191,6 +191,9 @@ class WorldState:
     # written off once, and the payment and service choices made at set-up
     # hold until changed. Off for games already trading.
     engine_repairs: bool = False
+    # Cash on delivery as it works in Pakistan (ecomsim.cod, engine 2.17.0).
+    # Needs engine_repairs. Off for games already trading.
+    cod_rules: bool = False
     # Whether borrowing is a decision (ecomsim.loans): the team approves a loan
     # each month, spending is cut to what it can fund, and spare cash repays.
     # Older saved worlds read False and keep the automatic credit line.
