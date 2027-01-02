@@ -13,7 +13,7 @@ def sec(sid, bg, eyebrow, title, body, notes, footer=FT, **kw):
     return section(sid, bg, "#131316", eyebrow, title, body, notes, footer=footer, **kw)
 def div(sid, part, title, line, notes):
     return divider(sid, part, title, line, notes).replace("Session 2 &middot; Finding the Right Idea", FT).replace("856d57cb939a323d46943b3b229572d7", "__LOGO__")
-SIM = "Simulation test runs: six teams on every default, events off, twenty games each &middot; not market data"
+SIM = "Simulation test runs: six teams on every default, events off, twenty games each &middot; Fall-2026 game &middot; not market data"
 
 def num4(n, L, T, W, H, label, num, text):
     """A figure card for four across: the number set smaller, to fit a 396px column."""
@@ -309,7 +309,7 @@ AI creative: in this game it caps creative quality at 0.75 while production spen
 Dynamic pricing (11.3) was withdrawn and refunded.
 
 These are the simulation's assumptions, not market data.""",
-  footer="Costs, timings and effects from the simulation &middot; not market data")
+  footer="Costs, timings and effects from the simulation &middot; Fall-2026 game &middot; not market data")
 
 S["s11-sim-rules"] = sec("s11-sim-rules", "#f5f5f6", "In the simulation", "How a build works",
   grid([
@@ -324,7 +324,7 @@ S["s11-sim-rules"] = sec("s11-sim-rules", "#f5f5f6", "In the simulation", "How a
 The cost up front is capital spending: it reduces cash (and so runway and the cash the business generated) but does not appear in EBITDA. The running cost is in the P&amp;L every month the build is live. A build that fails costs its full price and nothing after.
 
 Committed for month 10: recommendations and forecasting go live in month 12; customer service and creative in month 11. The form shows each build's status: live, building, or failed, and what Yes would do now.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 early = [("Recommendations", "17 of 20", "+2.51m", "&minus;0.67m", "+4.9"),
          ("AI forecasting", "17 of 20", "&minus;1.19m", "&minus;3.21m", "&minus;1.1"),
@@ -377,7 +377,7 @@ Customer service: with two agents and the build, no backlog; with two agents and
 Creative: creative quality 0.653 either way at the default PKR 200,000 of production; at PKR 290,000 it reached 0.760 without the build and 0.750 with it.
 
 These are the simulation's assumptions and results, not market data.""",
-  footer="Simulation test run: one game, six teams on every default, events off &middot; not market data")
+  footer="Simulation test run: one game, six teams on every default, events off &middot; Fall-2026 game &middot; not market data")
 
 S["s11-checks"] = sec("s11-checks", "#fdeceb", "Before month 10 runs", "Four questions before you build",
   grid([

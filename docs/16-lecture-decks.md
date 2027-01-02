@@ -51,6 +51,13 @@ the instructor's standing rules. Apply them to every new deck and every edit.
   below y = 920 except the footer. Render and check every slide before
   publishing.
 
+## Which game the numbers come from
+
+Every simulation number in the decks listed below comes from the **Fall-2026 game's rules**:
+PKR 12M of capital, no positioning rules, no price memory, no repairs (`engine_repairs`), and
+the older scorecard. The slide footers say so. New games give different numbers. Run the
+test scripts on the new rules and change the label before using a deck with a new game.
+
 ## Tools (`tools/deck/`)
 
 - `pinbuild.py` — turns flowing content (card rows, tables) into pinned,

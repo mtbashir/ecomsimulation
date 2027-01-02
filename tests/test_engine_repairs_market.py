@@ -258,13 +258,29 @@ def test_a_broken_promise_loses_repeat_orders_and_wins_no_one():
         free[m]["repeat_demand"][T] * paid[m]["repeat_mult"][T])
     assert paid[m]["sessions_returning"][T] == pytest.approx(
         free[m]["sessions_returning"][T] * paid[m]["repeat_mult"][T])
-    # The same new shoppers choose the store. What it books can still differ a
-    # little, as it has room for shoppers a sold-out rival could not serve.
-    new = lambda ctx: ctx["potential"][T] - ctx["repeat_demand"][T]
-    assert new(paid[m]) == pytest.approx(new(free[m]))
-    lost = free[m]["repeat_orders"][T] - paid[m]["repeat_orders"][T]
-    assert paid[m]["new_customers"][T] - free[m]["new_customers"][T] < 0.1 * lost
+    # Exactly the same new shoppers are booked. Overflow from sold-out rivals is
+    # left out: a store with fewer orders has more room for it.
+    def booked(ctx):
+        return ctx["new_orders"][T] - (ctx["orders"][T] - ctx["orders_own"][T])
+    for m in (2, 3, 4):
+        assert booked(paid[m]) == pytest.approx(paid[m]["potential"][T] - paid[m]["repeat_demand"][T])
+    m = 2
+    assert booked(paid[m]) == pytest.approx(booked(free[m]))
     assert paid[m]["orders"][T] < free[m]["orders"][T]
+
+
+def test_repeat_orders_lost_to_a_price_are_not_booked_as_new_customers():
+    """M12 books the repeat orders M7 and M8 counted, on the site and the marketplace."""
+    plan = {T: {"1.1": {s["code"]: {"price": 1.5 * float(s["list_price"])} for s in P.load().skus},
+                "4.1": "on"}}
+    p, w = _world(2)
+    for _ in range(4):
+        ctx = run_round(w, p, copy.deepcopy(plan), decision_overrides=OPEN)
+        assert ctx["price_keep"][T] < 0.95
+        for t in w.teams:
+            want = ctx["repeat_demand"][t] + ctx.get("mp_repeat_orders", {}).get(t, 0.0)
+            assert ctx["repeat_orders"][t] == pytest.approx(min(want, ctx["orders"][t]))
+    assert ctx["mp_repeat_orders"][T] > 0
 
 
 def test_a_broken_promise_wears_the_brand_three_months_later():

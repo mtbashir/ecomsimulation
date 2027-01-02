@@ -131,10 +131,12 @@ things about it will drive most of your results.</p>
 
 <section>
 <h2>How you are scored</h2>
-<p class="note">100 points across six pillars. The anchors below are fixed and
-published &mdash; you are marked against them, not against each other. Every
-team in the room can score well, and a weak field will not make a weak run look
-good.</p>
+<p class="note">100 points across six pillars. {% if profit %}Four measures, worth 25
+points, compare you with the best team in the room. Market share, worth 6, also depends on
+your rivals. Everything else is marked against fixed, published targets, so every team can
+score well.{% else %}Profitability, worth 25 points, compares you with the best team in the
+room{% if rules_from > 1 %} from month {{ rules_from }}{% endif %}. Market share, worth 7, also
+depends on your rivals. Everything else is marked against fixed, published targets.{% endif %}</p>
 {% for name, weight, summary, metrics in pillars %}
 <div class="field">
 <label>{{ name }} <span class="note">&middot; {{ weight }} points</span></label>
@@ -149,10 +151,11 @@ good.</p>
 {% endif %}
 </div>
 {% endfor %}
-<p class="note">Performance during the run &mdash; margins, growth, service
-&mdash; is averaged across the months, with later months weighted more heavily.
-Accumulated position &mdash; cash, customers, brand, capability &mdash; is taken
-as it stands at the end.</p>
+<p class="note">{% if profit %}About 50 points treat the year as a whole. 24 points give later
+months more weight: delivery, service level, refused and returned parcels, net profit margin
+and decision quality. 26 points read the end: growth, market share, active customers, NPS and
+the loan you owe.{% else %}Most measures run across the whole game, with later months weighted
+more heavily. Customers, NPS, runway and cash are taken as they stand at the end.{% endif %}</p>
 </section>
 
 {% if first_time %}

@@ -70,8 +70,8 @@ REGISTRY: dict[str, DecisionSpec] = {
             "1.1", "G1", "Range, prices and sourcing", "grid", None, ALL,
             help="What you charge for each product, and where each one is "
                  "sourced from. Cost follows the sourcing choice, so the margin "
-                 "on every line moves with it. Which products you sell was "
-                 "settled at founding, so this grid is price and sourcing only.",
+                 "on every line moves with it. This grid is price and sourcing "
+                 "only.",
             catalogue="skus"),
         DecisionSpec(
             "1.5", "G1", "Product quality positioning", "select", None, ALL,
@@ -160,9 +160,9 @@ REGISTRY: dict[str, DecisionSpec] = {
             "3.9", "G3", "Brand-building spend", "curr", 267_000,
             frozenset({"standard", "advanced", "expert"}), unlock_round=2,
             unit="PKR this month",
-            help="Awareness advertising with no direct-response tracking. Slow "
-                 "to pay back, but it builds the awareness that makes every "
-                 "later performance rupee cheaper.",
+            help="Awareness advertising. It builds your brand, which brings "
+                 "visits you do not pay for. Slow to pay back: most of the "
+                 "effect lands one to two months later, and it fades if you stop.",
             guide="Typical PKR 150,000-400,000"),
         DecisionSpec(
             "3.10", "G3", "Campaign setup", "campaigns", [],
@@ -262,48 +262,50 @@ REGISTRY: dict[str, DecisionSpec] = {
         DecisionSpec(
             "8.3", "G8", "Courier mix", "shares", None, ALL,
             unit="% of deliveries",
-            help="How you split deliveries between couriers. Faster and more "
-                 "reliable costs more per order; cheap couriers fail more "
-                 "deliveries, and a failed delivery is a returned order. "
+            help="How you split deliveries between couriers. Two things change "
+                 "your results: what each costs per order, and how many parcels "
+                 "it delivers. A failed delivery loses the sale and comes back "
+                 "to you. Days and rural reach are for information only. "
                  "Shares must add up to 100%.",
             catalogue="couriers"),
         DecisionSpec(
             "8.5", "G8", "Packaging", "select", "basic", ALL,
             help="What the order looks like when it arrives. Better packaging "
-                 "lifts repeat purchase and cuts damage, at a higher cost on "
-                 "every single order you ship.",
+                 "lifts your rating, and a better rating keeps more customers. "
+                 "It costs more on every order you ship.",
             options=(("basic", "Basic", "Plain box, lowest cost per order"),
                      ("branded", "Branded", "Printed box, moderate cost"),
                      ("premium", "Premium unboxing",
-                      "Best repeat-purchase effect, highest cost"))),
+                      "Best for your rating, highest cost"))),
 
         # --- Payments -------------------------------------------------------------
         DecisionSpec(
             "9.1", "G9", "Cash on delivery", "select", "on", ALL,
-            help="COD is what most Pakistani shoppers expect. Switching it off "
-                 "collapses return-to-origin and your working capital cycle - "
-                 "and costs you a large share of your orders.",
+            help="How most Pakistani shoppers expect to pay. Without it, no "
+                 "parcel is refused at the door. You are paid sooner. Fewer "
+                 "visitors buy.",
             options=(("on", "Yes - accept cash on delivery",
                       "Most orders will be COD"),
                      ("off", "No - prepaid only",
-                      "Far less RTO, far fewer orders"))),
+                      "No refusals, somewhat fewer orders"))),
         DecisionSpec(
             "9.2", "G9", "Discount for paying online", "pct", 0.03,
             frozenset({"standard", "advanced", "expert"}),
             unit="%",
             help="A discount offered to customers who pay online instead of "
-                 "cash on delivery. Shifts the payment mix, gets you paid "
-                 "sooner and cuts return-to-origin - you buy all of that with "
-                 "margin.",
+                 "cash on delivery. More customers pay in advance, so fewer "
+                 "parcels are refused and you are paid sooner. You give up the "
+                 "discount on every order paid online.",
             guide="Typical 2-8%"),
         DecisionSpec(
             "9.3", "G9", "Payment gateway", "select", "A", ALL,
             help="Who processes your online payments. A failed payment is a "
-                 "lost order, so the success rate matters more than the fee.",
+                 "lost order. All three charge the same fee, so the success "
+                 "rate is the only difference.",
             options=(("A", "Gateway A - balanced", "91% of payments succeed"),
-                     ("B", "Gateway B - cheapest", "84% of payments succeed"),
+                     ("B", "Gateway B - least reliable", "84% of payments succeed"),
                      ("C", "Gateway C - most reliable",
-                      "96% of payments succeed, highest fee"))),
+                      "96% of payments succeed"))),
 
         # --- Customer service ---------------------------------------------------
         DecisionSpec(
@@ -317,14 +319,16 @@ REGISTRY: dict[str, DecisionSpec] = {
         DecisionSpec(
             "10.4", "G10", "Returns policy", "select", "customer_pays",
             frozenset({"standard", "advanced", "expert"}), unlock_round=2,
-            help="Who pays when a customer sends something back. A generous "
-                 "policy converts better and invites more returns.",
+            help="Who pays when a customer sends something back. The more "
+                 "generous the policy, the more parcels come back, and each one "
+                 "adds a little work for your service team. It does not change "
+                 "how many visitors buy.",
             options=(
-                ("free", "Free returns", "Best for conversion, most returns"),
+                ("free", "Free returns", "Most returns"),
                 ("customer_pays", "Customer pays return shipping",
                  "The market norm"),
                 ("restocking", "Restocking fee charged",
-                 "Fewest returns, weakest conversion"))),
+                 "Fewest returns"))),
 
         DecisionSpec(
             "10.5", "G10", "How you run the business", "select", "standard",
@@ -342,13 +346,15 @@ REGISTRY: dict[str, DecisionSpec] = {
         DecisionSpec(
             "11.1", "G11", "Product recommendation engine", "select", False,
             frozenset({"advanced", "expert"}), unlock_round=3,
-            help="Personalised 'customers also bought'. Lifts average order "
-                 "value once it is live, after a build period."),
+            help="Personalised 'customers also bought'. Once it is live, orders "
+                 "are worth about 7% more. It takes two months to build, and "
+                 "may fail."),
         DecisionSpec(
             "11.2", "G11", "AI demand forecasting", "select", False,
             frozenset({"advanced", "expert"}), unlock_round=3,
-            help="Sharper forecasts mean fewer stock-outs and less dead stock "
-                 "for the same cover."),
+            help="Cuts forecast error by about 40%, so you run out less and hold "
+                 "less dead stock for the same cover. It takes two months to "
+                 "build, and may fail."),
         DecisionSpec(
             # Withdrawn: enabled in no preset, so it is never on the form and
             # always resolves to No (see m04_capability.WITHDRAWN).
@@ -359,13 +365,14 @@ REGISTRY: dict[str, DecisionSpec] = {
         DecisionSpec(
             "11.4", "G11", "AI customer service", "select", False,
             frozenset({"advanced", "expert"}), unlock_round=3,
-            help="Automated first-line support. Handles routine contacts at a "
-                 "fraction of the cost of an agent."),
+            help="Automated first-line support. Each person on your service team "
+                 "can answer 2.5 times as many contacts."),
         DecisionSpec(
             "11.5", "G11", "AI creative generation", "select", False,
             frozenset({"advanced", "expert"}), unlock_round=3,
-            help="Machine-generated ad creative. Cheaper and faster to test "
-                 "than a production shoot, and weaker at its best."),
+            help="Machine-generated ad creative. It adds no creative quality of its "
+                 "own. In a month you spend under PKR 300,000 on creative, it "
+                 "holds your creative quality at 0.75 out of 1 or below."),
 
         # --- Finance & research ---------------------------------------------------
         DecisionSpec(

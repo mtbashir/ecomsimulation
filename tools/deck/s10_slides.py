@@ -12,7 +12,7 @@ def sec(sid, bg, eyebrow, title, body, notes, footer=FT, **kw):
     return section(sid, bg, "#131316", eyebrow, title, body, notes, footer=footer, **kw)
 def div(sid, part, title, line, notes):
     return divider(sid, part, title, line, notes).replace("Session 2 &middot; Finding the Right Idea", FT).replace("856d57cb939a323d46943b3b229572d7", "__LOGO__")
-SIM = "Simulation test run: six teams on every default, month 8, events off &middot; not market data"
+SIM = "Simulation test run: six teams on every default, month 8, events off &middot; Fall-2026 game &middot; not market data"
 
 def num5(n, L, T, W, H, label, num, text):
     """bignum for five across: the same card, sized to fit a 312px column."""
@@ -404,7 +404,7 @@ Ad returns: the report's reported ROAS is the platform's figure, 32% above the t
 Market share, perception, segment sizes and rivals' prices are not in a team's own report; they are sold on the research desk, each with a margin of error. Buying a study twice in a month returns the same number, so noise cannot be averaged away.
 
 These are the simulation's assumptions; real founders face the same gaps and buy the same kinds of research.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 study_rows = [("MR-03 Market Share Report", "60,000", "This month", "&plusmn;5%", "Are we gaining on rivals?"),
               ("MR-12 Attribution Study", "110,000", "Next month", "&plusmn;12%", "What do the ads really return?"),
@@ -420,7 +420,7 @@ S["s10-sim-research"] = sec("s10-sim-research", "#f5f5f6", "In the simulation", 
 A study is charged when the month runs and its findings land on the research desk beside the decision they bear on. The error column is the study's margin of error. MR-12 is the only way to see the true return on ad spend; MR-03 the only way to see market share; MR-07 the only way to see the perception gap.
 
 Ask which study would change a decision; a study that would not is money spent twice.""",
-  footer="Study prices and error bands from the simulation &middot; not market data")
+  footer="Study prices and error bands from the simulation &middot; Fall-2026 game &middot; not market data")
 
 S["s10-sim-dashboard"] = sec("s10-sim-dashboard", "#ffffff", "In the simulation", "Your team's dashboard, from the report",
   grid([

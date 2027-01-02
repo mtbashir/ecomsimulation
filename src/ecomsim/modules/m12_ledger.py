@@ -25,6 +25,11 @@ def run(world, params, resolved, ctx) -> None:
         pending = team.pending_gap_penalties.get(world.round, {})
 
         repeat_demand = _age_cohorts(team, params, ctx, pending, world)
+        if ctx.get("engine_repairs"):
+            # The repeat orders M7 and M8 put in this month's orders, so one lost
+            # to price memory or a broken promise is not booked as a new customer.
+            repeat_demand = (ctx["repeat_demand"][tid]
+                             + ctx.get("mp_repeat_orders", {}).get(tid, 0.0))
         # Repeat customers are rationed alongside everyone else when supply or
         # traffic binds. If repeat demand routinely exceeds total orders the
         # cohort seed is inconsistent with the baseline, so say so rather than

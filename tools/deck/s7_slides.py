@@ -392,7 +392,7 @@ Campaigns (3.10): each budget can be split into up to three campaigns aimed by p
 Affiliate and influencer commission (3.6): partners bring their own visitors, more the higher the rate; some would have come anyway; their customers churn about 20% a month; commission is paid only on the sales they track.
 
 Real founders estimate such numbers from their own campaigns and tests; these are the simulation's assumptions.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 tests7 = [("All default", "3,798", "544", "34,571", "5.54m"),
           ("Meta +50% &nbsp;(702k)", "3,986", "592", "35,675", "4.63m &nbsp;(&minus;0.90m)"),
@@ -415,7 +415,7 @@ Brand stopped: the saving shows at once, and contribution rose 1.44m within the 
 30% off everything: 47% more orders in month 6, then a collapse: deal-driven buyers left, repeat share fell to 16%, NPS to 58, and contribution to minus 14.8m.
 
 Results depend on each team's prices, rating and stock; these are directions, not forecasts.""",
-  footer="Simulation test run, six teams, months 6&ndash;12, all else default &middot; not market data")
+  footer="Simulation test run, six teams, months 6&ndash;12, all else default &middot; Fall-2026 game &middot; not market data")
 
 S["checks"] = sec("checks", "#fdeceb", "Before month 6 runs", "Four questions before you spend",
   grid([

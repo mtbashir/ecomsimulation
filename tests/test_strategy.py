@@ -91,7 +91,7 @@ def test_month_decisions_show_what_is_in_force(game):
     assert _row(page, "Gateway A - balanced")[:3] == ["–", "Yes", "–"]
 
     month1 = _months(admin.get("/admin/strategy?month=1").get_data(as_text=True))
-    assert _row(month1, "Gateway B - cheapest")[:3] == ["–", "Yes", "–"]
+    assert _row(month1, "Gateway B - least reliable")[:3] == ["–", "Yes", "–"]
     assert "PKR 250,000" in month1
 
 

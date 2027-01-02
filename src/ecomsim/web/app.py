@@ -48,8 +48,8 @@ FOUNDING_STAGES = [
     ("market", "2. Who you sell to",
      "The shoppers you aim at, and where you sit on quality and price. Every "
      "team competes for the same five groups of shoppers; what you choose here "
-     "decides which of them find you worth buying from. Positioning is the "
-     "hardest of all of them to change later."),
+     "decides which of them find you worth buying from. You can change price "
+     "and quality later, but what customers think of you moves slowly."),
     ("offer", "3. What you sell, where it comes from, and what you charge",
      "Your opening range and the channel you sell it through. A wide range "
      "spreads your stock thin; a narrow one leaves demand on the table."),
@@ -65,7 +65,7 @@ FOUNDING_STAGES = [
      "and is not refundable, so what you choose here constrains what you can "
      "spend on customers for months."),
     ("money", "5. Where the money and the people go",
-     "Twelve million rupees, split four ways, and a payroll to allocate. The "
+     "Your starting capital, split four ways, and the people you hire. The "
      "floors and ceilings exist because an all-in bet on stock puts most teams "
      "out of cash by month three."),
     ("plan", "6. What you are promising",
@@ -74,22 +74,21 @@ FOUNDING_STAGES = [
 ]
 
 TIER_CHOICES = [
-    ("value", "Value", "Lower price, thinner margin, cheaper customers, "
+    ("value", "Value", "Lower price, thinner margin, "
                        "higher volume"),
     ("mainstream", "Mainstream", "The middle of the market on every dimension"),
-    ("premium", "Premium", "Higher price and margin, better ratings, dearer "
-                           "customers, slower growth"),
+    ("premium", "Premium", "Higher price and margin, better ratings, "
+                           "slower growth"),
 ]
 MODEL_CHOICES = [
     ("d2c", "Own site only (D2C)",
-     "All traffic is yours to earn and yours to keep. No commission, no "
-     "shortcut to reach."),
+     "The most visits to your own site: about 12% more than Hybrid."),
     ("hybrid", "Hybrid",
-     "Own site plus the marketplace. Reach now, commission on about a third "
-     "of your orders."),
+     "The usual number of visits to your own site. Listing on the marketplace "
+     "is a separate monthly decision."),
     ("marketplace_first", "Marketplace first",
-     "Volume from day one, the thinnest margin, and a customer who belongs to "
-     "the marketplace."),
+     "About 18% fewer visits to your own site than Hybrid. This choice does not "
+     "list you: selling on the marketplace is a separate monthly decision."),
 ]
 SOURCING_CHOICES = [
     ("local", "Local", "Costs about 6% more, arrives in 9 days, no currency risk"),
@@ -101,22 +100,22 @@ STACK_CHOICES = [
      "PKR 400,000 up front. Live immediately. Your site experience cannot get "
      "better than mediocre."),
     ("standard", "Standard platform",
-     "PKR 1,200,000 up front. Live immediately. Room to improve the experience "
-     "for two years."),
+     "PKR 1,200,000 up front. Live immediately. Room to improve the experience."),
     ("custom", "Custom build",
-     "PKR 2,800,000 up front and two months before it is live. The highest "
-     "ceiling, paid for with your first two trading months."),
+     "PKR 2,800,000 up front. Live immediately, but it starts as the weakest "
+     "site. Website spending can then take it higher than the others."),
 ]
 FULFILMENT_CHOICES = [
     ("3pl", "Third-party logistics",
-     "No capex. Someone else's warehouse, at a price per order."),
+     "No up-front cost."),
     ("own", "Own warehouse",
-     "PKR 2,400,000 up front, lower cost per order, and capacity you control."),
+     "PKR 2,400,000 up front. It does not lower your cost per order or add "
+     "capacity: your monthly share of orders shipped through 3PL sets both."),
 ]
 GATEWAY_CHOICES = [
     ("A", "Gateway A - balanced", "91% of online payments succeed"),
-    ("B", "Gateway B - cheapest", "84% of online payments succeed"),
-    ("C", "Gateway C - most reliable", "96% succeed, at the highest fee"),
+    ("B", "Gateway B - least reliable", "84% of online payments succeed"),
+    ("C", "Gateway C - most reliable", "96% of online payments succeed"),
 ]
 
 SEGMENT_DRIVERS = {
@@ -406,6 +405,7 @@ def register_routes(app: Flask) -> None:
                      if open_round else False)
         return render_template(
             "team_home.html",
+            capital=service.endowment(g.db)["capital"],
             open_round=open_round,
             setting_up=setting_up,
             founding_done=bool(founding and founding["submitted_at"]),
@@ -657,7 +657,8 @@ def register_routes(app: Flask) -> None:
         config = (db.founding(g.db, session["team_id"]) or {}).get("config", {})
         brand = config.get("brand_name")
         return render_template(
-            "brief.html", rules=briefing.RULES, market=briefing.MARKET,
+            "brief.html", profit=db.profit_scoring(g.db), rules_from=db.rules_from(g.db),
+            rules=briefing.RULES, market=briefing.MARKET,
             pillars=briefing.pillars(db.profit_scoring(g.db)), endowment=service.endowment(g.db),
             setting_up=(game["start_mode"] == "founding" and game["round"] == 0),
             first_time=(me is not None and me["briefing_seen_at"] is None),
@@ -777,7 +778,7 @@ def register_routes(app: Flask) -> None:
             evidence=db.setup_research(g.db),
             pools=db.category_pools(g.db, 1),
             positioning=db.positioning_rules(g.db), budget=budget,
-            capital=params["starting_cash"],
+            capital=params["starting_cash"], repairs=db.engine_repairs(g.db),
             payroll=params["payroll_base"],
             launch=launch,
             preview=service.founding_preview(g.db, current),
@@ -1004,6 +1005,7 @@ def register_routes(app: Flask) -> None:
                 REGISTRY[service.PURCHASE], previous.get(service.PURCHASE))
                 if service.PURCHASE in previous else ""),
             handbook={s.code: service.handbook_entry(s) for s in specs},
+            range_changes="1.3" in {s.code for s in specs},
             funnel=service.funnel_now(g.db, tid),
             handbook_url=url_for("handbook"),
             group_order=sorted(by_group, key=lambda gr: int(gr[1:])))
@@ -1052,6 +1054,7 @@ def register_routes(app: Flask) -> None:
             pick = upto
         shown = next((m for m in months if m["month"] == pick), months[-1])
         return render_template("rankings.html", months=months, shown=shown,
+                               profit=db.profit_scoring(g.db),
                                me=session["team_id"])
 
     def _workbook(team_id, round_, for_team=False):

@@ -34,6 +34,8 @@ the accounts and defaults it was played on, and its results do not change.
   its last setting. Every other closed lever still runs on its default.
 - **Set-up headcount is checked**: a whole number from 0 to 50 in each role, and a blank
   box means the default. Number fields are checked more strictly.
+- **Service team (10.1)** is a whole number from 0 to 500, in every game. In new games 0
+  means nobody; an older game still keeps last month's team.
 - The set-up projection uses the same costs and rules as month 1, so it is a little lower.
 - The report and workbook name the new lines. The coach says that the refusal rate is a
   share of cash-on-delivery orders (in every game: the words were wrong).
@@ -55,6 +57,11 @@ the accounts and defaults it was played on, and its results do not change.
 - **Over-promising now costs repeat orders and brand.** Repeat orders fall two months later
   and brand wears faster the month after. Before, the lost repeat orders came back as new
   customers, and each month's penalty wiped out part of the last one's.
+- **The customer ledger and the market count the same repeat orders.** An order lost to a
+  price customers remember, or to over-promising, is never booked as a new customer.
+  Before, the two could differ, so new customers, repeat share and lifetime value were off.
+  It matters most to dear stores: a proven one 50% above the market now loses PKR 3.7M a
+  year, not 5.3M, and scores 61.4, not 59.6.
 - **Being better than people think no longer costs visits.**
 - **Studies report what they say they do.**
   - Attribution (MR-12) compares the month with the same month without ads.
@@ -64,8 +71,14 @@ the accounts and defaults it was played on, and its results do not change.
   - Return reasons (MR-16) splits the return rate into three causes.
   - MR-18 and MR-20 are no longer sold, because no decision in the game uses them.
 - **All of 2.16.0 together**, on the same six test stores and games: net profit for the year
-  goes up by PKR 1.1M to 4.7M a store, and closing cash less loans by 5.9M to 10.7M. The
+  goes up by PKR 1.6M to 5.1M a store, and closing cash less loans by 6.3M to 11.1M. The
   repaired events on their own take 0.7M to 2.9M off profit.
+- **Students read what the engine does.** Decision help, the handbook, the set-up form, the
+  playbook, the scoring guide, the studies and the briefing are corrected. Text that differs
+  between old and new games follows the game's own rules. Events are shown by name.
+- **Known:** with the repairs on, `validate.py` I12 (event neutrality) fails: events move the
+  average score by 11.4 points against a limit of 8. The order of the teams hardly changes
+  (rank correlation 0.99). The limit and the event strength are unchanged (`docs/13`).
 
 ## Engine 2.15.0 — 2027-01-01 (branch `modular-sim`)
 

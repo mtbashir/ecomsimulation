@@ -9,9 +9,9 @@ Each team runs a Pakistani direct-to-consumer e-commerce brand in **Personal Car
 Home Essentials**. Teams compete for one shared demand pool. Two AI-controlled
 incumbents hold the balance of the market and respond to team behaviour.
 
-At Round 5 a **second market** opens (Quick Commerce). See `03-core-mechanisms.md`.
+A second market, Quick Commerce, was designed (`03-core-mechanisms.md`) and not built.
 
-- **Rounds:** 10 (Round 1 unscored practice, Rounds 2–10 scored)
+- **Rounds:** 12 as built, all scored (the design had 10)
 - **Round = 1 simulated month**
 - **Currency:** PKR
 - **Teams:** 6–10, plus 2 AI incumbents
@@ -276,7 +276,7 @@ catalogue mix, before price or campaigns. Who a store wins decides what it sells
 | Index | 1.00 | 1.05 | 1.18 | 0.92 | 0.95 | 1.30 | 1.45 | 0.88 | 1.10 | 1.22 | 1.00 | 1.15 |
 
 Round 3 = Ramadan build-up. Round 6–7 = 11.11 / Black Friday. Round 10 = year-end.
-Teams are told the index shape only if they buy **MR-01**.
+Teams see the next three months of it if they buy **MR-01**.
 
 ## Customer segments
 
@@ -288,7 +288,8 @@ Teams are told the index shape only if they buy **MR-01**.
 | Deal Hunters | 15% | **Very high** | Low | Low | **Very low** |
 | Premium/Gifting | 7% | Very low | **Very high** | High | Medium |
 
-Segment weights are hidden. Teams learn them by buying **MR-06**.
+Segment weights are hidden. Teams learn them by buying **MR-06**. In new games it shows the
+prices each segment accepts, because that is what demand reads on the positioning rules.
 
 Deal Hunters exist to punish discount-led strategies: they convert well, destroy
 margin, and almost never repeat. This is the sim's main trap.

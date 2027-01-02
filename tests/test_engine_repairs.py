@@ -386,21 +386,46 @@ def test_a_blank_headcount_is_the_default():
     assert f.headcount == founding.Founding().headcount and f.headcount["cs"] == 4
 
 
-def test_a_headcount_saved_before_the_check_cannot_make_money(tmp_path):
-    """-5 agents once paid the store five salaries a month."""
+def test_a_saved_headcount_out_of_range_runs_on_the_default(tmp_path):
     p = P.load()
-    for saved, ran in ((-5, 0), (999, 50), ("x", 4), (None, 4), (float("nan"), 4)):
+    for saved, ran in ((-5, 4), (999, 4), ("x", 4), (None, 4), (float("nan"), 4), (0, 0), (50, 50)):
         f = founding.Founding.default(p)
         f.headcount = {"cs": saved}
         assert founding.standing_choices(f)["10.1"] == ran
+        draft = service.founding_from_dict({"headcount": {"cs": saved}}, p)
+        assert draft.headcount["cs"] == ran and not founding.validate(draft, p)
     con = _web(tmp_path / "g.db", cs=-5)
     w = _run(con)
     assert w.teams["team_01"].founding is not None       # still set up, not dropped
-    assert w.teams["team_01"].history[-1]["pnl"]["service_team"] == 0
+    assert w.teams["team_01"].history[-1]["pnl"]["service_team"] == 4 * p["cs_cost_per_agent"]
+
+
+def test_the_service_team_is_a_whole_number_up_to_500():
+    for good in (0, 7, 500.0):
+        assert service.validate("10.1", good) is None
+    for bad in (-1, 0.5, 501):
+        assert service.validate("10.1", bad)
+
+
+@pytest.mark.parametrize("on", [0, 1])
+def test_no_service_team_means_nobody_answers(on):
+    """Games begun before engine 2.16.0 kept last month's team."""
+    ctx = _play(2, {**SHOP, "10.1": 0}, _params(engine_repairs=on))[2][-1]
+    agents = ctx["cs_cost"]["team_01"] / P.load()["cs_cost_per_agent"]
+    assert (agents == 0) is bool(on) and (ctx["sla_hit"]["team_01"] == 0) is bool(on)
+
+
+def test_plan_targets_must_be_ordinary_numbers():
+    from werkzeug.datastructures import MultiDict
+    p = P.load()
+    for name in ("target_cac", "target_repeat_share"):
+        f = service.founding_from_form(MultiDict({name: "nan"}), p)
+        assert any("target" in e for e in founding.validate(f, p))
+        saved = service.founding_from_dict({name: float("inf")}, p)
+        assert getattr(saved, name) == 0 and not founding.validate(saved, p)
 
 
 def test_a_decision_that_is_not_a_number_is_refused():
-    """"nan" passed every bound; "inf" agents stopped the month for the whole class."""
     for bad in (float("nan"), float("inf")):
         for code, value in (("3.1", bad), ("10.1", bad), ("7.1", bad), ("7.1", {"SKU-06": bad}),
                             ("7.6", {"SKU-06": bad}), ("12.6", bad), ("7.5", bad), ("2.4", bad),

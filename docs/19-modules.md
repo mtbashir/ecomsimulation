@@ -29,9 +29,9 @@ depth, or if a function loses its core lever.
 | Module | Decisions | How it is defined |
 |---|---|---|
 | `foundation` | 20 | The old Foundation preset |
-| `standard` | 33 | The old Standard preset |
-| `advanced` | 37 | The old Advanced preset (the live course) |
-| `expert` | 37 | The old Expert preset |
+| `standard` | 34 | The old Standard preset |
+| `advanced` | 38 | The old Advanced preset (the live course) |
+| `expert` | 38 | The old Expert preset |
 | `strategy` | 12 | Every function at depth 1 |
 
 The game's `preset` setting (database column, `ECOMSIM_PRESET`) now names a

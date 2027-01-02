@@ -90,9 +90,9 @@ competes for the same shoppers.{% endif %}</p>
 
 <div class="field">
 <label>Positioning tier</label>
-<p class="help">Where you sit on price and quality. This is the stickiest choice
-you will make today &mdash; moving one tier later takes three months and costs
-you most of your brand equity.</p>
+<p class="help">Where you sit on price and quality. You can change price and quality
+in any month.{% if positioning %} Your brand's standing moves more slowly: it takes about
+four months to earn.{% endif %}</p>
 {% for value, label, note in tiers %}
 <label class="check" style="margin-bottom:7px">
   <input type="radio" name="tier" value="{{ value }}"
@@ -242,9 +242,8 @@ lot of e-commerce businesses get lost.</div>
 
 <div class="field">
 <label for="cod_enabled">Cash on delivery</label>
-<p class="help">Most shoppers in this market expect it. Refusing it collapses
-your return-to-origin rate and your working capital cycle &mdash; and costs you
-a large share of your orders.</p>
+<p class="help">How most shoppers in this market expect to pay. Without it, no parcel
+is refused at the door. You are paid sooner. Fewer visitors buy.</p>
 <select id="cod_enabled" name="cod_enabled">
   <option value="on" {% if f.cod_enabled %}selected{% endif %}>
     Accept cash on delivery</option>
@@ -255,6 +254,7 @@ a large share of your orders.</p>
 
 <div class="field">
 <label for="gateway">Payment gateway</label>
+<p class="help">They all charge the same fee. What differs is how many payments succeed.</p>
 <select id="gateway" name="gateway">
 {% for value, label, note in gateways %}
   <option value="{{ value }}" {% if f.gateway == value %}selected{% endif %}>
@@ -272,10 +272,10 @@ a large share of your orders.</p>
 <div class="field">
 <label>Capital allocation <span class="note">(must total PKR
   {{ '{:,.0f}'.format(capital) }})</span></label>
-<p class="help">Inventory buys your opening stock. Marketing is a plan: the
-money stays in your cash, and your monthly budgets do the spending. Technology is
-spent over the months ahead. Reserve is what keeps you solvent when a month goes
-against you. Inventory must be 25&ndash;60% of capital, technology at most 55%,
+<p class="help">Inventory buys your opening stock. Marketing, technology and reserve
+are plans: that money stays in your cash until you spend it. On day one you pay for
+your opening stock, your platform, your own warehouse if you chose one, and any studies
+you buy. Inventory must be 25&ndash;60% of capital, technology at most 55%,
 and reserve at least 10%.</p>
 {% if launch %}
 <p class="help">On top of that opening stock you place a <b>launch order</b>: a
@@ -301,8 +301,11 @@ terms, in months 1 and 2, so it does not come out of this capital.</p>
 <div class="field">
 <label>Headcount <span class="note">(PKR {{ '{:,.0f}'.format(payroll) }} base
   payroll a month)</span></label>
-<p class="help">Who you hire on day one. Customer service headcount is the one
-that shows up fastest in your ratings.</p>
+<p class="help">{% if repairs %}Only customer service changes your results: too few people
+and your rating falls. That team starts work in month 1 and stays until you change it.
+{% else %}These numbers are for your plan. You set the customer service team each month.
+{% endif %}Marketing, operations and analytics are for your plan, and the base payroll is
+the same whatever you enter.</p>
 <div class="row">
 {% for role in ['marketing', 'ops', 'cs', 'analytics'] %}
 <div>

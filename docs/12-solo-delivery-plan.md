@@ -100,9 +100,11 @@ before any code.
 
 ### Opening a session
 
-> Read the repo at `mtbashir/ecomsimulation`, branch
-> `claude/beautiful-hypatia-d7shuu`. Check `README.md` for current status. We
-> are on burst N.
+> Read the repo at `mtbashir/ecomsimulation`, branch `modular-sim`. Check
+> `README.md` and `CHANGELOG.md` for current status.
+
+New work goes on `modular-sim`. Do not push `claude/beautiful-hypatia-d7shuu`
+unless the instructor asks: a push there redeploys the live class site.
 
 Claude will read the specs, the parameter registry and the tests, and be
 current within one turn.

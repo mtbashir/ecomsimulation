@@ -33,6 +33,13 @@ STOCHASTIC = [
     ("EV-22", 0.10, 4, {"channel_k_mult": 0.85}, 2),
 ]
 
+# What students read for each event.
+NAMES = {"EV-01": "Ramadan demand surge", "EV-02": "Price cut by a large rival",
+         "EV-03": "Slower supplier deliveries", "EV-04": "Dearer online ads",
+         "EV-05": "More refused cash-on-delivery parcels", "EV-07": "Well-funded new rival",
+         "EV-09": "Weaker rupee", "EV-19": "Courier disruption",
+         "EV-20": "Payment gateway outage", "EV-22": "Ad platform policy change"}
+
 # Games on engine_repairs: these two hit one gateway or one channel, drawn when
 # they fire, and only the teams using it feel them.
 TARGETED = {"EV-20": ("gateway_success_mult", ("A", "B", "C")),

@@ -476,7 +476,7 @@ S["s11-tk-sim"] = tsec("s11-tk-sim", "#ffffff", "In the simulation", "The toolki
 What the simulation does not model: Andromeda's creative-led delivery (creative quality comes from the production budget, 3.8, and audiences from the campaign settings, 3.10, scored against buyer profiles fixed for the whole game), Google's AI answers, and Shopify's own tools. Targeting effects are capped, and a broad campaign is the neutral baseline, so careful aiming helps without being the whole answer &mdash; much as the real platforms now argue.
 
 These are the simulation's assumptions, not market data.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 TOOLKIT_ORDER = ["s11-tk-part",
                  "s11-shop", "s11-shop-system", "s11-shop-speed", "s11-shop-data", "s11-shop-search",

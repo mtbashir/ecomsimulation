@@ -20,6 +20,7 @@ from ..decisions import LOAN_DECISIONS, REGISTRY, RETURN_DECISION, Resolver
 from ..learning_modules import get_module
 from ..engine import run_round
 from ..io_csv import LIST_DECISIONS
+from ..modules.m02_events import NAMES as EVENT_NAMES
 from . import db
 
 PURCHASE = "7.1"           # stock to buy: a total, or units product by product
@@ -132,8 +133,10 @@ def price_memory(con, params, month: int | None = None) -> bool:
 
 def rule_notes(con, params, budget: dict, price: dict, month: int | None = None) -> dict:
     """What to add to each decision's text for the rules this game runs on."""
+    from .handbook import STANDING
     on = ([budget] if shopper_budget(con, params, month) else []) + (
-        [price] if price_memory(con, params, month) else [])
+        [price] if price_memory(con, params, month) else []) + (
+        [STANDING] if db.positioning_rules(con) else [])
     return {code: " ".join(d[code] for d in on if code in d) for code in {c for d in on for c in d}}
 
 
@@ -321,9 +324,11 @@ def _too_many(spec, units: float, sku: str = "") -> str:
             f"the market buys. Enter units, not rupees")
 
 
+MAX_AGENTS = 500       # in the customer service team; most stores need 3-12
+
+
 def _finite(value) -> bool:
-    """No "nan" or "inf" anywhere in a decision: float() accepts both words,
-    every bound below lets "nan" through, and it would spread to every team."""
+    """Every number in a decision is an ordinary one."""
     if isinstance(value, dict):
         return all(_finite(v) for v in value.values())
     if isinstance(value, (list, tuple)):
@@ -380,6 +385,8 @@ def validate(code: str, value) -> str | None:
         return f"{spec.name}: must be between 0% and 100%"
     if spec.kind in {"curr", "num"} and float(value) < 0:
         return f"{spec.name}: cannot be negative"
+    if code == "10.1" and (float(value) > MAX_AGENTS or not float(value).is_integer()):
+        return f"{spec.name}: must be a whole number from 0 to {MAX_AGENTS}"
     if spec.kind == "curr" and float(value) > 50_000_000:
         return f"{spec.name}: {float(value):,.0f} looks like a typo"
     return None
@@ -470,8 +477,11 @@ def founding_from_dict(d: dict, params) -> founding_mod.Founding:
     for key, value in (d or {}).items():
         if hasattr(f, key):
             setattr(f, key, value)
-    # A set-up saved before headcount was checked still has to run.
+    # A set-up saved before these were checked still has to run.
     f.headcount = {role: founding_mod.headcount(f, role) for role in founding_mod.ROLES}
+    for name in ("target_repeat_share", "target_cac"):
+        if not math.isfinite(getattr(f, name) or 0):
+            setattr(f, name, 0.0)
     return f
 
 
@@ -668,7 +678,13 @@ def handbook_page(con) -> dict:
                 if g["open_round"] else set())
     notes = rule_notes(con, params, hb.BUDGET_TRADEOFF, hb.PRICE_TRADEOFF)
     groups: dict[str, list] = {}
+    # A game begun before these decisions existed never offers them.
+    hidden = set() if db.range_changes(con) else {assortment.DECISION}
+    if not db.positioning_rules(con):
+        hidden.add(operating.DECISION)
     for spec in sorted(REGISTRY.values(), key=_reading_order):
+        if spec.code in hidden:
+            continue
         entry = hb.ENTRIES.get(spec.code, {})
         guide = hb.GUIDES.get(entry.get("guide", ""))
         groups.setdefault(spec.group, []).append({
@@ -682,7 +698,7 @@ def handbook_page(con) -> dict:
                 filter(None, (entry.get("tradeoff"), notes.get(spec.code)))),
             "watch": entry.get("watch", ""), "mistake": entry.get("mistake", ""),
             "related": [(c, REGISTRY[c].name, handbook_anchor(c))
-                        for c in entry.get("related", []) if c in REGISTRY],
+                        for c in entry.get("related", []) if c in REGISTRY and c not in hidden],
             "guide": guide,
             "impact": hb.impact(spec.code, db.profit_scoring(con)),
         })
@@ -2056,7 +2072,7 @@ STUDY_READS = {
                        "someone else's month."),
     "MR-02": dict(kind="pkr", asks="What is the market really charging, net of promo?",
                   bears_on=["1.1", "1.5"],
-                  read="This is the average basket price across the category, "
+                  read="This is the average price of a product across the market, "
                        "after discounts. Your own price against it is your real "
                        "position - not the one on your website."),
     "MR-03": dict(kind="pct", asks="What share of the category is yours?",
@@ -2071,8 +2087,8 @@ STUDY_READS = {
                        "floor, not a figure."),
     "MR-05": dict(kind="warning", asks="What is about to happen to the category?",
                   bears_on=["7.5", "7.1", "3.1", "12.5"],
-                  read="It catches about three events in five. Silence is not "
-                       "an all-clear."),
+                  read="It catches about three planned events in five, one month "
+                       "ahead. Silence is not an all-clear."),
     "MR-06": dict(kind="segments", asks="What do the segments actually trade off?",
                   bears_on=["1.5", "1.1", "2.2", "3.4"],
                   read="The weights are what each segment cares about, and they "
@@ -2081,14 +2097,13 @@ STUDY_READS = {
                        "quality you added at a cost."),
     "MR-07": dict(kind="gap", asks="What does the market think of you, against what you deliver?",
                   bears_on=["3.9", "3.8", "7.4", "1.5"],
-                  read="Positive means you are over-promising: marketing has run "
-                       "ahead of the product and the returns and ratings will "
-                       "follow. Negative means you are under-selling something "
-                       "you already do well, which is the cheapest gap to close."),
+                  read="Positive means people expect more than you deliver. Past "
+                       "about 15%, ratings fall and returns rise the next month. "
+                       "Negative means you deliver more than people expect."),
     "MR-08": dict(kind="index", asks="Is brand spend building anything?",
                   bears_on=["3.9", "3.8"],
-                  read="Brand equity carries most of your organic traffic and it "
-                       "decays every month you do not feed it. Slow to move, "
+                  read="Brand equity brings much of your unpaid traffic, and it "
+                       "fades every month you do not feed it. Slow to move, "
                        "expensive to rebuild."),
     "MR-09": dict(kind="score", asks="What do customers say after the parcel arrives?",
                   bears_on=["10.1", "7.4", "8.3", "7.2"],
@@ -2110,29 +2125,26 @@ STUDY_READS = {
     "MR-12": dict(kind="roas", asks="What did marketing actually contribute?",
                   bears_on=["3.1", "3.2", "3.4", "3.6"],
                   read="The platforms report the number on the left for free and "
-                       "over-attribute it by about a third. The number on the "
-                       "right is what your marketing really returned. Budgets "
-                       "set on the free number are set on someone else's "
-                       "marketing material."),
-    "MR-13": dict(kind="pct", asks="Where do you rank on the marketplace?",
+                       "over-state it by about a third. The number on the "
+                       "right is your net revenue for each rupee of marketing."),
+    "MR-13": dict(kind="pct", asks="How big are you beside the other teams?",
                   bears_on=["4.1", "1.1", "1.5"],
-                  read="Only means anything while you are listed."),
-    "MR-14": dict(kind="index", asks="Is the creative any good, before you back it?",
+                  read="Your share of all the teams' net revenue. You get a "
+                       "reading only while you are listed on the marketplace."),
+    "MR-14": dict(kind="index", asks="Is your creative good enough to back with more ads?",
                   bears_on=["3.8", "3.1", "11.5"],
-                  read="Twenty thousand to find out before you spend four hundred "
-                       "thousand pushing it. Creative quality multiplies every "
-                       "paid rupee that follows it."),
-    "MR-15": dict(kind="pct", asks="Is the courier doing what it promised?",
-                  bears_on=["8.2", "8.3", "9.1"],
-                  read="Stated service levels and actual ones are different "
-                       "numbers. In a COD market the gap between them is paid "
-                       "for twice - once in the failed delivery and again in the "
-                       "customer who does not come back."),
-    "MR-16": dict(kind="pct", asks="Why are parcels coming back?",
-                  bears_on=["7.4", "1.5", "8.5", "3.8"],
-                  read="A quality return and an expectation return need opposite "
-                       "fixes: one is the product, the other is what your "
-                       "marketing led people to expect."),
+                  read="Creative quality as it stood after that month's spending. "
+                       "It changes what every ad rupee returns, so check it before "
+                       "you raise next month's ad budgets."),
+    "MR-15": dict(kind="pct", asks="How many parcels did your couriers deliver?",
+                  bears_on=["8.3"],
+                  read="The share of parcels your couriers delivered that month. "
+                       "Every one they fail is a lost sale that comes back to you."),
+    "MR-16": dict(kind="pct", asks="How many orders are coming back?",
+                  bears_on=["7.4", "1.5", "10.4", "3.8"],
+                  read="The share of last month's deliveries sent back. Weak quality "
+                       "raises it, and so does marketing that promises more than "
+                       "the product."),
     "MR-17": dict(kind="leadtime", asks="Is the supply chain about to slip?",
                   bears_on=["7.1", "7.5", "7.2", "1.1"],
                   read="It catches about seven shocks in ten. A multiplier above "
@@ -2148,8 +2160,8 @@ STUDY_READS = {
                        "reverse."),
     "MR-19": dict(kind="dossier", asks="Everything the competition will tell you from outside.",
                   bears_on=["3.1", "1.1", "1.5", "7.5"],
-                  read="Price, share, rival spend and how much stock the field "
-                       "is sitting on. Thin cover across the field is a month "
+                  read="Price, your share, rival ad spend and how much stock the "
+                       "field is sitting on. Thin cover across the field is a month "
                        "somebody runs out; deep cover is a month somebody "
                        "discounts."),
     "MR-20": dict(kind="index", asks="Could you actually run quick commerce?",
@@ -2157,6 +2169,33 @@ STUDY_READS = {
                   read="Readiness is delivery speed and stock depth together. "
                        "Entering without both is a promise you will break in "
                        "public."),
+}
+
+
+# The same studies in a game on engine_repairs, where they measure more: their
+# question, and how to read the answer. A reading bought on the older rules
+# keeps the words above (_finding tells them apart by what the reading holds).
+NEW_STUDY_READS = {
+    "MR-06": ("How high a price does each segment accept?",
+              "Prices are against what the market charges. The first is the most a "
+              "segment pays a brand it does not know, the second the most it pays one "
+              "that has earned its standing. Above it, more leave the further you go. "
+              "The other columns are how strongly each thing moves that segment: "
+              "compare down a column, not across."),
+    "MR-12": ("How much extra did your ads sell?",
+              "Extra net revenue in that month for each rupee of Meta, Google and "
+              "TikTok ads: the month as it was, against the same month with no ads. "
+              "Later repeat orders and brand effects are not counted."),
+    "MR-13": ("How many of the marketplace's shoppers do you win?",
+              "Price and rating decide your rank, and your rank decides your share of "
+              "the marketplace's visitors. You get a reading only while you are listed."),
+    "MR-15": ("Did your couriers deliver what they state?",
+              "Couriers state the share of parcels they deliver. Some months they "
+              "deliver less, and every failed parcel is a lost sale that comes back to you."),
+    "MR-16": ("Why are parcels coming back?",
+              "Each reason needs its own fix. Quality returns need a better product. "
+              "Returns because marketing promised more need a better product or less "
+              "promise. Your returns policy moves all three."),
 }
 
 
@@ -2180,6 +2219,9 @@ def _finding(code: str, payload: dict, params, history: dict | None,
         "bears_on": [{"code": c, "name": REGISTRY[c].name}
                      for c in meta["bears_on"] if c in REGISTRY],
     }
+    if code in NEW_STUDY_READS and any(
+            payload.get(k) for k in ("basis", "listed", "stated", "parts")):
+        out["asks"], out["read"] = NEW_STUDY_READS[code]
     if out["no_data"]:
         out["headline"] = "No data"
         out["detail"] = ("Nothing to measure yet - this study needs the "
@@ -2219,17 +2261,13 @@ def _finding(code: str, payload: dict, params, history: dict | None,
                           "hot": v > 1.05, "cold": False} for m, v in months]
     elif kind == "warning":
         warn = payload.get("warning")
-        out["headline"] = (f"{warn['event']} expected in month {warn['round']}"
+        out["headline"] = (f"{EVENT_NAMES.get(warn['event'], warn['event'])} expected in "
+                           f"month {warn['round']}"
                            if warn else "Nothing flagged")
         out["quiet"] = warn is None
     elif kind == "segments" and payload.get("basis") == "positioning":
         segs = payload["segments"]
         out["headline"] = f"{len(segs)} segments, with the prices they accept"
-        out["read"] = ("Prices are against what the market charges. The first is the most a "
-                       "segment pays a brand it does not know, the second the most it pays one "
-                       "that has earned its standing. Above it, more leave the further you go. "
-                       "The other columns are how strongly each thing moves that segment: "
-                       "compare down a column, not across.")
         out["segment_prices"] = [
             {"name": s["name"], "share": f"{s['share']:.0%}",
              "repeat": f"{s['repeat_propensity']:.2f}x",
@@ -2262,10 +2300,6 @@ def _finding(code: str, payload: dict, params, history: dict | None,
                               "Normal cover across the field")
     elif kind == "roas" and payload.get("basis") == "incremental":
         free = (history or {}).get("roas_reported")
-        out["asks"] = "How much extra did your ads sell?"
-        out["read"] = ("Extra net revenue in that month for each rupee of Meta, Google and "
-                       "TikTok ads: the month as it was, against the same month with no ads. "
-                       "Later repeat orders and brand effects are not counted.")
         out["headline"] = (f"PKR {value:.2f} extra per rupee of ads" if value > 0
                            else "The ads added no sales that month")
         out["compare"] = ({"label": "What the platforms report", "value": f"{free:.2f}x",
@@ -2302,7 +2336,6 @@ def _finding(code: str, payload: dict, params, history: dict | None,
         out["headline"] = f"{value:.2f}"
 
     if payload.get("listed"):
-        out["asks"] = "How many of the marketplace's shoppers do you win?"
         out["verdict"] = (f"Your share of the marketplace's visitors. Your listing ranks "
                           f"{payload['rank']} of {payload['listed']} listed teams.")
     if payload.get("stated"):
@@ -2377,7 +2410,8 @@ def research_desk(con, team_id: str) -> dict:
             "code": code, "name": s["name"], "price": float(s["price"]),
             "tier": s["tier"], "lag": int(s["lag_rounds"]),
             "band": float(s["error_band"]), "min_round": min_round,
-            "asks": STUDY_READS.get(code, {}).get("asks", s["note"]),
+            "asks": (NEW_STUDY_READS[code][0] if db.engine_repairs(con) and code in NEW_STUDY_READS
+                     else STUDY_READS.get(code, {}).get("asks", s["note"])),
             "owned": code in seen,
             "ordered": code in ordered,
             "locked": locked,
@@ -2783,6 +2817,8 @@ def operations_guide(con) -> dict:
                      ("Restocking fee", params["policy_mult_restocking"])],
         "quality_coef": params["return_quality_coef"],
         "write_off": 1 - params["resell_rate"],
+        # Only a game on the repairs charges what is lost on refused parcels.
+        "refused_loss": 1 - params["rto_recovery"] if db.engine_repairs(con) else 0.0,
         "capacity": 6000, "capacity_3pl": 4000,
         "suppliers": params.suppliers,
         "weeks": {t: 52 / t for t in measures["turns"][2]},

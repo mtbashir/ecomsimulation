@@ -20,6 +20,8 @@ def run(world, params, resolved, ctx) -> None:
             + ctx["returned_orders"][tid] * params["backlog_return_coef"]
         )
         agents = int(d.get("10.1", team.cs_agents) or team.cs_agents)
+        if ctx.get("engine_repairs") and d.get("10.1") == 0:
+            agents = 0          # nobody, as entered, not last month's team
         team.cs_agents = agents
         capacity = agents * params["agent_capacity"] * params["round_months"]
         if "ai_cs" in team.capabilities:

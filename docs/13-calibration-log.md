@@ -29,6 +29,27 @@ reasoned argument.
 
 ## Entries
 
+### 2027-01-02 · event_severity: 1.0, measured and not changed (engine 2.16.0)
+
+**Basis:** `validate.py` on the rules new games use, with `engine_repairs`, 200 games. Six
+events that changed nothing, or only cash, now act, so I12 fails.
+
+| Event strength | I12: average score change (limit 8) | I12: rank correlation | I7: selective research against none | Runs that drew credit |
+|---|---|---|---|---|
+| 1.0 (in force) | 11.4, fails | 0.99 | +0.15, passes | 39% |
+| 0.75 | 8.4, fails | 0.98 | -0.36, fails | 31% |
+| 0.5 | 5.5, passes | 0.99 | -0.69, fails | 25% |
+| 1.0, without the repairs | 7.7, passes | 0.98 | -0.86, fails | 86% |
+
+Weaker events pass I12 but fail I7: with less to warn about, research pays for less.
+
+**Confidence:** high on the figures. The limit and the strength are the instructor's choice
+and have not been changed.
+
+**Invalidated by:** any change to events, studies or scoring.
+
+**Downstream:** I7, I12, and how often teams need the loan.
+
 ### 2027-01-01 · price memory: twelve new parameters (engine 2.15.0)
 
 `price_memory_strength` 6.0, `price_memory_months` 12, `price_slow_part` 0.14,

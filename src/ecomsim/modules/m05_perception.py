@@ -60,7 +60,7 @@ def _creative_quality(team, params, resolved) -> None:
     gain = params["creative_kappa"] * (spend / params["creative_ref_spend"]) ** 0.5
     cq = team.creative_quality * (1 - params["creative_decay"]) + gain
 
-    # AI creative raises the floor and caps the ceiling: cheap and good enough,
+    # AI creative caps quality when little is spent, and adds none: good enough,
     # never excellent (docs/01 G11).
     if "ai_creative" in team.capabilities and spend < params["creative_ref_spend"]:
         cq = min(cq, params["ai_creative_ceiling"])

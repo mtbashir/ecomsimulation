@@ -78,16 +78,29 @@ Gaining 1.25 points is half-way from level to full, so it earns 5.25.</p>{% endi
 
 <section id="months">
 <h2>3 &middot; Which months count</h2>
-<p>Most measures are taken across the whole run, and <b>later months count
+{% if profit %}<ul>
+  <li><b>About 50 points treat the year as a whole.</b> Contribution, profit, both margins,
+    orders that paid, repeat orders, lifetime value against acquisition cost, stock turns and
+    months in profit. A rupee earned in month 2 counts as much as one earned in month 12.</li>
+  <li><b>24 points give later months more weight.</b> Delivery success, service level, refused
+    and returned parcels, net profit margin and decision quality. Each month's weight is its
+    number out of 78, so month 12 carries about 15% and month 1 about 1%.</li>
+  <li><b>26 points read the end.</b> Revenue growth compares your last month with your first.
+    Market share is the average of your last three months. Active customers, NPS and the loan
+    you owe are read as they stand at the end.</li>
+</ul>
+<p>Gross margin and contribution margin are the year's profit over the year's revenue, so a
+fat margin in a tiny month cannot lift the score.</p>
+{% else %}<p>Most measures are taken across the whole run, and <b>later months count
 more</b>: each month's weight is its number out of 78, so month 12 carries
 about 15% and month 1 about 1%. A weak start can be recovered; a strong start
 thrown away cannot.</p>
 <p>Margins are the margins of the whole period &mdash; total profit over total
 revenue &mdash; not an average of monthly percentages, so a fat margin on a tiny
 month cannot lift the score. Revenue growth compares your last month with your
-first. Active customers, NPS and {{ "the loan you owe" if profit else "runway and cash" }} are read <b>as they stand at the
+first. Active customers, NPS and runway and cash are read <b>as they stand at the
 end</b>.</p>
-</section>
+{% endif %}</section>
 
 <section id="pillars">
 <h2>4 &middot; Every measure, and the decisions that move it</h2>
@@ -137,7 +150,7 @@ entry, which says how - and what it costs elsewhere.</p>
     damage are 70.</p></div>
   <div><h3>Harvesting at the end</h3>
     <p>Cutting marketing in the last months lifts the margin for a moment, but
-    the final months carry the most weight, revenue falls against your first
+    {% if profit %}some measures count the final months most{% else %}the final months carry the most weight{% endif %}, revenue falls against your first
     month, and the customer base shrinks.</p></div>
   {% if profit %}<div><h3>Giving up, or going under</h3>
     <p>A month selling under a twentieth of what the middle team sold is not trading:

@@ -134,6 +134,10 @@ rather than arbitrary.
 
 Event severity scales by `EVENT_SEVERITY` (default 1.0, green 0.5–1.6).
 
+**As built.** An event holds its multipliers and its length. It applies to every team,
+except that in games on `engine_repairs` EV-20 hits one gateway and EV-22 one ad channel.
+`docs/09-event-library.md` lists each event, and what it does in older games.
+
 ---
 
 ## M3 — Supply arrival & inventory
@@ -211,7 +215,10 @@ and not refunded. `WITHDRAWN = {"dyn_pricing"}` removes dynamic pricing from
 every team's projects and capabilities at the start of M4 and blocks new builds;
 the app refunds what was paid (`service.withdrawn_refunds`, paid by M15 as
 `tech_refund`). Effects read downstream: forecasting in M3, AI creative in M5,
-recommendations in M9, AI customer service in M13.
+recommendations in M9, AI customer service in M13. Each effect is fixed (7% larger
+orders, 40% less forecast error, 2.5 times agent capacity, a creative cap of 0.75 when
+creative spend is under PKR 300,000), so the drawn benefit and the obsolescence factor
+reach only the first live month of 11.1.
 
 ---
 
@@ -235,8 +242,8 @@ CQ[t] = CQ[t-1] × 0.85 + κ × (creative_spend[t] / REF_CREATIVE)^0.5
 ```
 
 `κ = 0.22`, `REF_CREATIVE = 300_000`. If AI-creative (11.5) is active,
-`CQ = min(CQ, 0.75)` unless creative_spend exceeds `REF_CREATIVE` — the module
-raises the floor and caps the ceiling.
+`CQ = min(CQ, 0.75)` when creative_spend is under `REF_CREATIVE`. The module caps the
+ceiling and adds no quality.
 
 ### Actual scores
 
@@ -280,6 +287,10 @@ Consequences, applied with the stated lag:
 
 Use `G = max(G_q, G_v, G_d)` for over-promising and `min(...)` for
 under-marketing. The worst gap governs.
+
+**As built.** In games on `engine_repairs` the two `G < -0.15` rows do not apply, and the
+repeat and brand rows land as written. In older games the traffic row applies. The CAC row
+was never built.
 
 ---
 
@@ -334,6 +345,9 @@ customers as an affiliate cohort and M14 pays commission only on their sales.
 sessions_organic[t] = ORG_BASE × (0.4 + 0.6·BE) × (1 + 0.25·ln(1 + active_customers/REF_CUST))
                       × (1 + 0.3·(ux_score - 0.5))
 ```
+
+**As built** the customer term is left out: organic visits follow brand equity and the site.
+Returning customers' visits are counted on their own line.
 
 ### Marketplace
 
@@ -602,8 +616,12 @@ recovered   = returns[t] × RESELL_RATE          RESELL_RATE = 0.78
 ```
 
 `policy_mult`: free returns 1.35, customer pays 0.85, restocking fee 0.70.
-Free returns raise return rate **and** raise conversion and repeat rate. The
-net is genuinely ambiguous and depends on margin — which is the point.
+The design had free returns also raise conversion and repeat rate. **As built** the policy
+changes the return rate, and through it the service team's work, and nothing else.
+
+**As built, games on `engine_repairs`:** returned units are counted product by product. The
+78% that can be resold go back on the shelf the next month and the rest are written off at
+what they cost.
 
 ---
 
@@ -641,6 +659,10 @@ new_customers[t] = new_orders[t] / FIRST_ORDER_UNITS
 ```
 
 New cohort `t` is stamped with the channel mix that acquired it.
+
+**As built, games on `engine_repairs`:** the ledger books the same repeat orders that M7
+counted as demand, after price memory and over-promising have taken their share. An order
+lost to either is never booked as a new customer's.
 
 ---
 
@@ -720,7 +742,7 @@ Cash is where most teams actually fail, so the timing must be explicit.
 | Flow | Timing |
 |---|---|
 | Prepaid orders | Gateway settles T+3 days → same round |
-| COD orders | Courier remits T+12 to T+21 days → **next round** |
+| COD orders | Courier remits after 16 days, whichever courier → about half **next round** |
 | Marketplace | Payout T+15 → next round |
 | Supplier — advance | At PO placement |
 | Supplier — 30d | Next round |

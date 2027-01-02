@@ -31,14 +31,14 @@ GROUP_INTROS = {
           "from people who bought before.",
     "G7": "Stock: what you buy, from whom, and how much you keep in reserve. Cash "
           "sits here more than anywhere else.",
-    "G8": "Getting the order to the door. Speed, reliability and cost pull in "
-          "different directions, and a failed delivery is a return.",
+    "G8": "Getting the order to the door. A more reliable courier costs more, and "
+          "a failed delivery is a lost sale.",
     "G9": "How customers pay, and when the money reaches you. In Pakistan this "
           "decides your working capital as much as your conversion.",
     "G10": "What happens after the sale: questions, complaints, returns. It shows "
            "up in churn and ratings a month later.",
-    "G11": "Technology you build. Expensive, slow, uncertain - and worth more the "
-           "earlier you commit.",
+    "G11": "Technology you build. You pay in full when you start, wait for the "
+           "build, and it may not work.",
     "G12": "Evidence and intent: what you pay to learn, and what you tell the "
            "board you are trying to do.",
 }
@@ -182,9 +182,9 @@ ENTRIES = {
         guide="marketing"),
     "3.9": dict(
         does="Awareness advertising with no direct response. Builds brand equity, "
-             "which drives organic traffic and makes paid traffic cheaper.",
+             "which brings visits you do not pay for.",
         tradeoff="Pays back slowly: most of this month's effect lands over the "
-                 "next two or three months, and it fades if you stop.",
+                 "next two months, and it fades if you stop.",
         watch="Brand equity and organic sessions over several months, not one.",
         mistake="Judging it in the month you spend it. Teams that cut it look best "
                 "early and worst by the second half.",
@@ -264,8 +264,8 @@ ENTRIES = {
     "7.2": dict(
         does="Chooses who makes your stock. Suppliers differ in cost, quality, lead "
              "time and minimum order size. The cheapest makes a visibly worse "
-             "product: more comes back, ratings slip and your brand's standing "
-             "falls. Spending on quality checks wins part of it back.",
+             "product: more comes back and ratings slip. Spending on quality "
+             "checks wins part of it back.",
         tradeoff="Cheap stock arrives slowly in large batches, tying up cash and "
                  "leaving you exposed if anything disrupts supply. Fast stock costs "
                  "more per unit.",
@@ -315,32 +315,35 @@ ENTRIES = {
                 "of capacity.",
         related=["8.3"]),
     "8.3": dict(
-        does="How deliveries are split between couriers. Couriers differ in cost, "
-             "speed, success rate, rural reach and how quickly they pay you COD "
-             "cash. Shares must add up to 100%.",
-        tradeoff="Speed and reliability cost more per order; a cheap courier fails "
-                 "more deliveries, and every failed delivery is a return you paid "
-                 "for twice.",
-        watch="Delivery success, RTO rate, delivery perception and cash timing.",
+        does="How deliveries are split between couriers. Cost per order and delivery "
+             "success change your results. Days, rural reach and how soon a courier "
+             "pays you cash on delivery are for information: in the simulation they "
+             "change nothing. Shares must add up to 100%.",
+        tradeoff="A reliable courier costs more per order. A cheap one fails more "
+                 "deliveries, and each failure loses the sale and still costs you "
+                 "the delivery.",
+        watch="Delivery success, and delivery cost per order.",
         mistake="Choosing on cost per order alone. Count the failed deliveries "
                 "before calling a courier cheap.",
         related=["9.1", "8.2"]),
     "8.5": dict(
         does="What the order looks like when it arrives.",
-        tradeoff="Better packaging lifts repeat purchase and cuts damage, at a "
-                 "higher cost on every order.",
-        watch="Repeat order share and rating.",
+        tradeoff="Better packaging lifts your rating, and a better rating keeps more "
+                 "customers. It costs more on every order. It does not change damage "
+                 "or returns.",
+        watch="Rating, then repeat order share.",
         mistake="Premium unboxing on a price-led range whose buyers do not come "
                 "back for the box.",
         related=["6.1", "1.5"]),
     "9.1": dict(
         does="Whether customers can pay cash on delivery - how most Pakistani "
              "shoppers expect to pay.",
-        tradeoff="COD wins orders. It also means parcels refused at the door, and "
-                 "cash that reaches you weeks after you ship.",
+        tradeoff="Cash on delivery turns more visitors into buyers. It also means "
+                 "parcels refused at the door, and cash that reaches you about two "
+                 "weeks later.",
         watch="Orders, RTO rate, COD receivable and cash.",
-        mistake="Switching it off to fix returns. You fix the returns by losing "
-                "most of the orders.",
+        mistake="Switching it off to fix refusals without counting the orders you "
+                "lose.",
         related=["9.2", "8.3"]),
     "9.2": dict(
         does="A discount for paying online instead of COD.",
@@ -350,16 +353,15 @@ ENTRIES = {
         mistake="A discount so large it costs more than the refusals it prevents.",
         related=["9.1", "9.3"]),
     "9.3": dict(
-        does="Who processes online payments. Gateways differ in success rate and "
-             "fee.",
-        tradeoff="A failed payment is a lost order, so the success rate matters "
-                 "more than the fee.",
+        does="Who processes online payments. Gateways differ in how many payments "
+             "succeed. They all charge the same fee.",
+        tradeoff="A failed payment is a lost order, so compare the success rates.",
         watch="Conversion rate.",
-        mistake="Picking the lowest fee and losing more in failed checkouts than "
-                "the fee saved.",
+        mistake="Expecting a lower fee from the gateway that fails most often. There "
+                "is none.",
         related=["9.1", "9.2"]),
     "10.1": dict(
-        does="Agents handling calls, chat and complaints.",
+        does="Agents handling calls, chat and complaints. Enter a whole number.",
         tradeoff="Each agent is a fixed monthly cost; too few and response times "
                  "slide.",
         watch="Service backlog now; churn and rating a month later.",
@@ -368,9 +370,10 @@ ENTRIES = {
         related=["11.4", "6.1"]),
     "10.4": dict(
         does="Who pays when a customer sends something back.",
-        tradeoff="Free returns convert best and invite the most returns; a "
-                 "restocking fee cuts returns and weakens conversion.",
-        watch="Return rate, conversion rate, rating.",
+        tradeoff="Free returns bring the most parcels back and a restocking fee the "
+                 "fewest. Each return adds a little to your service team's work. The "
+                 "policy does not change how many visitors buy.",
+        watch="Return rate and service backlog.",
         mistake="Offering free returns on the products that come back most.",
         related=["7.4", "9.1"]),
     "10.5": dict(
@@ -390,18 +393,17 @@ ENTRIES = {
                 "month later.",
         related=["1.1", "1.5", "8.5", "3.9"]),
     "11.1": dict(
-        does="Builds a 'customers also bought' engine. Lifts average order value "
-             "once it is live.",
+        does="Builds a 'customers also bought' engine. Orders are worth about 7% "
+             "more once it is live.",
         tradeoff="Capex paid up front, a build period, a monthly running cost, and "
-                 "a chance the build fails. Built early it is worth more; the same "
-                 "system built late delivers less.",
+                 "a chance the build fails.",
         watch="AOV after it goes live; capex and technology cost in the P&L.",
-        mistake="Committing late, once the case is certain, and getting a fraction "
-                "of the benefit.",
+        mistake="Starting it in the last months, when too few are left to earn the "
+                "cost back.",
         related=["1.2", "5.1"]),
     "11.2": dict(
-        does="Builds sharper demand forecasting: fewer stock-outs and less dead "
-             "stock for the same cover.",
+        does="Builds sharper demand forecasting. It cuts forecast error by about 40%: "
+             "fewer stock-outs and less dead stock for the same cover.",
         tradeoff="Capex, a build period, a running cost and a real chance of "
                  "failure - against inventory that works harder every month after.",
         watch="Forecast error, in-stock rate, weeks of cover.",
@@ -417,18 +419,21 @@ ENTRIES = {
         mistake="Looking for it on the form: price your products yourself under 1.1.",
         related=["1.1", "2.2"]),
     "11.4": dict(
-        does="Automated first-line support for routine contacts.",
-        tradeoff="Fast to build and likely to work; it handles routine contacts, "
-                 "not every complaint.",
+        does="Automated first-line support. Each agent can answer 2.5 times as many "
+             "contacts.",
+        tradeoff="Fast to build and likely to work, with a monthly running cost. It "
+                 "multiplies your team, so with no agents it answers nothing.",
         watch="Service backlog and CS cost.",
         mistake="Cutting the whole human team the month it goes live.",
         related=["10.1"]),
     "11.5": dict(
-        does="Machine-generated ad creative.",
-        tradeoff="Cheaper and faster than a production shoot, and caps how good "
-                 "your creative can get.",
+        does="Machine-generated ad creative. It adds no creative quality of its own.",
+        tradeoff="A build cost and a monthly cost. In any month you spend under PKR "
+                 "300,000 on creative, your creative quality cannot go above 0.75 out "
+                 "of 1.",
         watch="Creative quality and CTR.",
-        mistake="Treating it as a replacement for all creative spend.",
+        mistake="Buying it and cutting the creative budget. Creative quality comes from "
+                "the budget.",
         related=["3.8"]),
     "12.1": dict(
         does="Studies you commission on the Research page. Each answers one "
@@ -645,7 +650,7 @@ SCORE_IMPACT = {
     "8.3": [
         ("delivery", "+", "The only lever: delivery success is your couriers' rates, "
                           "weighted by your mix."),
-        ("nps", "+", "Delivery is a fifth of what customers judge."),
+        ("nps", "+", "Reliable delivery lifts your rating."),
         ("cm_pre", "-", "A dearer courier costs more per order - but a failed delivery ships "
                         "both ways and loses the sale."),
     ],
@@ -655,9 +660,9 @@ SCORE_IMPACT = {
     ],
     "9.1": [
         ("leak", "+", "With cash on delivery off, nothing is refused at the door."),
-        ("order_growth", "-", "Most shoppers here expect to pay on delivery; switching it off "
-                              "loses them."),
-        ("free_cash", "+", "Cash-on-delivery money reaches you days after delivery."),
+        ("order_growth", "-", "Most shoppers here expect to pay on delivery; switch it off "
+                              "and fewer visitors buy."),
+        ("free_cash", "+", "With it off, you are paid sooner."),
     ],
     "9.2": [
         ("leak", "+", "Fewer customers pay on delivery, and fewer of those refuse."),
@@ -666,7 +671,6 @@ SCORE_IMPACT = {
     ],
     "9.3": [
         ("order_growth", "+", "A failed payment is a lost order."),
-        ("cm_pre", "-", "Gateway fees are paid on every online payment."),
     ],
     "10.1": [
         ("nps", "+", "Tickets answered on time lift rating and NPS. One agent covers about "
@@ -674,8 +678,8 @@ SCORE_IMPACT = {
         ("ebitda", "-", "Each agent is a monthly cost."),
     ],
     "10.4": [
-        ("order_growth", "+", "A generous policy converts better."),
         ("leak", "-", "A generous policy invites more returns."),
+        ("nps", "-", "Every return adds work for your service team."),
         ("gm", "-", "Returns that cannot be resold are written off."),
     ],
     "10.5": [
@@ -700,7 +704,8 @@ SCORE_IMPACT = {
         ("free_cash", "-", "Built with cash up front, and it may not work."),
     ],
     "11.5": [
-        ("ltv_cac", "+", "Cheaper creative to test makes ads go further."),
+        ("ltv_cac", "-", "It caps your creative quality when you spend under PKR 300,000 on "
+                         "creative, so ads can work less hard."),
         ("free_cash", "-", "Built with cash up front, and it may not work."),
     ],
     "12.1": [
@@ -732,6 +737,11 @@ NOW = {"ebitda": "profit", "share_pp": "share_held", "order_growth": "volume",
 # Added to an entry's trade-off, and to the help on the decisions form, only in
 # games with the rule: BUDGET_ with a shopper budget, PRICE_ with price memory
 # (service.rule_notes).
+STANDING = {
+    "3.9": "It is also one of the five things that earn your brand's standing, which "
+           "decides how high a price shoppers accept from you.",
+    "7.2": "A weaker product also lowers your brand's standing.",
+}
 BUDGET_TRADEOFF = {
     "1.1": "Shoppers bring a budget to each category, so the products you sell in it "
            "set how many items each order holds.",

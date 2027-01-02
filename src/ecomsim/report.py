@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import funnel, mix, naming
 from .charts import CSS_TOKENS, sparkline
+from .modules.m02_events import NAMES as EVENT_NAMES
 
 # (label, key, format, up_is_good). The last field is not decoration: a rising
 # CAC and a rising debt balance are both bad news, and colouring them green
@@ -808,7 +809,7 @@ def render(team, round_: int, out_dir: str | Path, scorecard: dict | None = None
                        f'<div class="n">{missed:,.0f}</div><div class="u">orders</div></div>')
     events = record.get("events") or []
     events_html = (f'<p class="ev"><strong>Events this round:</strong> '
-                   f'{", ".join(events)}</p>') if events else ""
+                   f'{", ".join(EVENT_NAMES.get(e, e) for e in events)}</p>') if events else ""
     score_html = ""
     scorecard_section = ""
     if scorecard:

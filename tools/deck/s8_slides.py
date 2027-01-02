@@ -327,7 +327,7 @@ Returns (10.4): the policy multiplies the return rate; free returns also make bu
 Who stays: each acquisition channel's cohort has its own churn (Session 7); an experience below a 4-star rating raises next month's churn.
 
 Real founders estimate such numbers from their own customer data; these are the simulation's assumptions.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 tests8 = [("All default", "33.0%", "34,571", "83", "4.77m"),
           ("CRM Rs 400k", "41.9%", "37,150", "83", "3.22m &nbsp;(&minus;1.55m)"),
@@ -348,7 +348,7 @@ Service team cut to 2: tickets piled up, NPS fell from 83 to 49 and 751 customer
 Free returns cost 1.72m in returns with no extra orders in this test (these teams were limited by traffic, not by shoppers' doubts); a restocking fee saved 0.52m. Ratings, NPS and active customers were unchanged by the returns policy in this run.
 
 Results depend on each team's customers, prices and traffic; these are directions, not forecasts.""",
-  footer="Simulation test run, six teams, months 7&ndash;12, all else default &middot; not market data")
+  footer="Simulation test run, six teams, months 7&ndash;12, all else default &middot; Fall-2026 game &middot; not market data")
 
 S["checks"] = sec("checks", "#fdeceb", "Before month 7 runs", "Four questions before you decide",
   grid([

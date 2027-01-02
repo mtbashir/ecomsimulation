@@ -65,7 +65,7 @@ meaningful debrief across more than ~16 decision sets in a class session.
 
 **As built (October 2026):** the registry holds **39 decisions**
 (`ecomsim/decisions.py`, listed in full in `01-decision-list.md`). Enabled per
-preset: foundation 20, standard 33, advanced 37, expert 37 - the expert
+preset: foundation 20, standard 34, advanced 38, expert 38 - the expert
 extensions below were never built, and dynamic pricing (11.3) is in no preset
 since its withdrawal. The live course runs *advanced*. The rest of this section
 is the original design.

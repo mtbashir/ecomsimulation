@@ -28,7 +28,7 @@ half, the last earns full marks.</p>
 {% endfor %}
 </tbody></table>
 <p class="hint">All four come from the same two things: who you win, and whether they
-come back. Repeat share is weighted over the months, later ones more; active customers
+come back. Repeat share counts the whole game's orders together; active customers
 and NPS are read at the end of the game.</p>
 </section>
 
@@ -172,8 +172,8 @@ half, the last earns full marks.</p>
 {% for a in m[2] %}<td class="num">{% if m[3] == 'pct' %}{{ pct(a) }}{% else %}{{ '%g'|format(a) }}{% endif %}</td>{% endfor %}</tr>
 {% endfor %}
 </tbody></table>
-<p class="hint">Refused and returned parcel costs score better the lower they are. The
-months are weighted, later ones more, as everywhere on the scorecard.</p>
+<p class="hint">Refused and returned parcel costs score better the lower they are. Later
+months count more, except for stock turns, which is read over the whole game.</p>
 </section>
 
 <section class="hb card" id="ops-levers">
@@ -232,7 +232,9 @@ here, because every parcel it fails to deliver is also a sale that never lands.<
 <div class="hb-head"><div><h2>Refused and returned parcels</h2>
 <p class="hb-lead">What parcels refused at the door (shipped both ways, paid for twice) and
 customer returns (shipped back, and about {{ pct(ops.write_off, 0) }} of what comes back
-cannot be resold) cost you, as a share of revenue.</p></div></div>
+cannot be resold) cost you, as a share of revenue.{% if ops.refused_loss %} About
+{{ pct(ops.refused_loss, 0) }} of refused and failed parcels are also lost or damaged on the
+way.{% endif %}</p></div></div>
 <p><b>Refused at the door.</b> Only cash-on-delivery parcels are refused. About
 {{ pct(ops.refused[0].cod, 0) }} of orders are cash on delivery, and
 {{ pct(ops.refused[0].rto, 0) }} of those are refused. A
@@ -246,7 +248,7 @@ delivery, and fewer of those who still do refuse the parcel.</p>
   <td class="num">{{ pct(r.refused) }}</td></tr>{% endfor %}</tbody></table>
 <p class="hint">The discount is paid on every prepaid order, so weigh it against the
 refusals it saves. Switching {{ dl('9.1', 'cash on delivery') }} off ends refusals
-entirely - and most shoppers in this market with them. Late deliveries raise refusals
+entirely, but fewer visitors buy. Late deliveries raise refusals
 too: when orders pass your capacity ({{ '{:,}'.format(ops.capacity) }} a month, plus
 {{ '{:,}'.format(ops.capacity_3pl) }} for every 100% of {{ dl('8.2', 'orders shipped through
 3PL') }}), parcels slip and more are turned away.</p>
@@ -357,8 +359,8 @@ of stock bought to save a few percent - or so little that the best sellers run o
   picking, courier, refused and returned shipping, payment fees and marketplace
   commission</span></td><td>Everything that raises gross margin, plus: a
   {{ dl('8.3', 'courier mix') }} that is cheap per order and delivers; fewer refused parcels
-  ({{ dl('9.2', 'discount for paying online') }}, {{ dl('9.1', 'cash on delivery') }}); the
-  {{ dl('9.3', 'payment gateway') }} fee; how much you sell through the
+  ({{ dl('9.2', 'discount for paying online') }}, {{ dl('9.1', 'cash on delivery') }}); a
+  {{ dl('9.3', 'payment gateway') }} that fails less often; how much you sell through the
   {{ dl('4.1', 'marketplace') }}, which takes a commission; bigger baskets
   ({{ dl('1.2', 'bundles') }}, {{ dl('2.4', 'free-delivery threshold') }}) that spread the
   per-order costs.</td></tr>
@@ -399,7 +401,7 @@ only as good as your rivals let it be.{% endif %}</p>
   and segments with room to grow ({{ dl('1.3', 'range changes') }}); a rating customers
   trust; the {{ dl('4.1', 'marketplace') }} for reach.</td></tr>
 <tr><td><b>{{ "Orders in months that made a contribution" if profit else "Orders against a baseline business" }}</b></td><td>The same levers, every month, not
-  only at the end: each month counts, later ones more.</td></tr>
+  only at the end: {{ "each month that makes a contribution counts the same" if profit else "each month counts, later ones more" }}.</td></tr>
 </tbody></table>
 <p class="hint">Growth bought with deep discounts shows up here and costs you twice
 elsewhere: in margin, and in deal-driven customers who leave.</p>

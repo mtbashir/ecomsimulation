@@ -152,8 +152,8 @@ its cash cannot be submitted. Interest is charged only on what the month actuall
     sells at PKR <b class="tot-net">{{ '{:,.0f}'.format(totals.avg_net) }}</b>,
     gross margin <b class="tot-gm">{{ '{:.1%}'.format(totals.gross_margin) }}</b>.
     A deep cut on a line nobody buys is not a promotion, and the weighting says
-    so. COGS follows the sourcing choice and is what the P&amp;L charges. Which
-    products you sell was settled at founding.
+    so. COGS follows the sourcing choice and is what the P&amp;L charges.
+    {%- if range_changes %} To add or drop products, use Range changes.{% endif %}
     {%- if shelf and shelf[0].last %} Under each product: last month's units, share
     of sales and contribution before marketing (CM) - the full picture, with who
     bought each line, is under Sales by product in your report.{% endif %}

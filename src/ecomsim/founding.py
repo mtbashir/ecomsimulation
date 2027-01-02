@@ -12,6 +12,7 @@ and the balance constraints below make sure neither is fatal either.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 CATEGORIES = ["skincare", "haircare", "hygiene", "homecare", "baby"]
@@ -192,13 +193,13 @@ MAX_HEADCOUNT = 50      # people in one role on day one; the service team typica
 
 
 def headcount(f: Founding, role: str) -> int:
-    """People hired for a role. A record saved before these were checked may
-    hold anything: it is brought into range, and the default if not a number."""
+    """People hired for a role: the default if a saved record or a draft holds
+    anything but a number from 0 to MAX_HEADCOUNT."""
     try:
-        people = int(float((f.headcount or {}).get(role, DEFAULT_HEADCOUNT[role])))
-    except (TypeError, ValueError, OverflowError):
-        people = DEFAULT_HEADCOUNT[role]
-    return max(0, min(MAX_HEADCOUNT, people))
+        people = float((f.headcount or {}).get(role, DEFAULT_HEADCOUNT[role]))
+    except (TypeError, ValueError):
+        people = -1.0
+    return int(people) if 0 <= people <= MAX_HEADCOUNT else DEFAULT_HEADCOUNT[role]
 
 
 def _whole(value) -> bool:
@@ -252,6 +253,11 @@ def validate(f: Founding, params) -> list[str]:
         if not _whole(people) or not 0 <= people <= MAX_HEADCOUNT:
             errors.append(f"D0.12: {name} headcount must be a whole number from 0 to "
                           f"{MAX_HEADCOUNT} (got {people})")
+
+    for name, target in (("repeat order share", f.target_repeat_share),
+                         ("cost per new customer", f.target_cac)):
+        if not math.isfinite(target or 0):
+            errors.append(f"D0.14: the target for {name} is not a number")
 
     allocated = (f.capital_inventory + f.capital_marketing
                  + f.capital_technology + f.capital_reserve)

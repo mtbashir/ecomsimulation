@@ -8,6 +8,10 @@ This file is the contract between the outline and the engine. It says which
 decisions open in which round, which is what the instructor sets on
 `/admin/decisions` before each session.
 
+**This map was written for the Fall-2026 game.** The calendar is the instructor's choice
+and is left as it was. *What a new game changes*, below, lists what to check before using
+the map with one.
+
 ---
 
 ## The constraint that sets the schedule
@@ -82,11 +86,11 @@ returns to the supplier (`7.6`) from month 1; the Fall-2026 game has no `1.3`.
 | **4** | Building Your Online Store | R2 → R3 | `5.1` website experience · `8.5` packaging · `9.3` payment gateway | Invest in the storefront and the unboxing, and pick the gateway. Conversion rate becomes a number they own. |
 | **5** | What to Sell & How to Price It | R3 → R4 | `1.2` bundles · `2.4` free-delivery threshold · per-product discounting in `1.1` | Build three-packs, set the free-delivery bar, discount line by line. The volume-weighted average discount is the lesson. |
 | **6** | Where Will You Sell? | R4 → R5 | `4.1` sell on Daraz · `12.6` working capital loan · `12.7` extra repayment (Fall-2026: loans from month 5) | Marketplace on or off, and at what commission. Own-site margin against marketplace reach. From this month the team approves its own loan: an unapproved month has its stock order cut. |
-| **7** | How Will You Get Customers? | R5 → R6 | `3.1` Meta · `3.2` Google · `3.4` TikTok · `3.10` campaign setup · `3.6` affiliate & influencer · `3.8` creative · `3.9` brand-building | The budget they have been paying by default for five months is finally theirs. Channel CAC and channel churn differ; the cohort ledger remembers where each customer came from. Brand-building is the contrast: it buys no orders this month, decays if you stop, and carries most of the organic traffic that makes every later performance rupee cheaper. Campaign setup splits each ad budget into up to three campaigns aimed by product, age, gender, city tier, interests, language and format; the monthly report shows CTR, CPC, CVR, ROAS and CAC per campaign and says why each worked or did not. Open `3.10` in the same window as the budgets. |
+| **7** | How Will You Get Customers? | R5 → R6 | `3.1` Meta · `3.2` Google · `3.4` TikTok · `3.10` campaign setup · `3.6` affiliate & influencer · `3.8` creative · `3.9` brand-building | The budget they have been paying by default for five months is finally theirs. Channel CAC and channel churn differ; the cohort ledger remembers where each customer came from. Brand-building is the contrast: most of its effect lands one to two months later, it decays if you stop, and it brings visits nobody pays for. Campaign setup splits each ad budget into up to three campaigns aimed by product, age, gender, city tier, interests, language and format; the monthly report shows CTR, CPC, CVR, ROAS and CAC per campaign and says why each worked or did not. Open `3.10` in the same window as the budgets. |
 | **8** | Getting Customers to Come Back | R6 → R7 | `6.1` CRM & retention · `10.1` CS team size · `10.4` returns policy | Retention spend against acquisition spend. A deal-driven cohort churns at more than twice an organic one, and by now they have one. |
-| **9** | How Will You Deliver the Order? | R7 → R8 | `7.1` stock · `7.2` supplier · `7.4` QA · `7.5` safety stock · `7.6` return stock to supplier · `8.2` 3PL share · `8.3` courier mix · `9.1` COD · `9.2` prepaid discount | The Pakistan session. COD share, RTO, courier success against stated SLA, lead time and the cash tied up in it. |
-| **10** | Is Your Business Working? | R8 → R9 | Nothing new — `12.1` research is the session | No new levers. The whole session is the report, the research desk and the twenty studies. Which numbers can be trusted, which are biased, and what the platforms over-report. |
-| **11** | How Can AI Help? | R9 → R10 | `11.1` recommendations · `11.2` AI forecasting · `11.4` AI customer service · `11.5` AI creative (`11.3` dynamic pricing withdrawn) | Four AI levers with real costs and real ceilings. AI creative raises the floor and caps the ceiling; AI forecasting narrows the error band rather than shortening lead time. |
+| **9** | How Will You Deliver the Order? | R7 → R8 | `7.1` stock · `7.2` supplier · `7.4` QA · `7.5` safety stock · `7.6` return stock to supplier · `8.2` 3PL share · `8.3` courier mix · `9.1` COD · `9.2` prepaid discount | The Pakistan session. COD share, RTO, courier cost against delivery success, lead time and the cash tied up in it. |
+| **10** | Is Your Business Working? | R8 → R9 | Nothing new — `12.1` research is the session | No new levers. The whole session is the report, the research desk and its studies (20 in the Fall-2026 game, 18 in new games). Which numbers can be trusted, which are biased, and what the platforms over-report. |
+| **11** | How Can AI Help? | R9 → R10 | `11.1` recommendations · `11.2` AI forecasting · `11.4` AI customer service · `11.5` AI creative (`11.3` dynamic pricing withdrawn) | Four AI levers with real costs and real ceilings. AI creative adds no quality and caps it when the creative budget is under PKR 300,000; AI forecasting cuts forecast error by about 40% and does not shorten lead time. |
 | **12** | How Do You Grow? | **R11 and R12 processed** | Decisions closed | Final scorecard, variance against the month-0 targets, presentations. |
 
 **The double-session day** is best placed at sessions 6+7 or 8+9 — the two
@@ -96,6 +100,29 @@ pairs where the second topic is the direct consequence of the first. Sessions
 **The between-sessions month** fits best before session 12, so the final two
 months run back to back and the presentations are made against a settled
 twelve-month result.
+
+---
+
+## What a new game changes
+
+The engine opens most decisions earlier than this map does. To follow the map, close them
+on the admin *Decisions* page until their session.
+
+| Sessions | In a new game |
+|---|---|
+| 2 | Founding capital is PKR 13M. Cash on delivery, the payment gateway and the service team chosen at set-up run from month 1. If `9.1`, `9.3` or `10.1` is closed, the team keeps its last setting; every other closed decision runs on its default |
+| 3 | `1.1` prices are judged against a fair price, and customers remember a price above it (`03`, mechanisms 9 and 14). `10.5`, how you run the business, opens in month 1 and has no session in this map |
+| 5 | `1.3` range changes opens in month 3. Orders under the free-delivery bar (`2.4`) pay a delivery fee |
+| 6 | The loan (`12.6`, `12.7`) is in force from month 1, so teams need it explained by session 3 |
+| 7 | Brand-building (`3.9`) and creative (`3.8`) also earn standing, which takes about four months. Opened at session 7, they leave a premium plan few months to pay off |
+| 8 | `10.1` is a whole number from 0 to 500, and 0 means nobody |
+| 9 | `7.6` is open from month 1. A refused parcel pays two courier trips, and 8% of refused and failed goods are lost |
+| 10 | `MR-18` and `MR-20` are not sold. `MR-12` compares the month with the same month without ads |
+| 11 | No change: the four AI decisions open in month 3 in both games |
+| 12 | Scored on the new-game card (`08`) |
+
+The scheduled events fall in months 3 to 10 whatever the calendar. In new games the ads cost
+more in months 3, 6 and 7, and imported goods cost more from month 10 (`09`).
 
 ---
 
@@ -113,7 +140,7 @@ that improves conversion before buying traffic gets more out of every rupee it
 later spends, and the ones that do it the other way round find out in month 7.
 
 **Session 10 has no new decisions.** It is the measurement session, and it
-carries the sim's hardest idea: the platforms report ROAS over-attributed by
+carries the sim's hardest idea: the platforms overstate ROAS by
 about a third, and the Attribution Study is what shows it. Budget the full two
 hours for the research desk.
 
@@ -145,8 +172,8 @@ validated against twenty strategies to make sure no single trick wins.
 
 The sim's own scorecard is Profitability 25 / Growth 20 / Customer value 20 /
 Operations 15 / Cash 10 / Decision quality 10. Decision quality is the board
-memo, marked by the instructor against the objective the team set in month 0 —
-the only pillar the model does not compute.
+computed by the engine from the decisions each team takes and a board memo the instructor
+has not rejected, plus strategy fit in games on the positioning rules (`08`).
 
 ---
 

@@ -18,6 +18,11 @@ designed field to what became of it.
 Markstrat's signature: advertising moves *perception*, R&D moves *physical
 reality*, and the gap between them is where the teaching happens.
 
+**As built, in short.** Over-promising works as the table below says, in games on
+`engine_repairs`. In older games only the rating and return effects work as written. The
+under-marketing penalty is gone from new games: being better than people think costs
+nothing. Older games still lose some visits. No game raises CAC for it directly.
+
 ### Three tracked dimensions
 
 Each carries a **perceived** and an **actual** score, both 0–1.
@@ -49,15 +54,15 @@ Let `G = Perceived − Actual` on each dimension.
 | CAC rises — you pay for clicks that don't convert on trust | Immediate |
 | Operational investment earns no share gain | Immediate |
 
-Both failure modes must be punished. A sim that only punishes over-promising
+The design punished both. A sim that only punishes over-promising
 teaches "under-promise and over-deliver," which is not actually good advice —
-it means you have paid for capability nobody knows you have.
+it means you have paid for capability nobody knows you have. New games dropped the
+second penalty because it fell on most honest stores (engine 2.16.0).
 
 ### Visibility
 
-Teams see **actual** scores free. They see **perceived** scores only via
-**MR-07**. So the gap is invisible unless purchased. Deliberate: the gap is the
-most valuable thing in the game and it sits behind a PKR 300,000 paywall.
+Teams see the results of a gap, such as rating and returns, for free. They see the gap
+itself only through **MR-07** (PKR 75,000), as one figure: the largest of the three.
 
 ### Closing the gap
 
@@ -114,7 +119,12 @@ at the minimum, because the minimum is visible and the probability curve is not
 — the curve is only revealed in debrief. Teams that reason about expected value
 rather than sticker price outperform, and that is worth an entire class session.
 
-### Obsolescence
+### Obsolescence - design only
+
+As built, a working module gives the same benefit whenever it was started: about 7% larger
+orders (11.1), 40% less forecast error (11.2) and 2.5 times the contacts each agent can answer
+(11.4). Only the first live month of 11.1 reads the band and the reduction below. Starting
+late costs months of use, not strength.
 
 AI modules built in Rounds 2–3 deliver 100% of their benefit band. The same
 modules bought in Round 8 deliver ~60%, because rivals have them and the
@@ -610,7 +620,8 @@ fair price into its parts: what similar stores charge is sold in report MR-02.
 
 **Known effects on balance.** In `tools/position_check.py` an earned premium at +50%
 goes from PKR 11.2M EBITDA a year on 2.14.0 to -5.9M, and a well-run mainstream store at
-+10% from 0.5M to -3.3M. A premium at +30% still makes 4.8M.
++10% from 0.5M to -3.3M. A premium at +30% still makes 4.8M. These are 2.15.0 figures. In
+games with the 2.16.0 repairs the three are -3.7M, about zero and 6.2M.
 
 *The fair premiums (+10% and +40%), the weight of similar stores, the year of memory and
 the 0.14 limit are assumptions.*

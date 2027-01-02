@@ -318,7 +318,7 @@ Suppliers: cost index 0.88 / 1.00 / 1.09; lead time 21 / 14 / 7 days; minimum or
 Returns (7.6): in games that offer it. The supplier keeps 50% of landed cost.
 
 These are the simulation's assumptions; real founders get them from supplier quotes and their own records.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 S["sim-deliver"] = sec("sim-deliver", "#f5f5f6", "In the simulation", "How delivery and payment work in the simulation",
   grid([
@@ -335,7 +335,7 @@ Couriers: delivery success is each courier's success rate weighted by the mix; f
 Cash on delivery: about 62% of orders choose it when it is on; 18% of those are refused at base, rising when orders exceed delivery capacity. The discount for paying online moves buyers to prepaying and lowers refusals on what remains.
 
 These are the simulation's assumptions.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 tests9 = [("All default (its own EBITDA)", "95.6%", "0.83m", "2.30m &middot; 0", "&minus;2.09m"),
           ("Supplier A &nbsp;(cheap, slow)", "95.6%", "0.83m", "3.89m &middot; 0", "+3.28m"),
@@ -357,7 +357,7 @@ Safety stock 8 weeks: no extra sales (these teams were not running out), 0.5m mo
 All Speed Express: delivery success up 1.9 points (scored under operations) for 0.5m. Cash on delivery off: refusal costs fell by two-thirds, but 8% fewer orders and 1.8m less EBITDA. 10% off for paying online: refusals halved, but the discount on every prepaid order cost 3.7m.
 
 Results depend on each team's stock, customers and cash; these are directions, not forecasts.""",
-  footer="Simulation test run, six teams, months 8&ndash;12, events off &middot; not market data")
+  footer="Simulation test run, six teams, months 8&ndash;12, events off &middot; Fall-2026 game &middot; not market data")
 
 over = [("Keep 8 weeks of cover", "12,967", "0 &middot; 5.02m", "&minus;1.98m"),
         ("Back to 3 weeks", "4,537", "2.56m &middot; 1.30m", "&minus;1.66m"),
@@ -371,7 +371,7 @@ S["sim-returns"] = sec("sim-returns", "#f5f5f6", "In the simulation", "Too much 
 Cutting cover back is best: the engine stops buying until stock sells down, cash recovers and borrowing falls. Returning half as well is worse than doing nothing: the supplier keeps half the cost, the shelf falls below the new cover, and the automatic order buys again at full price.
 
 Returns pay for stock that would sit past six months (where the 10% monthly write-down starts) or that no longer sells at all &mdash; not for a few weeks too much.""",
-  footer="Simulation test run, six teams, months 8&ndash;12, events off &middot; not market data")
+  footer="Simulation test run, six teams, months 8&ndash;12, events off &middot; Fall-2026 game &middot; not market data")
 
 S["checks"] = sec("checks", "#fdeceb", "Before month 8 runs", "Four questions before you decide",
   grid([

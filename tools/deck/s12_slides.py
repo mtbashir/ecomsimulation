@@ -12,7 +12,7 @@ def sec(sid, bg, eyebrow, title, body, notes, footer=FT, **kw):
     return section(sid, bg, "#131316", eyebrow, title, body, notes, footer=footer, **kw)
 def div(sid, part, title, line, notes):
     return divider(sid, part, title, line, notes).replace("Session 2 &middot; Finding the Right Idea", FT).replace("856d57cb939a323d46943b3b229572d7", "__LOGO__")
-SIM = "Simulation test run: six teams on every default, events off &middot; not market data"
+SIM = "Simulation test run: six teams on every default, events off &middot; Fall-2026 game &middot; not market data"
 
 def num5(n, L, T, W, H, label, num, text):
     """bignum for five across: the same card, sized to fit a 312px column."""
@@ -277,7 +277,7 @@ S["s12-sim-weights"] = sec("s12-sim-weights", "#f5f5f6", "In the simulation", "L
 Every measure that is averaged over the year (market share, orders, service, delivery, refusal costs, net margin, decision quality) weighs month 12 about twelve times as heavily as month 1. Margins are weighted by each month's revenue instead. Some measures are read at the end only: month 12's revenue against month 1's, active customers, NPS, runway and lifetime value.
 
 The design intent: a team is judged on where it took the business, not where it started.""",
-  footer="Round weights from the simulation &middot; not market data")
+  footer="Round weights from the simulation &middot; Fall-2026 game &middot; not market data")
 
 endrows = [("All default", "9.56m", "&minus;0.67m", "63.0", ""),
            ("Stop all marketing", "5.93m", "+0.50m", "52.6", "Growth &minus;8.3"),

@@ -351,7 +351,7 @@ S["sim-cr"] = sec("sim-cr", "#fdeceb", "In the simulation", "What turns a visit 
 Baseline conversion in the simulation is about 2%.
 
 Ask each team to find their conversion rate and rating in the month-2 report before the next slide.""",
-  footer="The simulation's conversion model &middot; not market data")
+  footer="The simulation's conversion model &middot; Fall-2026 game &middot; not market data")
 
 S["sim-levers"] = sec("sim-levers", "#ffffff", "In the simulation", "Three decisions open this month",
   grid([
@@ -367,7 +367,7 @@ Website experience (5.1): each month's spend closes part of the gap between your
 Packaging (8.5): raises the rating (which lifts next month's conversion) and repeat purchase, at a cost on every order.
 
 Gateway (9.3): the success rate multiplies conversion; the fee applies only to prepaid orders. A cheap gateway that fails one payment in six costs far more than its fee saves.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 tests = [("Website: PKR 300,000 in month 2", "+6% orders in month 3", "Conversion 2.03% &rarr; 2.14%, and the better store stays"),
          ("Gateway C instead of A", "+PKR 0.35m", "Contribution over months 2&ndash;6; conversion 2.05% &rarr; 2.17%"),
@@ -383,7 +383,7 @@ Gateway C over A: about PKR 350,000 more contribution over five months. Gateway 
 Premium packaging: rating up a tenth of a point by month 6 — slow, and paid on every order.
 
 Results depend on each team's own setup: price position, segments and stock all change the outcome.""",
-  footer="Simulation test runs, all else default &middot; not market data")
+  footer="Simulation test runs, all else default &middot; Fall-2026 game &middot; not market data")
 
 S["checks"] = sec("checks", "#fdeceb", "Before month 3 runs", "Audit your own store",
   grid([
