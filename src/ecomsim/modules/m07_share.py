@@ -75,6 +75,11 @@ def run(world, params, resolved, ctx) -> None:
         for tid in world.teams:
             if tid in ratios:
                 ctx.setdefault("price_vs_market", {}).setdefault(tid, {})[cat] = ratios[tid]
+        if "inc_a" in ratios and ctx.get("engine_repairs"):
+            # EV-02: a rival cuts its price, so more price-led shoppers go to it.
+            # It is left out of the market price the teams are judged against: a
+            # store that did nothing must not be called overpriced for a year.
+            ratios["inc_a"] *= ctx.get("events", {}).get("incumbent_price_mult", 1.0)
         for seg in params.segments:
             code, seg_share = seg["code"], float(seg["share"])
             for tid in utilities:
@@ -289,7 +294,8 @@ def _team_focus(world, tid: str, seg, params, ctx) -> float:
 
 def _repeat_demand(team, params, ctx) -> float:
     """Orders the installed base will place, from the cohort ledger."""
-    uplift = 1 + 0.45 * ctx.get("retention_effect", {}).get(team.team_id, 0.0)
+    uplift = ((1 + 0.45 * ctx.get("retention_effect", {}).get(team.team_id, 0.0))
+              * ctx.get("repeat_mult", {}).get(team.team_id, 1.0))
     from .. import marketplace
     return sum(
         c.active * c.freq * params["cohort_freq_scale"] * uplift

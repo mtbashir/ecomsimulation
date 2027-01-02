@@ -515,7 +515,8 @@ def why(r: dict, params) -> list[str]:
 
 def landed_unit_cost(team, params, ctx, code: str) -> float:
     """What one unit of a product costs on the shelf this month: catalogue
-    cost x supplier x the team's own sourcing x the cost scale. The same
+    cost x supplier x the team's own sourcing x the cost scale x what a
+    currency shock added when it was bought (EV-09, with the repairs). The same
     figure M9 charges as cost of goods."""
     from .modules import m03_supply as m03
     tid = team.team_id
@@ -523,14 +524,15 @@ def landed_unit_cost(team, params, ctx, code: str) -> float:
     return (float(params.sku(code)["unit_cost"])
             * float(supplier.get("cost_index", 1.0))
             * m03.landed_index(team, code, ctx["resolved"][tid])
-            * params["cogs_scale"])
+            * params["cogs_scale"]
+            * (getattr(team, "fx_index", None) or {}).get(code, 1.0))
 
 
 def stock_lines(team, params, ctx, round_: int) -> list[dict]:
     """Each product's stock movement this month.
 
-    Opening + received + back from failed deliveries - sold - returned to the
-    supplier = closing, which holds exactly: nothing else moves stock. On order
+    Opening + received + back from failed deliveries (and, with the repairs,
+    from customer returns) - sold - returned to the supplier = closing, which holds exactly: nothing else moves stock. On order
     is everything bought and not yet landed, this month's purchase included.
     """
     tid = team.team_id
@@ -569,6 +571,13 @@ def stock_lines(team, params, ctx, round_: int) -> list[dict]:
             "weeks_cover": close * 4.33 / sold if sold > 0 else None,
         })
     return rows
+
+
+def back_label(record: dict) -> str:
+    """What the units that came back to the shelf are: with the engine 2.16.0
+    repairs, resellable customer returns are among them."""
+    return ("Back from refusals, failures and returns" if record.get("engine_repairs")
+            else "Back from failed deliveries")
 
 
 def cover_state(line: dict) -> tuple[str, str]:

@@ -455,13 +455,16 @@ class Resolver:
             return False
         return self.round >= unlock
 
-    def resolve(self, submitted: dict[str, object]) -> dict[str, object]:
+    def resolve(self, submitted: dict[str, object],
+                held: dict[str, object] | None = None) -> dict[str, object]:
+        """`held` is what a lever left blank or closed runs on instead of its
+        default (founding.held_choices). A default the instructor set comes first."""
         out: dict[str, object] = {}
         for code, spec in REGISTRY.items():
             if self.enabled(code) and self.unlocked(code) and code in submitted:
                 out[code] = submitted[code]
             else:
                 out[code] = self.overrides.get(code, {}).get(
-                    "default_when_disabled", spec.default_when_disabled
-                )
+                    "default_when_disabled",
+                    (held or {}).get(code, spec.default_when_disabled))
         return out

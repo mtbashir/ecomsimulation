@@ -101,12 +101,35 @@ def _supplier(params, d) -> dict:
         return next(s for s in params.suppliers if s["code"] == SUPPLIER_DEFAULT)
 
 
+def _blend_fx(team, sku: str, units: float, fx: float) -> None:
+    """Units reaching the shelf bring the currency cost they were bought at.
+
+    The shelf keeps one multiplier per product: the average over the units on
+    it, each unit counting once. So stock bought before a shock keeps its old
+    cost, and a parcel coming back counts at what it cost when it went out.
+    """
+    index = getattr(team, "fx_index", None) or {}
+    old = index.get(sku, 1.0)
+    if units <= 0 or (fx == 1.0 and old == 1.0):
+        return
+    held = max(0.0, team.inventory.get(sku, 0.0))
+    team.fx_index = {**index, sku: (held * old + units * fx) / (held + units)}
+
+
+def _fx_of(world, team, codes, events, d) -> dict:
+    """{"fx": {sku: multiplier}} for a purchase order in a game on the repairs."""
+    if not getattr(world, "engine_repairs", False):
+        return {}
+    return {"fx": {c: fx_multiplier(team, c, events, d) for c in codes}}
+
+
 def _land_arrivals(team, round_: int) -> dict[str, float]:
     """Put arrived purchase orders on the shelf; return what landed."""
     remaining, landed = [], {}
     for po in team.open_pos:
         if po["arrives"] <= round_:
             for sku, units in po["units"].items():
+                _blend_fx(team, sku, units, (po.get("fx") or {}).get(sku, 1.0))
                 team.inventory[sku] = team.inventory.get(sku, 0.0) + units
                 landed[sku] = landed.get(sku, 0.0) + units
         else:
@@ -124,6 +147,7 @@ def _return_rto_units(team) -> dict[str, float]:
     pending = getattr(team, "_pending_rto_units", None)
     if pending:
         for sku, units in pending.items():
+            _blend_fx(team, sku, units, (getattr(team, "pending_fx", None) or {}).get(sku, 1.0))
             team.inventory[sku] = team.inventory.get(sku, 0.0) + units
         team._pending_rto_units = {}
     return dict(pending or {})
@@ -312,6 +336,7 @@ def _commit_po(team, world, params, ctx, supplier, events, units, round_days,
     team.open_pos.append({
         "placed": world.round, "arrives": arrives,
         "units": alloc, "cost": cost, "supplier": supplier["code"],
+        **_fx_of(world, team, alloc, events, d),
     })
     ctx.setdefault("po_cost", {})[team.team_id] = \
         ctx.get("po_cost", {}).get(team.team_id, 0.0) + cost
@@ -343,7 +368,8 @@ def purchase_scale(world, params) -> float:
     stock cost about 5% more in cash than the P&L charged when it sold. A
     world built from engine 2.1.0 on charges orders at the same scale. A game
     already trading keeps the cost it started with. The currency shock is
-    charged on purchases alone on purpose (see M9) and is not part of this.
+    not part of this: it is on the order, and with the engine 2.16.0 repairs it
+    follows the stock into the cost of goods as that stock sells (_blend_fx).
     """
     return params["cogs_scale"] if getattr(world, "scaled_purchases", False) else 1.0
 
@@ -383,7 +409,8 @@ def _place_listing_order(team, world, params, ctx, d, supplier, events,
         * landed_index(team, c, d) * fx_multiplier(team, c, events, d)
         for c in alloc) * purchase_scale(world, params)
     team.open_pos.append({"placed": world.round, "arrives": arrives, "units": alloc,
-                          "cost": cost, "supplier": supplier["code"], "listing": True})
+                          "cost": cost, "supplier": supplier["code"], "listing": True,
+                          **_fx_of(world, team, alloc, events, d)})
     ctx.setdefault("po_cost", {})[team.team_id] = \
         ctx.get("po_cost", {}).get(team.team_id, 0.0) + cost
     team.pending_lines = dict(getattr(team, "pending_lines", None) or {})

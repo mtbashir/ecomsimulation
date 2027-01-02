@@ -21,6 +21,8 @@ from datetime import datetime
 import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name
 
+from . import mix
+
 FONT = "Arial"
 BLUE, GREEN, INK, MUTED, RULE = "#0000FF", "#008000", "#131316", "#6B6B76", "#C9C9D1"
 FMT = {
@@ -215,7 +217,7 @@ def build(team, params, name: str, round_: int, hidden: dict | None = None) -> b
     off = lambda m, key: key in hidden.get(m, ())
     buf = io.BytesIO()
     book = Book(buf)
-    _readme(book, name, months)
+    _readme(book, name, months, history[-1])
     pl = _pnl(book, params, history, months)
     _kpis(book, params, history, months, pl)
     latest = history[-1]
@@ -232,7 +234,7 @@ def build(team, params, name: str, round_: int, hidden: dict | None = None) -> b
     return buf.getvalue()
 
 
-def _readme(book, name, months):
+def _readme(book, name, months, latest):
     ws = book.sheet("Read me")
     ws.set_column(0, 0, 30)
     ws.set_column(1, 1, 110)
@@ -245,7 +247,7 @@ def _readme(book, name, months):
         ("P&L", "The profit and loss, month by month. Every subtotal and margin is a formula over the lines above it."),
         ("KPIs", "Every measure in the monthly report, in the same blocks. Where a KPI can be rebuilt from other lines it is a formula you can click on to see how it is made."),
         ("Products", "Last month, product by product: units, sales, gross margin, contribution before and after marketing, and why each line sold the way it did."),
-        ("Stock", "Last month's stock movement by product: opening + received + back from failed deliveries - sold = closing. Weeks of cover, stock value and what is on order."),
+        ("Stock", f"Last month's stock movement by product: opening + received + {_back(latest)} - sold = closing. Weeks of cover, stock value and what is on order."),
         ("Products by month", "The same product and stock figures for every month, as one table - filter it, or build a pivot table from it."),
         ("Cash", "Why cash and profit differ: what came in, what went out, and what is still with couriers or owed to suppliers."),
         ("Campaigns", "Paid media campaign by campaign, every month."),
@@ -259,6 +261,11 @@ def _readme(book, name, months):
     for i, (a, b) in enumerate(rows, start=3):
         ws.write(i, 0, a, book.f("label_b"))
         ws.write(i, 1, b, book.f("wrap"))
+
+
+def _back(h) -> str:
+    label = mix.back_label(h)
+    return label[0].lower() + label[1:]
 
 
 # --- P&L -----------------------------------------------------------------------------
@@ -321,6 +328,7 @@ def _pnl_lines(h, params) -> dict:
 
 def _pnl(book, params, history, months):
     lines = [_pnl_lines(h, params) for h in history]
+    repairs = any(h.get("engine_repairs") for h in history)
     col = lambda k: [ln[k] for ln in lines]
     s = Sheet(book, "P&L", months, "Profit and loss",
               "Read top to bottom: each subtotal is the sum of the lines above it. "
@@ -344,8 +352,12 @@ def _pnl(book, params, history, months):
     s.section("Cost of goods")
     cg = s.line("cogs_sold", "Cost of goods kept by customers", col("cogs_sold"),
                 note="Landed cost of the units that stayed sold, product by product")
-    wo = s.line("write_off", "Returned stock that cannot be resold", col("write_off"),
-                note="Returns that are damaged or used are written off at cost")
+    wo = s.line("write_off", "Stock written off" if repairs else "Returned stock that cannot be resold",
+                col("write_off"),
+                note=(f"At cost: {1 - params['rto_recovery']:.0%} of refused and failed units, and "
+                      f"{1 - params['resell_rate']:.0%} of customer returns. The rest go back on the "
+                      "shelf. Already paid for when bought, so no cash leaves"
+                      if repairs else "Returns that are damaged or used are written off at cost"))
     qp = s.line("quality_premium", "Sourcing to your quality positioning", col("quality_premium"),
                 note="Full-cost games: what claiming a higher tier (1.5) costs over the tier "
                      "your products are sourced at, or saves for a lower one")
@@ -363,7 +375,8 @@ def _pnl(book, params, history, months):
                note=f"Full-cost games: PKR {params['tpl_cost_per_order']:,.0f} an order "
                     f"shipped through the 3PL (8.2)"),
         s.line("courier", "Outbound courier", col("courier"),
-               note="Orders x each courier's cost per parcel, by your courier mix"),
+               note=("Delivered orders x each courier's cost per parcel, by your courier mix"
+                     if repairs else "Orders x each courier's cost per parcel, by your courier mix")),
         s.line("delivery_fees", "Delivery fees paid by customers", col("delivery_fees"),
                note=f"PKR {params['delivery_fee']:,.0f} on each order under your free-delivery "
                     f"bar (2.4) that was accepted; only in games that charge it"),
@@ -656,7 +669,8 @@ def _products(book, h, month):
     notes = [
         "Net sales: units x net price, less pack savings, less this line's share of returns (weighted by how often it is "
         "sent back), failed deliveries and the prepaid discount.",
-        "Product cost: the landed cost of the units that stayed sold, plus write-off of unsellable returns.",
+        "Product cost: the landed cost of the units that stayed sold, plus "
+        + ("stock written off." if h.get("engine_repairs") else "write-off of unsellable returns."),
         "Delivery and packing: shared by items in the parcel, so a cheap item carries as much as a dear one; a 3-pack is one item.",
         "Payment and marketplace fees: shared by net sales. Marketing: a product campaign's spend goes to the products it named; "
         "the rest is shared by net sales.",
@@ -685,7 +699,7 @@ def _stock(book, h, month):
         ws.write(1, 0, "Stock detail by product is not available for this month. "
                        f"Units in stock at month end: {h.get('inventory_units', 0):,.0f}.", book.f("intro"))
         return
-    ws.write(1, 0, "Opening + received + back from failed deliveries - sold - returned to supplier = closing. "
+    ws.write(1, 0, f"Opening + received + {_back(h)} - sold - returned to supplier = closing. "
                    "A total purchase is split "
                    "across products by last month's demand, topping up lines that ran short first; a purchase "
                    "made product by product lands as entered."
@@ -700,7 +714,7 @@ def _stock(book, h, month):
         ("Product", "text", lambda r, x: x["name"], None),
         ("Opening stock", "int", lambda r, x: x["open"], "sum"),
         ("Received (purchases landed)", "int", lambda r, x: x["received"], "sum"),
-        ("Back from failed deliveries", "int", lambda r, x: x["returned"], "sum"),
+        (mix.back_label(h), "int", lambda r, x: x["returned"], "sum"),
         ("Sold", "int", lambda r, x: x["sold"], "sum"),
         ("Returned to supplier", "int", lambda r, x: x.get("to_supplier", 0.0), "sum"),
         ("Closing stock", "int", lambda r, x: (f"B{r}+C{r}+D{r}-E{r}-F{r}", x["close"]), "sum"),
@@ -731,8 +745,11 @@ def _stock(book, h, month):
     notes = [
         "Weeks of cover: closing stock x 4.33 weeks / units sold this month - how long the stock lasts at this pace.",
         "Landed cost: catalogue cost x your supplier's cost index x your sourcing choice. Stock value = closing x landed cost.",
-        "Back from failed deliveries: last month's refused and failed parcels, back on the shelf this month (a few are "
-        "damaged in transit). Back next month: this month's, still on the way back.",
+        ("Back from refusals, failures and returns: last month's refused and failed parcels and customer returns "
+         "that can be resold, back on the shelf this month. The rest were written off. "
+         if h.get("engine_repairs") else
+         "Back from failed deliveries: last month's refused and failed parcels, back on the shelf this month (a few are "
+         "damaged in transit). ") + "Back next month: this month's, still on the way back.",
         "On order: purchases placed and not yet landed, this month's included. Lead time depends on your supplier and sourcing.",
     ]
     for i, t in enumerate(notes):
@@ -770,7 +787,7 @@ def _products_by_month(book, history, months, off=lambda m, key: False):
         ("Contribution after mktg", "pkr", lambda r, x: (f"I{r}-J{r}", x[1]["cm"]), None),
         ("Opening stock", "int", lambda r, x: x[2].get("open"), None),
         ("Received", "int", lambda r, x: x[2].get("received"), None),
-        ("Back from failed deliveries", "int", lambda r, x: x[2].get("returned"), None),
+        (mix.back_label(history[-1]), "int", lambda r, x: x[2].get("returned"), None),
         ("Returned to supplier", "int", lambda r, x: x[2].get("to_supplier"), None),
         ("Closing stock", "int", lambda r, x: x[2].get("close"), None),
         ("On order", "int", lambda r, x: x[2].get("on_order"), None),

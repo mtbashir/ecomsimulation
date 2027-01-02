@@ -185,6 +185,7 @@ month re-runs it on the rules that month had.
 | Returns to the supplier (7.6) | `returns_from` | Teams send stock back for 50% of its cost | Returns to the supplier card |
 | Starting capital | `capital` | PKR 13M for new games; a game that began on PKR 12M keeps it | New games only |
 | Paid set-up research | `setup_research` | Studies bought at set-up are charged and delivered (`05`, D0.13) | New games only |
+| Repaired accounts, events and studies | `engine_repairs` | Every unit shipped is kept, restocked or written off once; the prepaid discount and a refused parcel's courier are charged once; written-off stock takes no cash; cash on delivery, gateway and service team hold from set-up until changed; six events, broken promises and five studies do what they say; MR-18 and MR-20 are not sold (`CHANGELOG.md`, 2.16.0) | New games only |
 | Price judged by brand standing | `positioning_rules` | Each segment accepts a price set by what the brand has earned (`03`, mechanism 9), and large regular orders earn a discount (mechanism 10) and overheads are a choice (10.5, mechanism 11). Orders under the free-delivery bar pay a fee (mechanism 12), and items per order follow a shopper budget (mechanism 13; `shopper_budget` 0 turns that part off). Customers remember a price above the fair one (mechanism 14; `price_memory_strength` 0 turns that part off). Needs category pools | New games only |
 | Profit scoring | `profit_scoring` | Rupees earned and profitable orders count beside margins (`08`) | New games only |
 

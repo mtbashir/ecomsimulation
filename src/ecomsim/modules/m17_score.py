@@ -140,6 +140,8 @@ def run(world, params, resolved, ctx) -> None:
         if ctx.get("rules", 1) >= 2:
             record["rules"] = ctx["rules"]
             record["decisions"] = dict(ctx.get("decisions", {}).get(tid, {}))
+        if getattr(world, "engine_repairs", False):
+            record["engine_repairs"] = True
         record["stock"] = mix.stock_lines(team, params, ctx, world.round)
         # Selling on the marketplace (decision 4.1): its shoppers, its orders,
         # and their share of the month - only for a team that was listed.

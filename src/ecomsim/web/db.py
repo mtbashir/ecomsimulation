@@ -200,6 +200,7 @@ def migrate(con) -> None:
         ("game", "positioning_rules", "INTEGER"),
         ("game", "profit_scoring", "INTEGER"),
         ("game", "capital", "INTEGER"),
+        ("game", "engine_repairs", "INTEGER"),
     ]:
         have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
         if column not in have:
@@ -251,6 +252,9 @@ def migrate(con) -> None:
     # Rupees earned and profitable orders in the score: the same games.
     con.execute("UPDATE game SET profit_scoring = CASE WHEN round >= 1 THEN 0 ELSE ? END "
                 "WHERE profit_scoring IS NULL", (int(POSITIONING_FOR_NEW_GAMES),))
+    # And the repaired profit statement and set-up choices (engine 2.16.0).
+    con.execute("UPDATE game SET engine_repairs = CASE WHEN round >= 1 THEN 0 ELSE 1 END "
+                "WHERE engine_repairs IS NULL")
     # And PKR 13M of starting capital (it was 12M): a game already trading keeps
     # the capital it started with, or every team's free cash would be rebased.
     con.execute(f"UPDATE game SET capital = CASE WHEN round >= 1 THEN {OLD_CAPITAL} "
@@ -271,8 +275,8 @@ def init(path: str | Path, name: str, teams: int, preset: str = "advanced",
             "(id, name, preset, round, total_rounds, open_round, start_mode, "
             "rules_from, launch_order, range_changes, scaled_purchases, fair_pricing_from, "
             "loans_from, costs_from, affiliates_from, returns_from, pools_from, "
-            "setup_research, positioning_rules, profit_scoring, capital, created_at) "
-            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ?, ?, 0, ?)",
+            "setup_research, engine_repairs, positioning_rules, profit_scoring, capital, created_at) "
+            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ?, ?, 0, ?)",
             (name, preset, rounds, start_mode, int(POSITIONING_FOR_NEW_GAMES),
              int(POSITIONING_FOR_NEW_GAMES), _now()))
         con.execute(
@@ -507,6 +511,18 @@ def setup_research(con) -> bool:
     if "setup_research" in row.keys() and row["setup_research"] is not None:
         return bool(row["setup_research"])
     return int(row["round"]) < 1
+
+
+def engine_repairs(con) -> bool:
+    """Whether this game runs on the engine 2.16.0 repairs.
+
+    True for a game set up from now on. A game already trading when they
+    arrived, or an archive that predates the column, keeps its own accounts.
+    """
+    row = game(con)
+    if row is None:
+        return True
+    return "engine_repairs" in row.keys() and bool(row["engine_repairs"])
 
 
 def range_changes(con) -> bool:
@@ -1116,7 +1132,8 @@ def new_game(con, db_path: str | Path, name: str, teams: int, rounds: int,
             "open_round = NULL, start_mode = ?, overrides = ?, epoch = ?, "
             "rules_from = 1, launch_order = 1, range_changes = 1, scaled_purchases = 1, "
             "fair_pricing_from = 1, loans_from = 1, costs_from = 1, affiliates_from = 1, "
-            "returns_from = 1, pools_from = 1, setup_research = 1, positioning_rules = ?, "
+            "returns_from = 1, pools_from = 1, setup_research = 1, engine_repairs = 1, "
+            "positioning_rules = ?, "
             "profit_scoring = ?, capital = 0, "
             "created_at = ? WHERE id = 1",
             (name, rounds, start_mode,

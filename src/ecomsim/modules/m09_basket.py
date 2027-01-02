@@ -44,7 +44,11 @@ def run(world, params, resolved, ctx) -> None:
         recsys = ctx.get("capability_benefit", {}).get(tid, {}).get("recsys")
         if recsys is None and "recsys" in team.capabilities:
             recsys = 0.07
-        lift = (1 + (recsys or 0.0)) * (1 - ctx["prepaid_incentive_effect"][tid])
+        # The prepaid discount comes off once, in the P&L (M14). Without the
+        # repairs it also comes off here.
+        kept = 1 - ctx["prepaid_incentive_effect"][tid]
+        repairs = getattr(world, "engine_repairs", False)
+        lift = (1 + (recsys or 0.0)) * (1.0 if repairs else kept)
 
         # Revenue is what was shipped, product by product: a line that ran out
         # sells what it had, and the order goes out without it. With the
@@ -58,7 +62,11 @@ def run(world, params, resolved, ctx) -> None:
         aov = gross / orders if orders > 0 else (
             sum(v["share"] * v["net_price"] for v in lines.values())
             * mix.units_per_order(team, params) * ship * lift)
-        aovs[tid] = aov
+        # What an average order brings in after the prepaid discount: the
+        # market is sized on it, and a customer's lifetime value uses it.
+        paid = aov * kept if repairs else aov
+        aovs[tid] = paid
+        ctx.setdefault("aov_paid", {})[tid] = paid
         ctx.setdefault("aov", {})[tid] = aov
         ctx.setdefault("gross_revenue", {})[tid] = gross
 
@@ -214,10 +222,10 @@ def _consume_stock(team, params, orders: float, ctx, lines: dict, terms: dict,
         in_packs = min(0.85 * want, extra * pack_reach)   # some still buy one
         saving = in_packs * price * (1 - v["pack_ratio"])
         value = (want * price - saving) * fill
-        # The currency shock is charged where it has always been charged - on
-        # the purchase order in M3, which is where a rupee move hits first and
-        # hardest. Putting it here as well moved baseline contribution margin
-        # by five points and is a recalibration, not a sourcing feature.
+        # The currency shock is paid on the purchase order in M3. With the
+        # engine 2.16.0 repairs it is in this cost too, for the units bought at
+        # the new rate and as they sell, so profit and cash agree. Without
+        # them only cash feels it.
         line_cogs = taken * mix.landed_unit_cost(team, params, ctx, code)
         cogs += line_cogs
         wanted_units += want

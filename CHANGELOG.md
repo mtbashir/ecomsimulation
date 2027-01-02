@@ -10,6 +10,63 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.16.0 — 2027-01-02 (branch `modular-sim`)
+
+*Applies to:* games set up from now on (`engine_repairs`). A game already trading keeps
+the accounts and defaults it was played on, and its results do not change.
+
+- **Every unit shipped is accounted for once.** It is kept by a customer, goes back on
+  the shelf, or is written off at the cost it was shipped at.
+  - Customer returns that can be resold (78%) now go back on the shelf the next month.
+    Before, their cost was credited but the units never came back.
+  - The 8% of refused and failed units lost on the way is now written off. Before, it was
+    never charged.
+  - Refused, failed and returned units are counted from what was shipped, product by
+    product, not from a typical basket.
+- **The prepaid discount comes off once.** Before, it was taken from the order value and
+  again in the profit statement.
+- **A refused or failed parcel pays two courier trips**, out and back. Before, it paid three.
+- **Written-off stock takes no cash.** It was paid for when it was bought. Lifetime value
+  no longer subtracts it twice.
+- **Set-up choices hold.** Cash on delivery, the payment gateway and the service team
+  chosen at set-up run from month 1 until the team changes them. Before, they went back to
+  the defaults. If the instructor closes one of these three, a team that did a set-up keeps
+  its last setting. Every other closed lever still runs on its default.
+- **Set-up headcount is checked**: a whole number from 0 to 50 in each role, and a blank
+  box means the default. Number fields are checked more strictly.
+- The set-up projection uses the same costs and rules as month 1, so it is a little lower.
+- The report and workbook name the new lines. The coach says that the refusal rate is a
+  share of cash-on-delivery orders (in every game: the words were wrong).
+- **The accounting repairs raise profit.** Six well-run test stores, six games each: net
+  profit for the year goes up by PKR 1.8M to 4.1M a store, and closing cash less loans by
+  6.2M to 9.6M. Most of it is the discount and the extra courier trip, which were charged
+  too often. The cash also comes from returns going back on the shelf. Nothing has been
+  re-tuned.
+- **Six events now do what the event library says.** Before, they changed nothing or only cash.
+  - EV-01 and EV-04 make ads dearer: 18% in Ramadan, and about 30% in the two months
+    from month 6 at the usual budgets, more if the class spends more.
+  - EV-02: the large rival's price cut draws price-led shoppers to it. It does not change
+    the market price your own price is judged against.
+  - EV-09: the weaker rupee raises the cost of goods as the dearer stock sells. Before, only
+    cash felt it. Stock bought earlier keeps its old cost, and so does a parcel that comes
+    back. The shelf carries the average over its units.
+  - EV-20 and EV-22 hit one payment gateway and one ad channel, drawn at random. Only the
+    teams using it feel it.
+- **Over-promising now costs repeat orders and brand.** Repeat orders fall two months later
+  and brand wears faster the month after. Before, the lost repeat orders came back as new
+  customers, and each month's penalty wiped out part of the last one's.
+- **Being better than people think no longer costs visits.**
+- **Studies report what they say they do.**
+  - Attribution (MR-12) compares the month with the same month without ads.
+  - Segments (MR-06) shows the prices each segment accepts.
+  - Marketplace ranking (MR-13) shows your share of its visitors and your rank.
+  - Delivery (MR-15) sits beside the rate your couriers state.
+  - Return reasons (MR-16) splits the return rate into three causes.
+  - MR-18 and MR-20 are no longer sold, because no decision in the game uses them.
+- **All of 2.16.0 together**, on the same six test stores and games: net profit for the year
+  goes up by PKR 1.1M to 4.7M a store, and closing cash less loans by 5.9M to 10.7M. The
+  repaired events on their own take 0.7M to 2.9M off profit.
+
 ## Engine 2.15.0 — 2027-01-01 (branch `modular-sim`)
 
 *Applies to:* games on the positioning rules. New games have it from month 1. A game

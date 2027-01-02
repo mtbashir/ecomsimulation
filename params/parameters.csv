@@ -46,6 +46,7 @@ price_drop_curve,M7,6.4,3.0,10.0,0.0,20.0,coefficient,,Category pools: how fast 
 price_drop_tolerance,M7,0.5,0.0,1.0,0.0,1.0,ratio,,Category pools: how much of a segment's extra willingness to pay delays the price drop
 profit_scoring,M17,0,0,1,0,1,switch,,Score rupees earned and profitable orders beside margins. A team that stops trading or ends insolvent is held back. On for new web games
 max_units_per_line,M3,50000,20000,100000,5000,1000000,units,,The most units of one product a team may order in a month. Anything larger is a typing mistake
+engine_repairs,M0,0,0,1,0,1,switch,,Repaired profit statement and set-up choices that hold (engine 2.16.0) for engine-only runs. Web games set it per game. On for new web games
 positioning_rules,M7,0,0,1,0,1,switch,,Judge price once against what each brand has earned (positioning.py). Needs category pools. On for new web games
 standing_brand_spend,M7,250000,150000,800000,100000,2000000,PKR,,Positioning: monthly brand spending (3-month average) that earns full marks for brand
 standing_build,M7,0.40,0.25,0.55,0.1,0.9,ratio,,Positioning: share of the gap to its deserved standing a brand closes each month. 0.40 earns a premium in about four months

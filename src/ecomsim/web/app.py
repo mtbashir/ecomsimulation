@@ -608,7 +608,9 @@ def register_routes(app: Flask) -> None:
 
         tid = session["team_id"]
         params = service.load_params(g.db)
-        allowed = {s["code"]: int(s["min_round"]) for s in params.studies}
+        gone = service.withdrawn_studies(g.db)
+        allowed = {s["code"]: int(s["min_round"]) for s in params.studies
+                   if s["code"] not in gone}
         wanted, refused = [], []
         for code in request.form.getlist("study"):
             if code not in allowed:
@@ -664,6 +666,7 @@ def register_routes(app: Flask) -> None:
             company_name=config.get("company_name", ""),
             brand_name=brand if brand and brand != "Unnamed" else "",
             objective=config.get("objective", ""),
+            studies="eighteen" if service.withdrawn_studies(g.db) else "twenty",
             handbook=service.HANDBOOK)
 
     @app.route("/company")
@@ -821,7 +824,8 @@ def register_routes(app: Flask) -> None:
         # Readable choices for every lever backed by a reference table, so the
         # form can offer names and prices instead of codes.
         catalogues = {
-            s.code: service.catalogue_options(params, s.catalogue)
+            s.code: service.catalogue_options(
+                params, s.catalogue, service.withdrawn_studies(g.db))
             for s in specs if s.catalogue
         }
 

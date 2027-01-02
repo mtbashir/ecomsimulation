@@ -276,8 +276,8 @@ def test_a_study_cannot_be_commissioned_before_it_opens(game):
     con = db.connect(path)
     db.set_game(con, open_round=1)
     team = _client(app, "team_01", pw["team_01"])
-    # MR-20 Q-Commerce Readiness does not open until month 4.
-    team.post("/research/commission", data={"study": ["MR-20", "MR-01"]},
+    # MR-13 Marketplace Ranking Report does not open until month 3.
+    team.post("/research/commission", data={"study": ["MR-13", "MR-01"]},
               follow_redirects=True)
     assert db.submission(con, 1, "team_01")["12.1"] == ["MR-01"]
 

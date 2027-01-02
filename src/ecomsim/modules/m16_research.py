@@ -17,6 +17,10 @@ from .. import rng
 
 PLATFORM_ROAS_BIAS = 1.32  # over-attributed by 25-40%
 
+# Not sold in a game on engine_repairs, because nothing in the game can act on
+# them: there is no private label and no quick commerce to enter.
+WITHDRAWN_STUDIES = frozenset({"MR-18", "MR-20"})
+
 
 def run(world, params, resolved, ctx) -> None:
     for team in world.teams.values():
@@ -89,6 +93,7 @@ def _generate(world, params, ctx, tid: str, study: dict) -> dict:
         "error_band": band,
         "status": "ok",
     }
+    out |= _beside(world, params, ctx, tid, code, out["reported"])
     similar = ctx.get("price_view", {}).get(tid, {}).get("similar")
     if code == "MR-02" and similar:
         # Games with price memory: what stores like this one charge, against
@@ -96,6 +101,26 @@ def _generate(world, params, ctx, tid: str, study: dict) -> dict:
         out["similar"] = similar * (1 + rng.normal(
             world.run_id, world.round, tid, "study", 0.0, band / 2, code, "similar"))
     return out
+
+
+def _beside(world, params, ctx, tid: str, code: str, reported: float) -> dict:
+    """What a study says beside its number, in a game on engine_repairs."""
+    if not ctx.get("engine_repairs"):
+        return {}
+    if code == "MR-12":
+        return {"basis": "incremental"}
+    if code == "MR-13":
+        ranks = ctx["mp_rank"]
+        return {"rank": 1 + sum(r > ranks[tid] for r in ranks.values()), "listed": len(ranks)}
+    if code == "MR-15":
+        return {"stated": ctx["courier_success"][tid]
+                / (ctx.get("events", {}).get("courier_success_mult", 1.0) or 1.0)}
+    if code == "MR-16":
+        parts = ctx["return_parts"][tid]
+        total = sum(parts.values())
+        return {"parts": {k: reported * v / total if total > 0 else 0.0
+                          for k, v in parts.items()}}
+    return {}
 
 
 def _forward_view(world, params, ctx, tid: str, code: str):  # noqa: C901
@@ -137,6 +162,16 @@ def _forward_view(world, params, ctx, tid: str, code: str):  # noqa: C901
     if code == "MR-06":
         # The hidden weights themselves. Nothing else reveals what a segment
         # actually trades off, which is why it is the dearest customer study.
+        if ctx.get("engine_repairs") and ctx.get("positioning"):
+            # What demand reads in a game on the positioning rules (M7).
+            return {"basis": "positioning", "segments": [
+                {"code": seg["code"], "name": seg["name"], "share": float(seg["share"]),
+                 "repeat_propensity": float(seg["repeat_propensity"]),
+                 "accepts_new": 1 + float(seg["accept_new"]),
+                 "accepts_earned": 1 + float(seg["accept_earned"]),
+                 "worth_pull": float(seg["worth_pull"]), "price_pull": float(seg["price_pull"]),
+                 "availability": float(seg["w_availability"]), "range": float(seg["w_fit"])}
+                for seg in params.segments]}
         return {"segments": [
             {"code": seg["code"], "name": seg["name"],
              "share": float(seg["share"]),
@@ -246,12 +281,19 @@ def _true_value(world, params, ctx, tid: str, code: str):
     if code == "MR-12":
         # The flagship lesson: what the marketing actually contributed, against
         # the over-attributed number the platforms hand out for free.
+        if ctx.get("engine_repairs"):
+            # Against the same month with no ads (engine._without_ads).
+            without = ctx.get("without_ads", {}).get(tid)
+            ads = sum(float(ctx["resolved"][tid].get(c, 0) or 0) for c in ("3.1", "3.2", "3.4"))
+            return (ctx["net_revenue"][tid] - without) / ads if without is not None and ads > 0 else None
         marketing = ctx["pnl"][tid]["marketing"]
         return ctx["net_revenue"][tid] / marketing if marketing > 0 else None
     if code == "MR-13":
         d = ctx["resolved"][tid]
         if not d.get("4.1") or str(d.get("4.1")) == "off":
             return None          # nothing to rank if you are not listed
+        if ctx.get("engine_repairs"):
+            return ctx["mp_sessions"][tid] / max(params["mp_pool_sessions"], 1.0)
         return ctx["net_revenue"][tid] / max(sum(ctx["net_revenue"].values()), 1.0)
     if code == "MR-14":
         return team.creative_quality

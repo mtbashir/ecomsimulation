@@ -49,7 +49,11 @@ def run(world, params, resolved, ctx) -> None:
         rto_orders = orders * cod_share * rto * success
         failed = orders * (1 - success)
 
-        _stage_rto_stock(team, params, rto_orders + failed, ctx)
+        if getattr(world, "engine_repairs", False):
+            _share_out_parcels(team, params, ctx, orders, {
+                "delivered": delivered, "refused": rto_orders, "failed": failed})
+        else:
+            _stage_rto_stock(team, params, rto_orders + failed, ctx)
 
         team.delivery_actual = max(0.0, min(1.0, success * sla))
 
@@ -72,6 +76,31 @@ def _courier(params, code: str) -> dict:
         return next(c for c in params.couriers if c["code"] == code)
     except StopIteration:
         return next(c for c in params.couriers if c["code"] == "wide")
+
+
+def _share_out_parcels(team, params, ctx, orders: float, outcomes: dict) -> None:
+    """What happened to every unit shipped, product by product, at the cost it
+    was shipped at: ctx["parcels"][team] = {outcome: {sku: {"units", "cost"}}}.
+
+    The P&L and the stock both read this and nothing else, so they cannot
+    disagree. Refused and failed units go back on the shelf next month, less
+    those lost or damaged on the way, which M14 writes off.
+    """
+    shipped = ctx.get("sku_sales", {}).get(team.team_id, {})
+    parcels = {}
+    for outcome, n in outcomes.items():
+        share = n / orders if orders > 0 else 0.0
+        parcels[outcome] = {c: {"units": v["sold"] * share, "cost": v["cogs"] * share}
+                            for c, v in shipped.items()}
+    ctx.setdefault("parcels", {})[team.team_id] = parcels
+    team._pending_rto_units = {
+        c: params["rto_recovery"] * (parcels["refused"][c]["units"]
+                                     + parcels["failed"][c]["units"]) for c in shipped}
+    # The currency cost they went out at (M3). Returns read it next month.
+    index = getattr(team, "fx_index", None) or {}
+    team.pending_fx = {c: index[c] for c in shipped if c in index}
+    for c, fx in team.pending_fx.items():
+        parcels["delivered"][c]["fx"] = fx
 
 
 def _stage_rto_stock(team, params, rto_orders: float, ctx) -> None:

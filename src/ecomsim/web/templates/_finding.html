@@ -74,6 +74,23 @@
   </tbody></table>
   {% endif %}
 
+  {% if f.segment_prices %}
+  <table class="segs">
+  <thead><tr><th>Segment</th><th class="r">Share</th><th class="r">Repeat rate</th>
+    <th class="r">Most it pays a new brand</th><th class="r">Most it pays a proven brand</th>
+    <th class="r">Quality and standing</th><th class="r">Price</th>
+    <th class="r">In stock</th><th class="r">Range</th></tr></thead>
+  <tbody>
+  {% for s in f.segment_prices %}
+  <tr><td><strong>{{ s.name }}</strong></td>
+    <td class="num">{{ s.share }}</td><td class="num">{{ s.repeat }}</td>
+    <td class="num">{{ s.new }}</td><td class="num">{{ s.earned }}</td>
+    <td class="num">{{ s.worth_pull }}</td><td class="num">{{ s.price_pull }}</td>
+    <td class="num">{{ s.availability }}</td><td class="num">{{ s.range }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% endif %}
+
   {% if f.parts %}
   <div class="series">
     {% for part in f.parts %}

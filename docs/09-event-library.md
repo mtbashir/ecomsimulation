@@ -122,13 +122,16 @@ demonstration of research value in the run.
 
 | | |
 |---|---|
-| Modifies | `φ_meta 0.25 → 0.55` · `φ_tiktok 0.25 → 0.45` · `φ_google 0.25 → 0.35` |
+| Modifies | Ad cost on Meta, Google and TikTok `× [1 + 1.2 × φ × field spend / usual spend]`, the same rule for each channel. φ is 0.25, so at the usual budgets ads cost 30% more. Usual spend is the default budget times the number of teams |
 | Duration | 2 rounds |
 | Warning | MR-05 (60%); MR-11 shows it as it lands |
 | Counter-play | Shift to organic, CRM, marketplace; accept lower ROAS; pre-build brand equity |
 
 Every team bidding into 11.11 simultaneously. The more the field spends, the
 worse it gets for everyone — a genuine tragedy of the commons.
+
+Games that began before engine 2.16.0 have no `engine_repairs` rule, and there this
+event changes nothing.
 
 **Teaching point:** your CAC is set by your competitors' budgets, not your skill.
 Teams that built brand equity and a customer base in Rounds 1–5 barely feel it.

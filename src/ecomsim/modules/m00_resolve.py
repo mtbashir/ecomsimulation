@@ -45,6 +45,7 @@ def _administration(team, d) -> None:
 def run(world, params, resolved, ctx) -> None:
     net_prices: dict[str, float] = {}
     ref_prices: dict[str, float] = {}
+    ctx["engine_repairs"] = bool(getattr(world, "engine_repairs", False))
     ctx["fair_pricing"] = bool(getattr(world, "fair_pricing", False))
     ctx["category_pools"] = bool(getattr(world, "category_pools", False))
     ctx["positioning"] = ctx["category_pools"] and bool(
@@ -96,6 +97,10 @@ def run(world, params, resolved, ctx) -> None:
             1.0, (float(d.get("6.1", 0) or 0) / 400_000) ** 0.5
         )
         _assortment_fit(team, params, ctx)
+
+        if ctx["engine_repairs"] and d.get("12.1"):
+            from .m16_research import WITHDRAWN_STUDIES
+            d["12.1"] = [c for c in d["12.1"] if c not in WITHDRAWN_STUDIES]
 
         # What the team committed to spend on research this round. M16 cannot
         # do this: it runs after M14, so a cost it computed there was written

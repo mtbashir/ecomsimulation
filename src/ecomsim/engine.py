@@ -8,7 +8,9 @@ dispute resolution possible (invariant I8).
 """
 from __future__ import annotations
 
-from . import operating
+import copy
+
+from . import founding, operating
 from .decisions import LOAN_DECISIONS, REGISTRY, RETURN_DECISION, Resolver
 from .modules import PIPELINE
 
@@ -74,7 +76,7 @@ def run_round(world, params, submissions: dict[str, dict],
         merged = sub
         if v2:
             merged = carry(getattr(team, "standing", None) or {}, sub)
-        resolved[tid] = resolver.resolve(merged)
+        resolved[tid] = resolver.resolve(merged, founding.held_choices(team, world))
         if v2:
             team.standing = {k: v for k, v in resolved[tid].items() if k not in NOT_CARRIED}
         decisions[tid] = {
@@ -84,6 +86,12 @@ def run_round(world, params, submissions: dict[str, dict],
         }
     ctx: dict = {"resolved": resolved, "decisions": decisions, "rules": 2 if v2 else 1}
 
+    if getattr(world, "engine_repairs", False):
+        for tid, d in resolved.items():
+            if ATTRIBUTION in (d.get("12.1") or []) and any(d.get(c) for c in ADS):
+                ctx.setdefault("without_ads", {})[tid] = _without_ads(
+                    world, params, ctx, tid, skip)
+
     for module in PIPELINE:
         name = module.__name__.rsplit(".", 1)[-1]
         if name in skip:
@@ -91,6 +99,34 @@ def run_round(world, params, submissions: dict[str, dict],
         module.run(world, params, ctx["resolved"], ctx)
 
     return ctx
+
+
+ATTRIBUTION = "MR-12"
+ADS = ("3.1", "3.2", "3.4")      # Meta, Google and TikTok budgets
+
+
+def _without_ads(world, params, ctx, tid: str, skip: set[str]) -> float:
+    """A team's net revenue this month had it bought no ads, all else equal:
+    what the attribution study (MR-12) measures ads against.
+
+    The month is played on a copy of the world as it stands, as far as the
+    P&L, and only this one number leaves the copy. Everything else the team
+    decided stays, the study's own price too, so nothing but the ads differs.
+    Past months are only read, so the copy shares them.
+    """
+    shared = {id(x): x for t in world.teams.values()
+              for x in (t.history, t.reports, t.founding) if x is not None}
+    world = copy.deepcopy(world, shared)
+    resolved = copy.deepcopy(ctx["resolved"])
+    resolved[tid].update(dict.fromkeys(ADS, 0.0))
+    alone = {"resolved": resolved, "decisions": ctx["decisions"], "rules": ctx["rules"]}
+    for module in PIPELINE:
+        name = module.__name__.rsplit(".", 1)[-1]
+        if name not in skip:
+            module.run(world, params, resolved, alone)
+        if name == "m14_pnl":
+            break
+    return alone["net_revenue"][tid]
 
 
 def run_game(world, params, strategy, rounds: int | None = None,

@@ -463,7 +463,9 @@ def _stock(record: dict, team=None, tag: str = "") -> str:
         f'<td class="v">{_fmt(tot["value"], "pkr")}</td></tr>')
 
     bought = record.get("purchase") or {}
-    note = (" Opening + received + back from failed deliveries &minus; sold &minus; returned"
+    back = mix.back_label(record)
+    came = back[0].lower() + back[1:]
+    note = (f" Opening + received + {came} &minus; sold &minus; returned"
             " to supplier = closing stock." if sent else "")
     if bought and bought.get("bought", 0) > bought.get("asked", 0) + 0.5:
         note = (f' This month you asked for {bought["asked"]:,.0f} units; Supplier '
@@ -481,13 +483,13 @@ def _stock(record: dict, team=None, tag: str = "") -> str:
         f'<h2 class="sec">Stock by product, end of month {month}{tag}</h2>'
         '<section class="prods"><div class="sx"><table class="perf">'
         '<tr><th>Product</th><th class="v">Opening</th><th class="v">Received</th>'
-        '<th class="v">Back from failed deliveries</th><th class="v">Sold</th>'
+        f'<th class="v">{back}</th><th class="v">Sold</th>'
         + ('<th class="v">Returned to supplier</th>' if sent else '')
         + '<th class="v">Demand missed</th><th class="v">Closing stock</th>'
         '<th class="v">Weeks of cover</th><th class="v">On order &middot; lands</th>'
         '<th class="v">Stock value</th></tr>'
         f'{"".join(body)}</table></div>'
-        '<p class="fn">Opening + received + back from failed deliveries &minus; sold = '
+        f'<p class="fn">Opening + received + {came} &minus; sold = '
         'closing stock. Weeks of cover is closing stock &divide; units sold a week this '
         'month (sold &divide; 4.33): how long the shelf lasts at this month\'s pace. '
         'Under 2 weeks is shown in red, over 12 weeks - cash sitting on the shelf - in '

@@ -70,6 +70,10 @@ def run(world, params, resolved, ctx) -> None:
             + ctx.get("capex", {}).get(tid, 0.0)
         )
 
+        if getattr(world, "engine_repairs", False):
+            # Written-off stock was paid for when it was bought.
+            outflow -= pnl["write_off"]
+
         opening = team.cash
         # Stock returned to the supplier this month (M3) is refunded in cash.
         # It is money back, not money the business made, so it is kept out of

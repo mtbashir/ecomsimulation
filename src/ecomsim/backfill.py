@@ -110,6 +110,8 @@ def cash(prev, now, record: dict, month: int) -> dict:
     opening, closing = float(prev.cash), float(now.cash)
     suppliers = float(prev.payables.get(month, 0.0))
     operating = sum(float(pnl.get(k, 0.0)) for k in CASH_COSTS)
+    if record.get("engine_repairs"):          # stock already paid for (M15)
+        operating -= float(pnl.get("write_off", 0.0))
     interest = float(pnl.get("interest", 0.0))
     capex = float(sum(p["capex"] for p in now.projects if p.get("started") == month))
     draw = float(now.credit_drawn - prev.credit_drawn)

@@ -33,6 +33,11 @@ STOCHASTIC = [
     ("EV-22", 0.10, 4, {"channel_k_mult": 0.85}, 2),
 ]
 
+# Games on engine_repairs: these two hit one gateway or one channel, drawn when
+# they fire, and only the teams using it feel them.
+TARGETED = {"EV-20": ("gateway_success_mult", ("A", "B", "C")),
+            "EV-22": ("channel_k_mult", ("meta", "google_search", "tiktok"))}
+
 
 def run(world, params, resolved, ctx) -> None:
     if not params["events_enabled"]:
@@ -54,7 +59,12 @@ def run(world, params, resolved, ctx) -> None:
         if world.round < from_round:
             continue
         if rng.chance(prob, world.run_id, world.round, "market", f"event:{code}"):
-            active.append(_make(code, mods, world.round, duration, severity))
+            event = _make(code, mods, world.round, duration, severity)
+            if code in TARGETED and getattr(world, "engine_repairs", False):
+                options = TARGETED[code][1]
+                draw = rng.uniform(world.run_id, world.round, "market", "event_target", code)
+                event["target"] = options[int(draw * len(options))]
+            active.append(event)
 
     # EV-23 - irreducible demand noise, every round, unforecastable. It exists so
     # teams cannot attribute every variance to a decision.
@@ -66,6 +76,17 @@ def run(world, params, resolved, ctx) -> None:
     effects = _combine(active)
     ctx["events"] = effects
     ctx["event_codes"] = [e["code"] for e in active]
+
+    if getattr(world, "engine_repairs", False):
+        # {event: {what it hit: multiplier}}. M6 reads the channels.
+        targets = ctx["event_targets"] = {}
+        for e in active:
+            if "target" in e:
+                hit = targets.setdefault(e["code"], {})
+                hit[e["target"]] = hit.get(e["target"], 1.0) * e["mods"][TARGETED[e["code"]][0]]
+        for tid, d in ctx["resolved"].items():
+            ctx["gateway_success"][tid] *= targets.get("EV-20", {}).get(
+                str(d.get("9.3", "A")), 1.0)
 
     world.category_size *= effects.get("category_mult", 1.0)
 

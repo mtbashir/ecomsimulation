@@ -899,13 +899,16 @@ def test_a_team_that_bought_nothing_still_sees_the_shelf(game):
     assert "Attribution Study" in page, "the catalogue is visible to everyone"
 
 
-def test_every_finding_names_a_decision_it_bears_on(game):
-    """A number with no decision attached is trivia."""
+@pytest.mark.parametrize("repairs, sold", [(1, 18), (0, 20)])
+def test_every_finding_names_a_decision_it_bears_on(game, repairs, sold):
+    """A number with no decision attached is trivia. A new game no longer sells
+    MR-18 and MR-20; one that began before engine 2.16.0 does."""
     app, pw, path = game
+    db.connect(path).executescript(f"UPDATE game SET engine_repairs = {repairs}")
     codes = [f"MR-{i:02d}" for i in range(1, 21)]
     con = _with_research(app, path, codes)
     desk = service.research_desk(con, "team_01")
-    assert len(desk["findings"]) == 20
+    assert len(desk["findings"]) == sold
     for f in desk["findings"]:
         assert f["bears_on"], f["code"]
         assert f["read"], f["code"]

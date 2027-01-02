@@ -102,6 +102,13 @@ class TeamState:
     adstock: dict[str, float] = field(default_factory=dict)
     brand_spend_history: list[float] = field(default_factory=list)
     delivered_prev: float = 0.0
+    # What last month's delivered orders held, {sku: {"units", "cost"}}: what
+    # this month's returns come from (M11, games on engine_repairs).
+    delivered_units: dict = field(default_factory=dict)
+    # What a currency shock has added to the cost of the stock on the shelf and
+    # of the parcels on their way back to it, {sku: multiplier} (M3, EV-09).
+    fx_index: dict = field(default_factory=dict)
+    pending_fx: dict = field(default_factory=dict)
     pending_gap_penalties: dict[int, dict] = field(default_factory=dict)
     # Written by M13, read by M12 the FOLLOWING round. These lived in ctx,
     # which is rebuilt every round, so M12 - which runs first - always read
@@ -180,6 +187,10 @@ class WorldState:
     # competes only for the categories it sells. Off for games already trading.
     category_pools: bool = False
     positioning_rules: bool = False
+    # The engine 2.16.0 repairs: every unit shipped is kept, restocked or
+    # written off once, and the payment and service choices made at set-up
+    # hold until changed. Off for games already trading.
+    engine_repairs: bool = False
     # Whether borrowing is a decision (ecomsim.loans): the team approves a loan
     # each month, spending is cut to what it can fund, and spare cash repays.
     # Older saved worlds read False and keep the automatic credit line.

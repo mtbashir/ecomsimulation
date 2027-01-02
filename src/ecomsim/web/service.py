@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 
 from dataclasses import asdict, replace
 
@@ -154,7 +155,13 @@ def _reading_order(spec):
             tuple(int(part) for part in spec.code.split(".")))
 
 
-def catalogue_options(params, name: str) -> list[dict]:
+def withdrawn_studies(con) -> frozenset:
+    """Studies this game no longer sells (m16_research.WITHDRAWN_STUDIES)."""
+    from ..modules.m16_research import WITHDRAWN_STUDIES
+    return WITHDRAWN_STUDIES if db.engine_repairs(con) else frozenset()
+
+
+def catalogue_options(params, name: str, hidden=frozenset()) -> list[dict]:
     """Readable choices for a decision backed by a reference table.
 
     The catalogues already carry names, prices and lead times. A student should
@@ -172,7 +179,7 @@ def catalogue_options(params, name: str) -> list[dict]:
                              if int(r["lag_rounds"]) else " - arrives this month")
                           + f' - +/- {float(r["error_band"]) * 100:.0f}%'
                           + (f' - {r["note"]}' if r.get("note") else ""))}
-                for r in params.studies]
+                for r in params.studies if r["code"] not in hidden]
     if name == "couriers":
         return [{"value": r["code"], "label": r["name"],
                  "note": (f'PKR {float(r["cost_per_order"]):,.0f} per order - '
@@ -314,11 +321,23 @@ def _too_many(spec, units: float, sku: str = "") -> str:
             f"the market buys. Enter units, not rupees")
 
 
+def _finite(value) -> bool:
+    """No "nan" or "inf" anywhere in a decision: float() accepts both words,
+    every bound below lets "nan" through, and it would spread to every team."""
+    if isinstance(value, dict):
+        return all(_finite(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return all(_finite(v) for v in value)
+    return not isinstance(value, float) or math.isfinite(value)
+
+
 def validate(code: str, value) -> str | None:
     """Per-decision sanity, so a typo does not become a silent catastrophe."""
     spec = REGISTRY[code]
     if value is None:
         return None
+    if not _finite(value):
+        return f"{spec.name}: that is not a number"
     if spec.kind == "grid":
         for sku, cell in value.items():
             disc = cell.get("discount")
@@ -428,10 +447,14 @@ def founding_from_form(form, params) -> founding_mod.Founding:
                     money(f"capital_{slot}", getattr(f, f"capital_{slot}")))
     for role in ("marketing", "ops", "cs", "analytics"):
         if f"head_{role}" in form:
+            typed = str(form.get(f"head_{role}") or "").replace(",", "").strip()
+            if not typed:
+                continue                  # blank keeps the default
             try:
-                f.headcount[role] = int(float(form.get(f"head_{role}") or 0))
+                people = float(typed)
+                f.headcount[role] = int(people) if people.is_integer() else people
             except ValueError:
-                pass
+                f.headcount[role] = typed     # founding.validate says what is wrong
     f.target_repeat_share = money("target_repeat_share") / 100
     f.target_cac = money("target_cac")
     del capital
@@ -447,6 +470,8 @@ def founding_from_dict(d: dict, params) -> founding_mod.Founding:
     for key, value in (d or {}).items():
         if hasattr(f, key):
             setattr(f, key, value)
+    # A set-up saved before headcount was checked still has to run.
+    f.headcount = {role: founding_mod.headcount(f, role) for role in founding_mod.ROLES}
     return f
 
 
@@ -541,10 +566,12 @@ def founding_preview(con, f: founding_mod.Founding) -> dict | None:
         params, run_id=f"preview-{g['name']}",
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1),
-        positioning_rules=db.positioning_rules(con))
+        positioning_rules=db.positioning_rules(con),
+        engine_repairs=db.engine_repairs(con))
     subject = next(iter(world.teams))
     founding_mod.apply(f, world.teams[subject], params, launch_order=db.launch_order(con),
                        charge_research=db.setup_research(con))
+    _set_rules(con, world, 1)
     run_round(world, params, {}, preset=g["preset"])
     h = world.teams[subject].history[-1]
     burn = -min(0.0, h["ebitda"])
@@ -576,7 +603,8 @@ def founding_reports(con, params, team_id: str, codes) -> dict[str, dict]:
         params, run_id=g["name"],
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1),
-        positioning_rules=db.positioning_rules(con))
+        positioning_rules=db.positioning_rules(con),
+        engine_repairs=db.engine_repairs(con))
     if team_id not in world.teams:
         return {}
     ctx = run_round(world, params, {}, preset=g["preset"])
@@ -1107,7 +1135,8 @@ def first_world(con, params, g):
         params, run_id=g["name"],
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1),
-        positioning_rules=db.positioning_rules(con))
+        positioning_rules=db.positioning_rules(con),
+        engine_repairs=db.engine_repairs(con))
     if g["start_mode"] == "founding":
         apply_foundings(con, world, params)
     else:
@@ -1197,6 +1226,21 @@ def process_round(con, actor: str = "admin", out_dir=None) -> dict:
     return {"round": nxt, "submitted": n_submitted, "teams": len(world.teams)}
 
 
+def _set_rules(con, world, month: int) -> None:
+    """Switch the world to the rules this game plays `month` on."""
+    world.rules_from = db.rules_from(con)
+    world.range_changes = db.range_changes(con)
+    world.scaled_purchases = db.scaled_purchases(con)
+    world.fair_pricing = db.fair_pricing(con, month)
+    world.loans = db.loans(con, month)
+    world.full_costs = db.full_costs(con, month)
+    world.affiliates = db.affiliates(con, month)
+    world.supplier_returns = db.supplier_returns(con, month)
+    world.category_pools = db.category_pools(con, month)
+    world.positioning_rules = world.category_pools and db.positioning_rules(con)
+    world.engine_repairs = db.engine_repairs(con)
+
+
 def _prepare_month(con, world, g, nxt: int) -> tuple[dict, int, dict]:
     """Everything set on the world before the engine runs month `nxt`, and
     what the engine is given: the decisions, how many teams submitted, and
@@ -1205,16 +1249,7 @@ def _prepare_month(con, world, g, nxt: int) -> tuple[dict, int, dict]:
     writes nothing to it."""
     submitted = db.submissions(con, nxt)
     n_submitted = len(submitted)   # before standing campaigns are carried in
-    world.rules_from = db.rules_from(con)
-    world.range_changes = db.range_changes(con)
-    world.scaled_purchases = db.scaled_purchases(con)
-    world.fair_pricing = db.fair_pricing(con, nxt)
-    world.loans = db.loans(con, nxt)
-    world.full_costs = db.full_costs(con, nxt)
-    world.affiliates = db.affiliates(con, nxt)
-    world.supplier_returns = db.supplier_returns(con, nxt)
-    world.category_pools = db.category_pools(con, nxt)
-    world.positioning_rules = world.category_pools and db.positioning_rules(con)
+    _set_rules(con, world, nxt)
     if nxt < world.rules_from:
         # Rules v1: only campaigns carry; every other lever left blank runs
         # on its default, as the months already played did.
@@ -1502,9 +1537,14 @@ def standing_values(con, team_id: str, round_: int) -> dict:
     team = world.teams.get(team_id) if world is not None else None
     if team is not None and getattr(team, "standing", None):
         return dict(team.standing)
-    if round_ <= 1:
-        return {}
     g = db.game(con)
+    if round_ <= 1:
+        # Month 1 runs on what the team chose at set-up.
+        if not db.engine_repairs(con) or g["start_mode"] != "founding":
+            return {}
+        params, record = load_params(con), db.founding(con, team_id)
+        f = founding_from_dict(record["config"] if record else {}, params)
+        return {} if founding_mod.validate(f, params) else founding_mod.standing_choices(f)
     last = dict(db.submission(con, round_ - 1, team_id) or {})
     holder = {team_id: last}
     _carry_campaigns(con, holder, team_id, round_ - 1)
@@ -2182,6 +2222,20 @@ def _finding(code: str, payload: dict, params, history: dict | None,
         out["headline"] = (f"{warn['event']} expected in month {warn['round']}"
                            if warn else "Nothing flagged")
         out["quiet"] = warn is None
+    elif kind == "segments" and payload.get("basis") == "positioning":
+        segs = payload["segments"]
+        out["headline"] = f"{len(segs)} segments, with the prices they accept"
+        out["read"] = ("Prices are against what the market charges. The first is the most a "
+                       "segment pays a brand it does not know, the second the most it pays one "
+                       "that has earned its standing. Above it, more leave the further you go. "
+                       "The other columns are how strongly each thing moves that segment: "
+                       "compare down a column, not across.")
+        out["segment_prices"] = [
+            {"name": s["name"], "share": f"{s['share']:.0%}",
+             "repeat": f"{s['repeat_propensity']:.2f}x",
+             "new": f"{s['accepts_new'] - 1:+.0%}", "earned": f"{s['accepts_earned'] - 1:+.0%}",
+             **{k: f"{s[k]:.2f}" for k in ("worth_pull", "price_pull", "availability", "range")}}
+            for s in segs]
     elif kind == "segments":
         segs = payload.get("segments", [])
         out["headline"] = f"{len(segs)} segments, with their trade-offs"
@@ -2206,6 +2260,18 @@ def _finding(code: str, payload: dict, params, history: dict | None,
                               "Deep - somebody is about to discount"
                               if cover > 6.0 else
                               "Normal cover across the field")
+    elif kind == "roas" and payload.get("basis") == "incremental":
+        free = (history or {}).get("roas_reported")
+        out["asks"] = "How much extra did your ads sell?"
+        out["read"] = ("Extra net revenue in that month for each rupee of Meta, Google and "
+                       "TikTok ads: the month as it was, against the same month with no ads. "
+                       "Later repeat orders and brand effects are not counted.")
+        out["headline"] = (f"PKR {value:.2f} extra per rupee of ads" if value > 0
+                           else "The ads added no sales that month")
+        out["compare"] = ({"label": "What the platforms report", "value": f"{free:.2f}x",
+                           "label2": "Extra sales your ads brought", "value2": f"{value:.2f}x",
+                           "delta": (f"the platforms claim {free / value:.1f} times as much"
+                                     if free > value > 0 else "")} if free else None)
     elif kind == "roas":
         free = (history or {}).get("roas_reported")
         out["headline"] = f"{value:.2f}x actually returned"
@@ -2234,6 +2300,19 @@ def _finding(code: str, payload: dict, params, history: dict | None,
         out["scale"] = "on a 0 to 1 scale"
     else:
         out["headline"] = f"{value:.2f}"
+
+    if payload.get("listed"):
+        out["asks"] = "How many of the marketplace's shoppers do you win?"
+        out["verdict"] = (f"Your share of the marketplace's visitors. Your listing ranks "
+                          f"{payload['rank']} of {payload['listed']} listed teams.")
+    if payload.get("stated"):
+        out["verdict"] = (f"Parcels delivered that month. Your courier mix states "
+                          f"{payload['stated']:.1%}.")
+    if payload.get("parts"):
+        out["verdict"] = "Share of delivered orders sent back, by reason."
+        out["series"] = [{"label": label, "value": f"{payload['parts'][k]:.1%}"} for k, label in (
+            ("expectation", "Marketing promised more"), ("quality", "Product quality"),
+            ("ordinary", "Ordinary returns"))]
 
     if out.get("band"):
         out["confidence"] = f"plus or minus {out['band']:.0%}"
@@ -2285,8 +2364,11 @@ def research_desk(con, team_id: str) -> dict:
         if open_round else set()
 
     shelf = []
+    hidden = withdrawn_studies(con)
     for s in params.studies:
         code, min_round = s["code"], int(s["min_round"])
+        if code in hidden:
+            continue
         # min_round has sat in studies.csv unread since the catalogue was
         # written. A team could commission Q-Commerce Readiness in month 1 and
         # get a reading on a business that cannot yet be ready for anything.
@@ -2585,9 +2667,11 @@ def _month_need(con, team_id: str, round_: int, current: dict,
     g = db.game(con)
     held = getattr(team, "standing", None) or standing or {}
     merged = carry(held, current) if round_ >= db.rules_from(con) else dict(current)
-    d = Resolver(preset=g["preset"], round_=round_).resolve(merged)
+    d = Resolver(preset=g["preset"], round_=round_).resolve(
+        merged, founding_mod.held_choices(team, world))
     research = sum(float(params.study(c)["price"]) for c in (d.get("12.1") or [])
-                   if any(s["code"] == c for s in params.studies))
+                   if c not in withdrawn_studies(con)
+                   and any(s["code"] == c for s in params.studies))
     n = loans.need(team, round_, params, d, research, world)
     n["rate"] = params["credit_rate_annual"]
     n["ceiling"] = params["credit_ceiling"]

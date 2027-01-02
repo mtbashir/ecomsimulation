@@ -73,8 +73,8 @@ def _diagnose(key: str, team, params, d: dict, part: dict) -> list[str]:
                    f"in the {_lever('8.3')}.")
     elif key == "leak":
         out.append(f"Refused and returned parcels cost {v:.1%} of revenue "
-                   f"(refused {h.get('rto_rate', 0):.1%} of orders, returned "
-                   f"{h.get('return_rate', 0):.1%}).")
+                   f"(refused {h.get('rto_rate', 0):.1%} of cash-on-delivery orders, returned "
+                   f"{h.get('return_rate', 0):.1%} of last month's deliveries).")
         if _num(d, "9.2") < 0.05 and str(d.get("9.1", "on")) == "on":
             out.append(f"The {_lever('9.2')} is {_num(d, '9.2'):.0%}: little reason to pay in "
                        f"advance, so most orders stay cash on delivery.")

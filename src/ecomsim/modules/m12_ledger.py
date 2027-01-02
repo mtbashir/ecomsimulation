@@ -72,7 +72,7 @@ def _age_cohorts(team, params, ctx, pending, world=None) -> float:
     """
     experience_penalty = team.experience_penalty   # set by M13 last round
     retention_effect = ctx.get("retention_effect", {}).get(team.team_id, 0.0)
-    repeat_mult = pending.get("repeat_mult", 1.0)
+    repeat_mult = ctx.get("repeat_mult", {}).get(team.team_id, pending.get("repeat_mult", 1.0))
     on_marketplace = marketplace.listed(ctx["resolved"][team.team_id])
 
     repeat_orders = 0.0
@@ -157,7 +157,7 @@ def _ltv(team, params, ctx) -> float:
     excluding it measures repeat value, not lifetime value.
     """
     tid = team.team_id
-    aov = ctx.get("aov", {}).get(tid, params["aov_base"])
+    aov = (ctx.get("aov_paid") or ctx.get("aov", {})).get(tid, params["aov_base"])
     margin = _pre_marketing_margin(tid, params, ctx)
     horizon = int(params["ltv_horizon_months"] / params["round_months"])
     scale = params["cohort_freq_scale"]
@@ -180,6 +180,8 @@ def _pre_marketing_margin(tid: str, params, ctx) -> float:
     pnl = ctx.get("pnl", {}).get(tid)
     if not pnl or pnl["net_revenue"] <= 0:
         return max(params["gross_margin_base"] - 0.14, 0.02)
+    # Gross profit is already after the write-off, which return_cost includes.
+    returns = pnl["return_shipping"] if ctx.get("engine_repairs") else pnl["return_cost"]
     above = (pnl["gross_profit"] - pnl["fulfilment"] - pnl["rto_cost"]
-             - pnl["return_cost"] - pnl["payment_costs"] - pnl["commission"])
+             - returns - pnl["payment_costs"] - pnl["commission"])
     return max(above / pnl["net_revenue"], 0.02)

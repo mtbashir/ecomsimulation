@@ -66,6 +66,7 @@ def run(world, params, resolved, ctx) -> None:
     for team in world.teams.values():
         tid = team.team_id
         d = ctx["resolved"][tid]
+        repairs = getattr(world, "engine_repairs", False)
 
         gross_revenue = ctx["gross_revenue"][tid]
         aov = ctx["aov"][tid]
@@ -73,9 +74,13 @@ def run(world, params, resolved, ctx) -> None:
         prepaid_disc = gross_revenue * ctx["prepaid_share"][tid] * float(d.get("9.2", 0) or 0)
         gross_revenue -= prepaid_disc
 
-        returns_value = ctx["returned_orders"][tid] * aov
+        # What is given back on an order that did not stay sold: what it was
+        # booked at. A refused one was cash on delivery, so had no discount.
+        booked = (aov * (1 - ctx["prepaid_share"][tid] * float(d.get("9.2", 0) or 0))
+                  if repairs else aov)
+        returns_value = ctx["returned_orders"][tid] * booked
         rto_value = ctx["rto_orders"][tid] * aov
-        failed_value = ctx["failed_orders"][tid] * aov
+        failed_value = ctx["failed_orders"][tid] * booked
         net_revenue = gross_revenue - returns_value - rto_value - failed_value
 
         # COGS is charged on units that stayed sold. Units that came back and
@@ -87,6 +92,19 @@ def run(world, params, resolved, ctx) -> None:
         scrapped = ctx["returned_orders"][tid] - ctx["returns_recovered"][tid]
         cogs = max(0.0, sold) * cogs_per_order
         write_off = scrapped * cogs_per_order
+        write_off_refused = 0.0
+        if repairs:
+            # Every unit shipped is kept by a customer, goes back on the shelf,
+            # or is written off, at the cost it was shipped at (M10, M11).
+            # Returns are of last month's units, so cogs can credit more than
+            # a small month sold.
+            cost_of = lambda units: sum(v["cost"] for v in units.values())
+            parcels = ctx["parcels"][tid]
+            undelivered = cost_of(parcels["refused"]) + cost_of(parcels["failed"])
+            returned = cost_of(ctx["returned_units"][tid])
+            cogs = ctx["cogs"][tid] - undelivered - returned
+            write_off_refused = (1 - params["rto_recovery"]) * undelivered
+            write_off = write_off_refused + (1 - params["resell_rate"]) * returned
         # Full-cost games (world.full_costs) charge what three decisions say
         # they cost: sourcing to the claimed quality tier, packaging above a
         # plain box, and orders handled by the 3PL over your own warehouse.
@@ -135,6 +153,10 @@ def run(world, params, resolved, ctx) -> None:
         commission = net_revenue * mp_share * params["marketplace_commission"]
 
         delivery_fees = delivery.income(ctx, tid, 1 - mp_share, params)
+        if repairs:
+            # A refused or failed parcel pays two trips, out and back, both in
+            # rto_cost; only delivered orders are in the outbound line.
+            courier_forward *= ctx["delivered"][tid] / max(orders, 1.0)
         contribution = (
             gross_profit + delivery_fees - pick_pack - packaging - tpl - courier_forward - rto_shipping
             - return_shipping - gateway_cost - cod_cost
@@ -209,6 +231,8 @@ def run(world, params, resolved, ctx) -> None:
             "website": float(d.get("5.1", 0) or 0),
             "quality_assurance": float(d.get("7.4", 0) or 0),
         }
+        if repairs:       # the part of write_off lost in refused and failed parcels
+            ctx["pnl"][tid]["write_off_refused"] = write_off_refused
         ctx.setdefault("gross_margin_pct", {})[tid] = (
             gross_profit / net_revenue if net_revenue > 0 else 0.0
         )

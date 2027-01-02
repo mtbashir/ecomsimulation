@@ -22,14 +22,22 @@ def run(world, params, resolved, ctx) -> None:
         # code: brand spend, creative spend and the discount rate all read as
         # zero for twelve rounds, for every team, in every game ever run.
         d = resolved[team.team_id]
-        _brand_equity(team, params, d)
+        repairs = getattr(world, "engine_repairs", False)
+        due = team.pending_gap_penalties.get(world.round, {}) if repairs else {}
+        if repairs:
+            # What a broken promise two months ago costs in repeat orders now.
+            # Visits (M6), demand (M7), the marketplace and the ledger (M12) all
+            # read it, so lost repeat orders are lost, not counted as new ones.
+            ctx.setdefault("repeat_mult", {})[team.team_id] = max(
+                0.0, due.get("repeat_mult", 1.0))
+        _brand_equity(team, params, d, due.get("brand_decay_mult"))
         _creative_quality(team, params, d)
         _actual_scores(team, params, d, ctx, world)
         _perceived_scores(team, params, d)
-        _gap(team, params, world.round, ctx)
+        _gap(team, params, world.round, ctx, repairs)
 
 
-def _brand_equity(team, params, resolved) -> None:
+def _brand_equity(team, params, resolved, decay_mult: float | None = None) -> None:
     """Distributed lag peaking at t-1, giving the 3-round effect without a hard delay."""
     hist = team.brand_spend_history
     spend = float(resolved.get("3.9", 0) or 0)
@@ -41,6 +49,8 @@ def _brand_equity(team, params, resolved) -> None:
     )
     decay = params["brand_decay"] * team.pending_gap_penalties.get("brand_decay_mult", 1.0) \
         if isinstance(team.pending_gap_penalties.get("brand_decay_mult"), float) else params["brand_decay"]
+    if decay_mult is not None:       # a broken promise three months ago (_gap)
+        decay = params["brand_decay"] * decay_mult
     gain = params["brand_alpha"] * weighted / params["brand_ref_spend"]
     team.brand_equity = _clamp(team.brand_equity * (1 - decay) + gain)
 
@@ -99,8 +109,14 @@ def _perceived_scores(team, params, resolved) -> None:
     team.delivery_perceived += lam * (pdr_target - team.delivery_perceived)
 
 
-def _gap(team, params, round_, ctx) -> None:
-    """Both failure modes are punished: over-promising and under-marketing."""
+def _gap(team, params, round_, ctx, repairs: bool = False) -> None:
+    """Both failure modes are punished: over-promising and under-marketing.
+
+    With the engine 2.16.0 repairs only over-promising is, and each month's
+    penalties join those already due rather than replace them: ratings and
+    returns next month, repeat orders the month after, brand the month after
+    that. Being better than people think costs no visits.
+    """
     gaps = [
         team.quality_perceived - team.quality_actual,
         team.value_perceived - team.value_actual,
@@ -112,14 +128,15 @@ def _gap(team, params, round_, ctx) -> None:
 
     if over > thr:
         excess = over - thr
-        pend[round_ + 1] = {
-            "rating": params["gap_rating_coef"] * excess,
-            "return_mult": 1 + params["gap_return_coef"] * excess,
-        }
-        pend[round_ + 2] = {"repeat_mult": 1 - params["gap_repeat_coef"] * excess}
-        pend[round_ + 3] = {"brand_decay_mult": 1 + params["gap_brand_decay_coef"] * excess}
+        due = {
+            round_ + 1: {"rating": params["gap_rating_coef"] * excess,
+                         "return_mult": 1 + params["gap_return_coef"] * excess},
+            round_ + 2: {"repeat_mult": 1 - params["gap_repeat_coef"] * excess},
+            round_ + 3: {"brand_decay_mult": 1 + params["gap_brand_decay_coef"] * excess}}
+        for month, penalty in due.items():
+            pend[month] = {**(pend.get(month, {}) if repairs else {}), **penalty}
 
-    if under < -thr:
+    if under < -thr and not repairs:
         # Immediate, not lagged: you are paying for capability nobody knows about.
         # CAC is derived - marketing over new customers - so the lost traffic
         # here already raises it. A separate cac_mult would be a second bite

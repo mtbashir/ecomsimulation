@@ -455,7 +455,7 @@ its cash cannot be submitted. Interest is charged only on what the month actuall
   {% if s.guide %}<div class="hint">{{ s.guide }}</div>{% endif %}
   {% if keeps and s.code in kept %}
   <label class="keep"><input type="checkbox" name="keep_{{ s.code }}" value="1">
-    Keep last month's setting{% if kept[s.code] %}: <b>{{ kept[s.code] }}</b>{% endif %}</label>
+    Keep {{ "your set-up choice" if round == 1 else "last month's setting" }}{% if kept[s.code] %}: <b>{{ kept[s.code] }}</b>{% endif %}</label>
   {% endif %}
   {% if s.code == '7.1' and previous_purchase %}
   <div class="hint">Last month: {{ previous_purchase }}</div>

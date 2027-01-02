@@ -117,6 +117,9 @@ class FoundingError(ValueError):
     """A founding configuration that cannot be submitted."""
 
 
+DEFAULT_HEADCOUNT = {"marketing": 2, "ops": 2, "cs": 4, "analytics": 1}
+
+
 @dataclass
 class Founding:
     """The fourteen Round 0 decisions."""
@@ -141,7 +144,7 @@ class Founding:
     cod_enabled: bool = True                          # D0.11
     gateway: str = "A"
     headcount: dict[str, int] = field(                # D0.12
-        default_factory=lambda: {"marketing": 2, "ops": 2, "cs": 4, "analytics": 1})
+        default_factory=lambda: dict(DEFAULT_HEADCOUNT))
     research: list[str] = field(default_factory=list)                                # D0.13
     business_plan: str = ""                           # D0.14
     target_repeat_share: float = 0.0                  # stated in the plan
@@ -181,6 +184,26 @@ def categories_of(assortment: list[str], params) -> list[str]:
             weight[sku["category"]] = weight.get(sku["category"], 0.0) + \
                 float(sku["revenue_weight"])
     return sorted(weight, key=lambda c: (-weight[c], c))[:2]
+
+
+ROLES = {"marketing": "marketing", "ops": "operations", "cs": "customer service",
+         "analytics": "analytics"}
+MAX_HEADCOUNT = 50      # people in one role on day one; the service team typically has 3-12
+
+
+def headcount(f: Founding, role: str) -> int:
+    """People hired for a role. A record saved before these were checked may
+    hold anything: it is brought into range, and the default if not a number."""
+    try:
+        people = int(float((f.headcount or {}).get(role, DEFAULT_HEADCOUNT[role])))
+    except (TypeError, ValueError, OverflowError):
+        people = DEFAULT_HEADCOUNT[role]
+    return max(0, min(MAX_HEADCOUNT, people))
+
+
+def _whole(value) -> bool:
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and float(value).is_integer())
 
 
 def validate(f: Founding, params) -> list[str]:
@@ -224,9 +247,15 @@ def validate(f: Founding, params) -> list[str]:
     if f.gateway not in GATEWAYS:
         errors.append("D0.11: gateway must be A, B or C")
 
+    for role, name in ROLES.items():
+        people = (f.headcount or {}).get(role, 0)
+        if not _whole(people) or not 0 <= people <= MAX_HEADCOUNT:
+            errors.append(f"D0.12: {name} headcount must be a whole number from 0 to "
+                          f"{MAX_HEADCOUNT} (got {people})")
+
     allocated = (f.capital_inventory + f.capital_marketing
                  + f.capital_technology + f.capital_reserve)
-    if abs(allocated - capital) > 1:
+    if not abs(allocated - capital) <= 1:          # also catches a value that is no number
         errors.append(
             f"D0.8: allocations total {allocated:,.0f}, must equal {capital:,.0f}")
     if allocated > 0:
@@ -303,7 +332,7 @@ def apply(f: Founding, team, params, launch_order: bool = True,
     team.rating = max(1.0, min(5.0, team.rating + rating_bonus))
     team.ux_score = min(ux_ceiling, 0.62 if launch_rounds == 0 else 0.42)
     team.ux_ceiling = ux_ceiling
-    team.cs_agents = f.headcount.get("cs", 4)
+    team.cs_agents = headcount(f, "cs")
 
     # Capex is paid at founding, in full, and is not refundable.
     team.cash = params["starting_cash"] - capex - fulfil_capex
@@ -441,6 +470,24 @@ def pro_forma(f: Founding, params) -> dict:
     }
 
 
+def standing_choices(f: Founding) -> dict:
+    """The set-up choices that are monthly decisions too: cash on delivery,
+    the payment gateway and the service team. They run until changed."""
+    return {"9.1": "on" if f.cod_enabled else "off", "9.3": f.gateway,
+            "10.1": headcount(f, "cs")}
+
+
+def held_choices(team, world) -> dict:
+    """What those levers run on this month while blank or closed: last month's
+    setting, or in month 1 the set-up's. Empty for a team that set nothing up
+    or a game without the engine 2.16.0 repairs."""
+    f = getattr(team, "founding", None)
+    if f is None or not getattr(world, "engine_repairs", False):
+        return {}
+    standing = getattr(team, "standing", None) or {}
+    return {c: standing.get(c, v) for c, v in standing_choices(f).items()}
+
+
 def _founding_decisions(f: Founding, params) -> dict:
     """The operating decisions a founding configuration implies for Round 1."""
     capital = params["starting_cash"]
@@ -451,9 +498,7 @@ def _founding_decisions(f: Founding, params) -> dict:
     d["7.2"] = {"local": "C", "mixed": "B", "import": "A"}[f.sourcing]
     d["1.5"] = {"value": "economy", "mainstream": "standard",
                 "premium": "premium"}[f.tier]
-    d["9.1"] = "on" if f.cod_enabled else "off"
-    d["9.3"] = f.gateway
-    d["10.1"] = f.headcount.get("cs", 4)
+    d |= standing_choices(f)
     d["4.1"] = "off" if f.model == "d2c" else "basic"
     d["12.1"] = list(f.research)
     return d
