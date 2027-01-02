@@ -12,7 +12,7 @@
       {{ 'Review your setup' if founding_done else
          'Continue setting up' if founding_started else 'Set up your business' }}</a>
     <small>{{ 'Submitted · you can still change it' if founding_done
-              else 'PKR 12,000,000 · 14 choices' }}</small>
+              else 'PKR {:,.0f} · 14 choices'.format(capital) }}</small>
   {% elif open_round %}
     <a class="btn {{ 'ghost' if submitted }}" href="{{ url_for('submit') }}">
       {{ 'Review or revise' if submitted else 'Enter month ' ~ open_round ~ ' decisions' }}</a>

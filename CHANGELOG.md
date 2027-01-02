@@ -10,6 +10,223 @@ switches; `docs/01-decision-list.md` is the decision list as built.
 
 ---
 
+## Engine 2.16.0 — 2027-01-02 (branch `modular-sim`)
+
+*Applies to:* games set up from now on (`engine_repairs`). A game already trading keeps
+the accounts and defaults it was played on, and its results do not change.
+
+- **Every unit shipped is accounted for once.** It is kept by a customer, goes back on
+  the shelf, or is written off at the cost it was shipped at.
+  - Customer returns that can be resold (78%) now go back on the shelf the next month.
+    Before, their cost was credited but the units never came back.
+  - The 8% of refused and failed units lost on the way is now written off. Before, it was
+    never charged.
+  - Refused, failed and returned units are counted from what was shipped, product by
+    product, not from a typical basket.
+- **The prepaid discount comes off once.** Before, it was taken from the order value and
+  again in the profit statement.
+- **A refused or failed parcel pays two courier trips**, out and back. Before, it paid three.
+- **Written-off stock takes no cash.** It was paid for when it was bought. Lifetime value
+  no longer subtracts it twice.
+- **Set-up choices hold.** Cash on delivery, the payment gateway and the service team
+  chosen at set-up run from month 1 until the team changes them. Before, they went back to
+  the defaults. If the instructor closes one of these three, a team that did a set-up keeps
+  its last setting. Every other closed lever still runs on its default.
+- **Set-up headcount is checked**: a whole number from 0 to 50 in each role, and a blank
+  box means the default. Number fields are checked more strictly.
+- **Service team (10.1)** is a whole number from 0 to 500, in every game. In new games 0
+  means nobody; an older game still keeps last month's team.
+- The set-up projection uses the same costs and rules as month 1, so it is a little lower.
+- The report and workbook name the new lines. The coach says that the refusal rate is a
+  share of cash-on-delivery orders (in every game: the words were wrong).
+- **The accounting repairs raise profit.** Six well-run test stores, six games each: net
+  profit for the year goes up by PKR 1.8M to 4.1M a store, and closing cash less loans by
+  6.2M to 9.6M. Most of it is the discount and the extra courier trip, which were charged
+  too often. The cash also comes from returns going back on the shelf. Nothing has been
+  re-tuned.
+- **Six events now do what the event library says.** Before, they changed nothing or only cash.
+  - EV-01 and EV-04 make ads dearer: 18% in Ramadan, and about 30% in the two months
+    from month 6 at the usual budgets, more if the class spends more.
+  - EV-02: the large rival's price cut draws price-led shoppers to it. It does not change
+    the market price your own price is judged against.
+  - EV-09: the weaker rupee raises the cost of goods as the dearer stock sells. Before, only
+    cash felt it. Stock bought earlier keeps its old cost, and so does a parcel that comes
+    back. The shelf carries the average over its units.
+  - EV-20 and EV-22 hit one payment gateway and one ad channel, drawn at random. Only the
+    teams using it feel it.
+- **Over-promising now costs repeat orders and brand.** Repeat orders fall two months later
+  and brand wears faster the month after. Before, the lost repeat orders came back as new
+  customers, and each month's penalty wiped out part of the last one's.
+- **The customer ledger and the market count the same repeat orders.** An order lost to a
+  price customers remember, or to over-promising, is never booked as a new customer.
+  Before, the two could differ, so new customers, repeat share and lifetime value were off.
+  It matters most to dear stores: a proven one 50% above the market now loses PKR 3.7M a
+  year, not 5.3M, and scores 61.4, not 59.6.
+- **Being better than people think no longer costs visits.**
+- **Studies report what they say they do.**
+  - Attribution (MR-12) compares the month with the same month without ads.
+  - Segments (MR-06) shows the prices each segment accepts.
+  - Marketplace ranking (MR-13) shows your share of its visitors and your rank.
+  - Delivery (MR-15) sits beside the rate your couriers state.
+  - Return reasons (MR-16) splits the return rate into three causes.
+  - MR-18 and MR-20 are no longer sold, because no decision in the game uses them.
+- **All of 2.16.0 together**, on the same six test stores and games: net profit for the year
+  goes up by PKR 1.6M to 5.1M a store, and closing cash less loans by 6.3M to 11.1M. The
+  repaired events on their own take 0.7M to 2.9M off profit.
+- **Students read what the engine does.** Decision help, the handbook, the set-up form, the
+  playbook, the scoring guide, the studies and the briefing are corrected. Text that differs
+  between old and new games follows the game's own rules. Events are shown by name.
+- **Known:** with the repairs on, `validate.py` I12 (event neutrality) fails: events move the
+  average score by 11.4 points against a limit of 8. The order of the teams hardly changes
+  (rank correlation 0.99). The limit and the event strength are unchanged (`docs/13`).
+
+## Engine 2.15.0 — 2027-01-01 (branch `modular-sim`)
+
+*Applies to:* games on the positioning rules. New games have it from month 1. A game
+already running on those rules picks it up from its next month, with nothing remembered
+from before.
+
+- **Customers remember a price above the fair one** (`positioning.judge_prices`, docs/03
+  mechanism 14). A fair price depends on quality, brand standing and what similar stores
+  charge. Above it few leave at first, more leave each month, and they remember for a
+  year. A very large jump is noticed at once.
+- Before, a well-run store 10% above seven similar ones lost about 6% of its orders in a
+  year and earned PKR 7.7M more. Now it loses about 28% (4% in month 1, 48% in month 12)
+  and earns 3.7M less. The target is the instructor's estimate; the fair premiums are
+  assumptions.
+- The report, the price grid (1.1), the handbook (1.1, 1.5), the debrief, the KPI sheet,
+  the allocation workbook and report MR-02 show it, in games with the rule only.
+- `price_memory_strength` 0 turns it off: a game then plays exactly as on 2.14.0.
+- The re-run workbook uses the rule, because it plays on the positioning rules.
+- Known: two checks in `tools/position_check.py` that passed on 2.14.0 now fail. A
+  well-run mainstream store at +10% loses PKR 3.3M a year (made 0.5M), and an earned
+  premium at +30% scores 76.1, more than 1.25 times the median of 57.0. An earned premium
+  at +50% loses 5.9M (made 11.2M). "An ordinary one loses a little, not a lot" passes
+  again. Nothing has been re-tuned.
+- Checked: one dear category among cheap ones gains at most PKR 0.7M a year, and
+  switching between high and low prices loses money. `market_lift` does not fix the two
+  failed checks.
+- Known: raising prices in the last months still pays a little, up to about PKR 1.2M for
+  +10% from month 10, because customers leave after the game ends.
+
+## Engine 2.14.0 — 2027-01-01 (branch `modular-sim`)
+
+*Applies to:* games on the positioning rules. New games have it from month 1. A game
+already running on those rules from 2.13.0 picks it up from its next month.
+
+- **Shoppers bring a budget to each category** (`mix.store_basket`, docs/03
+  mechanism 13). A store with only the dearer products of a category sells fewer
+  items per order there; one with only the cheaper products sells more. At catalogue
+  prices the order is worth about the same.
+- Before, every order held the same number of items whatever they cost, so leaving
+  out cheap products made every order richer.
+- Opening stock, launch orders, first listings and the free-delivery bar follow the
+  rule. The size of the market and report MR-01 do not.
+- The strength is `shopper_budget`, 1.0, an assumption. At 0 a game plays exactly as
+  on 2.13.0.
+- The set-up page, the handbook (1.1, 1.3), MR-01 and the workbook explain it. The
+  debrief's stock warning reads the units shoppers wanted, not a fixed basket.
+- The re-run workbook uses the rule, because it plays on the positioning rules.
+- Found later (2 January 2027): the home and hygiene store can reach the top two. Sold as
+  premium quality with a facewash and a shampoo beside its home range, it did so in 24 of
+  34 mixed games on 2.15.0. With home and hygiene goods only, it did in 1 of 10. No rule changed.
+- Known: one more check in `tools/position_check.py` fails, "an ordinary one loses a
+  little, not a lot": PKR -5.6M a year against a bound of -5M (-0.4M on 2.13.0). The
+  scripted stores' only homecare product is laundry liquid, so they sell about 9%
+  fewer items per order at the same delivery cost. Re-tuning waits for the price rule.
+
+## Engine 2.13.0 — 2027-01-01 (branch `modular-sim`)
+
+*Applies to:* new games on the positioning rules.
+
+- **Delivery is paid for, and the free-delivery bar is a real choice** (2.4,
+  `delivery.py`, docs/03 mechanism 12). Orders under the bar pay PKR 200, which the
+  store keeps and shoppers count as part of the price. The bar is judged against the
+  store's own typical basket.
+- Before, a PKR 4,500 bar gave every store PKR 2.5M to 3.9M a year for nothing.
+- Stores are richer: well-run ones make about PKR 4M a year more than at their old
+  bars, and about 1M more than the old rule gave at its best bar. `market_lift` is
+  unchanged.
+- The report and the workbook show the fees collected.
+- `tools/position_check.py`: the low-cost store now sets a PKR 1,500 bar. On the
+  default 2,500 its small baskets paid the fee and it sold fewer orders than an
+  ordinary store. All thirteen invariants give the same verdicts as before (I7 fails).
+- Known: a deep discounter goes insolvent less often (6% of games in the check, was 69%).
+
+## Engine 2.12.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games (`profit_scoring`).
+
+- **The scorecard no longer favours expensive brands** (docs/08). New measures:
+  profit after overheads in rupees, share held, repeat orders allowing for the kind
+  of buyer, loan owed, months in profit. Gone: EBITDA margin, share gained, runway,
+  cash generated. Pillar weights are the same.
+- The scoring guide, handbook, playbook and coach describe the card in force.
+- Known: "research pays" (I7) now fails by 0.9 points. MR-01 costs PKR 150,000
+  and the card counts rupees; the scripted buyer uses only its season forecast.
+
+## Engine 2.11.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games on the positioning rules.
+
+- **Overheads are a choice** (decision 10.5, `operating.py`): lean, standard or
+  full service sets payroll and warehouse cost and the service customers meet. A
+  change starts the next month and costs PKR 400,000. It replaces the automatic
+  no-frills saving of 2.9.0.
+- **Service is the fifth part of brand standing**, so a premium price on lean
+  overheads loses the standing that justified it.
+- **Strategy fit** takes 3 of the 8 points for decisions taken, and the report
+  says which piece is out of step with the price.
+- **The market is 15% bigger** (`market_lift`): an ordinary mainstream store had
+  been losing about PKR 6M a year.
+- **Known: "research pays" (I7) is a coin toss on these rules.** At PKR 150,000 the
+  MR-01 season forecast about pays for itself (-0.14 points in 200 games, noise
+  about 0.6 in 60). The scripted buyer ignores the category sizes in the report.
+- `tools/position_check.py` charges packaging, 3PL and quality tier as real games
+  do. It had left out packaging and 3PL.
+
+## Engine 2.10.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games on the positioning rules.
+
+- **The cheapest supplier is no longer free money** (M5, `supplier_quality_pull`):
+  Supplier A's worse stock cost about one point of quality in a hundred, so 12%
+  off every unit had no downside. It now takes 12 points off quality.
+- The supplier table on the decisions form shows each supplier's quality.
+- A no-frills shop saves up to 45% of payroll and warehouse (was 35%), so a
+  well-run affordable store still makes a small profit.
+
+## Engine 2.9.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games on the positioning rules.
+
+- **A low price brings its buyers whatever the brand** (M8): 10% under the market
+  turns 21% more visitors into buyers (was at most 11%, and a weak brand could
+  cancel it).
+- **A low-cost operation can be earned** (`lowcost.py`, docs/03 mechanism 10):
+  large regular orders take up to 12% off stock; economy quality with basic
+  packaging saves up to 35% of payroll and warehouse. Before, a store that sold
+  for less paid the same as everyone else and could not make a profit.
+- The report's stock table states both savings and next month's discount.
+- `tools/position_check.py` plays affordable twice, with and without low costs.
+
+## Engine 2.8.0 — 2026-12-24 (branch `modular-sim`)
+
+*Applies to:* new games.
+
+- **Positioning recalibrated on the Fall-2026 class.** 2.7.0 was tuned on
+  scripted teams that spend far more on their brand than students do: replaying
+  the class halved its orders. Full marks for brand spending are now PKR
+  250,000 a month (was 500,000); a weak brand is no longer penalised a second
+  time in conversion; AI rivals hold less standing.
+- **Profit scoring** (`docs/08`): rupees earned and profitable orders count
+  beside margins; a team that stops trading keeps only the share of its score
+  for months it traded; one that ends insolvent scores at most 50.
+- **Impossible stock orders are refused**: over 50,000 units of a product, or
+  1,000,000 in all. A Fall-2026 team ordered 50,000,000 units.
+- The test team that buys MR-01 stocks up before a peak and trims ads in quiet
+  months, instead of spending into the peak, when the positioning rules are on.
+
 ## Engine 2.7.0 — 2026-12-24
 
 ### Price judged against what the brand has earned (M7, M8)
@@ -118,6 +335,18 @@ month not yet run; months already played stay as they were.
   homecare, baby) score about half of skincare ranges, with or without pools,
   because each order is worth less while fixed costs are not. Not yet fixed.
 - `tests/test_category_pools.py`.
+## Modular simulation, step 2 — 2026-12-20 (branch `modular-sim`)
+
+Applies to the modular site only (`bizsim`); the live site is unchanged.
+
+- Every decision now carries a business function and a depth (core,
+  detailed, specialist) - `decisions.TAGS`.
+- `ecomsim/learning_modules.py`: a module registry. The four presets are the
+  e-commerce modules with identical decision sets; `strategy` is new (every
+  function at core level, 12 decisions).
+- The resolver and the handbook's "in this game" flag read the module.
+- `tests/test_modules.py`; `docs/19-modules.md`. All 512 existing tests and
+  the thirteen invariants give the same results.
 
 ## Engine 2.3.0 — 2026-10-25
 

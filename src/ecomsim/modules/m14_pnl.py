@@ -9,7 +9,7 @@ the line; payroll, warehouse, technology and research sit below.
 """
 from __future__ import annotations
 
-from .. import mix
+from .. import delivery, mix, operating
 
 MARKETING_DECISIONS = ["3.1", "3.2", "3.3", "3.4", "3.5", "3.7", "3.8", "3.9"]
 
@@ -66,6 +66,7 @@ def run(world, params, resolved, ctx) -> None:
     for team in world.teams.values():
         tid = team.team_id
         d = ctx["resolved"][tid]
+        repairs = getattr(world, "engine_repairs", False)
 
         gross_revenue = ctx["gross_revenue"][tid]
         aov = ctx["aov"][tid]
@@ -73,9 +74,20 @@ def run(world, params, resolved, ctx) -> None:
         prepaid_disc = gross_revenue * ctx["prepaid_share"][tid] * float(d.get("9.2", 0) or 0)
         gross_revenue -= prepaid_disc
 
-        returns_value = ctx["returned_orders"][tid] * aov
+        # What is given back on an order that did not stay sold: what it was
+        # booked at. A refused one was cash on delivery, so had no discount.
+        booked = (aov * (1 - ctx["prepaid_share"][tid] * float(d.get("9.2", 0) or 0))
+                  if repairs else aov)
+        returns_value = ctx["returned_orders"][tid] * booked
         rto_value = ctx["rto_orders"][tid] * aov
-        failed_value = ctx["failed_orders"][tid] * aov
+        # How the money collected was paid. Under the cash-on-delivery rules it
+        # follows accepted orders, and a refused online order had its discount.
+        paid = {"online": ctx["prepaid_share"][tid], "cod": ctx["cod_share"][tid]}
+        if ctx.get("cod_rules"):
+            paid = ctx["collected"][tid]
+            rto_value = aov * (ctx["refused_sized"][tid] + ctx["refused"][tid]["online"]
+                               * (1 - float(d.get("9.2", 0) or 0)))
+        failed_value = ctx["failed_orders"][tid] * booked
         net_revenue = gross_revenue - returns_value - rto_value - failed_value
 
         # COGS is charged on units that stayed sold. Units that came back and
@@ -87,6 +99,19 @@ def run(world, params, resolved, ctx) -> None:
         scrapped = ctx["returned_orders"][tid] - ctx["returns_recovered"][tid]
         cogs = max(0.0, sold) * cogs_per_order
         write_off = scrapped * cogs_per_order
+        write_off_refused = 0.0
+        if repairs:
+            # Every unit shipped is kept by a customer, goes back on the shelf,
+            # or is written off, at the cost it was shipped at (M10, M11).
+            # Returns are of last month's units, so cogs can credit more than
+            # a small month sold.
+            cost_of = lambda units: sum(v["cost"] for v in units.values())
+            parcels = ctx["parcels"][tid]
+            undelivered = cost_of(parcels["refused"]) + cost_of(parcels["failed"])
+            returned = cost_of(ctx["returned_units"][tid])
+            cogs = ctx["cogs"][tid] - undelivered - returned
+            write_off_refused = (1 - params["rto_recovery"]) * undelivered
+            write_off = write_off_refused + (1 - params["resell_rate"]) * returned
         # Full-cost games (world.full_costs) charge what three decisions say
         # they cost: sourcing to the claimed quality tier, packaging above a
         # plain box, and orders handled by the 3PL over your own warehouse.
@@ -117,9 +142,9 @@ def run(world, params, resolved, ctx) -> None:
         mp_share = marketplace.order_share(ctx, tid)
         own_revenue = net_revenue * (1 - mp_share)
         gateway_cost = (
-            own_revenue * ctx["prepaid_share"][tid] * params["gateway_fee"]
+            own_revenue * paid["online"] * params["gateway_fee"]
         )
-        cod_cost = own_revenue * ctx["cod_share"][tid] * params["cod_handling_fee"]
+        cod_cost = own_revenue * paid["cod"] * params["cod_handling_fee"]
 
         marketing = sum(float(d.get(k, 0) or 0) for k in MARKETING_DECISIONS)
         marketing += float(d.get("6.1", 0) or 0)  # CRM is marketing (docs/10)
@@ -134,18 +159,32 @@ def run(world, params, resolved, ctx) -> None:
             affiliate = net_revenue * tracked * min(0.30, float(d.get("3.6", 0) or 0))
         commission = net_revenue * mp_share * params["marketplace_commission"]
 
+        delivery_fees = delivery.income(ctx, tid, 1 - mp_share, params)
+        if repairs:
+            # A refused or failed parcel pays two trips, out and back, both in
+            # rto_cost; only delivered orders are in the outbound line.
+            courier_forward *= ctx["delivered"][tid] / max(orders, 1.0)
         contribution = (
-            gross_profit - pick_pack - packaging - tpl - courier_forward - rto_shipping
+            gross_profit + delivery_fees - pick_pack - packaging - tpl - courier_forward - rto_shipping
             - return_shipping - gateway_cost - cod_cost
             - marketing - affiliate - commission
         )
+        # Confirming orders (9.4), part of fulfilment: cash and a customer's
+        # lifetime value read it there.
+        order_checks = ctx["screen"][tid]["cost"] if ctx.get("cod_rules") else 0.0
+        contribution -= order_checks
 
         holding, ageing = _inventory_costs(team, params, ctx, tid)
         restocking = float(ctx.get("restocking_fee", {}).get(tid, 0.0))
         research = float(ctx.get("research_cost", {}).get(tid, 0.0))
+        run_as = (operating.overhead_factor(operating.running_now(team), params)
+                  if getattr(world, "positioning_rules", False) else 1.0)
+        payroll = params["payroll_base"] * run_as
+        warehouse = params["warehouse_fixed_cost"] * run_as
+        ops_change = ctx.get("ops_change_cost", {}).get(tid, 0.0)
         below_line = (
-            params["payroll_base"] + ctx["cs_cost"][tid]
-            + params["warehouse_fixed_cost"]
+            payroll + ctx["cs_cost"][tid]
+            + warehouse + ops_change
             + params["tech_fixed_cost"] + ctx.get("ongoing_tech_cost", {}).get(tid, 0.0)
             + research
             + float(d.get("5.1", 0) or 0) + float(d.get("7.4", 0) or 0)
@@ -165,7 +204,8 @@ def run(world, params, resolved, ctx) -> None:
             "net_revenue": net_revenue,
             "cogs": cogs,
             "gross_profit": gross_profit,
-            "fulfilment": pick_pack + packaging + tpl + courier_forward,
+            "fulfilment": (pick_pack + packaging + tpl + courier_forward - delivery_fees
+                           + order_checks),
             "quality_premium": quality_premium,
             "rto_cost": rto_shipping,          # its own line, deliberately
             "return_cost": return_shipping + write_off,
@@ -188,19 +228,25 @@ def run(world, params, resolved, ctx) -> None:
             "packaging": packaging,
             "tpl": tpl,
             "courier": courier_forward,
+            "delivery_fees": delivery_fees,       # paid by customers, taken off fulfilment
             "return_shipping": return_shipping,
             "gateway": gateway_cost,
             "cod_fee": cod_cost,
             "marketing_spend": marketing,
             "affiliate": affiliate,
-            "payroll": params["payroll_base"],
+            "payroll": payroll,
             "service_team": ctx["cs_cost"][tid],
-            "warehouse": params["warehouse_fixed_cost"],
+            "warehouse": warehouse,
+            "ops_change": ops_change,
             "technology": params["tech_fixed_cost"]
                           + ctx.get("ongoing_tech_cost", {}).get(tid, 0.0),
             "website": float(d.get("5.1", 0) or 0),
             "quality_assurance": float(d.get("7.4", 0) or 0),
         }
+        if repairs:       # the part of write_off lost in refused and failed parcels
+            ctx["pnl"][tid]["write_off_refused"] = write_off_refused
+        if ctx.get("cod_rules"):
+            ctx["pnl"][tid]["order_checks"] = order_checks
         ctx.setdefault("gross_margin_pct", {})[tid] = (
             gross_profit / net_revenue if net_revenue > 0 else 0.0
         )

@@ -29,6 +29,87 @@ reasoned argument.
 
 ## Entries
 
+### 2027-01-02 · event_severity: 1.0, measured and not changed (engine 2.16.0)
+
+**Basis:** `validate.py` on the rules new games use, with `engine_repairs`, 200 games. Six
+events that changed nothing, or only cash, now act, so I12 fails.
+
+| Event strength | I12: average score change (limit 8) | I12: rank correlation | I7: selective research against none | Runs that drew credit |
+|---|---|---|---|---|
+| 1.0 (in force) | 11.4, fails | 0.99 | +0.15, passes | 39% |
+| 0.75 | 8.4, fails | 0.98 | -0.36, fails | 31% |
+| 0.5 | 5.5, passes | 0.99 | -0.69, fails | 25% |
+| 1.0, without the repairs | 7.7, passes | 0.98 | -0.86, fails | 86% |
+
+Weaker events pass I12 but fail I7: with less to warn about, research pays for less.
+
+**Confidence:** high on the figures. The limit and the strength are the instructor's choice
+and have not been changed.
+
+**Invalidated by:** any change to events, studies or scoring.
+
+**Downstream:** I7, I12, and how often teams need the loan.
+
+### 2027-01-01 · price memory: twelve new parameters (engine 2.15.0)
+
+`price_memory_strength` 6.0, `price_memory_months` 12, `price_slow_part` 0.14,
+`price_shock` 4.0, `price_worth_economy` -0.05, `price_worth_standard` 0.10,
+`price_worth_premium` 0.40, `price_worth_from` 0.30, `price_worth_full` 0.85,
+`price_peer_similarity` 0.15, `price_peer_other_tier` 0.4, `price_peer_weight` 0.5.
+
+**Basis:** The instructor's estimate of what a well-run store loses by charging 10% more
+than similar well-run stores: about 5% of orders in the first months, 40-50% in the end,
+20-30% over the year. It is an estimate, not data. The strength and the months were set
+to reproduce it: 4% in month 1, 48% in month 12, 28% over the year (16 games;
+`tests/test_price_memory.py` holds it). The fair premiums of 10% for a proven standard
+store and 40% for a proven premium one, and the peer settings, are assumptions nobody has
+checked.
+
+`price_slow_part` is 0.14, not 0.10. A young brand's standing is low in month 1, so its
++10% is a wider gap at first, and at 0.10 part of it was noticed at once: 13% lost in
+month 1.
+
+**Confidence:** Medium on the shape, low on the fair premiums.
+
+**Invalidated by:** order histories of stores that raised prices against steady rivals.
+
+**Downstream:** Orders, repeat orders and profit of every store above its fair price.
+Games off the positioning rules, or with the strength at 0, do not move.
+
+**Known failures:** `tools/position_check.py`, 16 games. "A well-run mainstream store
+makes money" fails: PKR 0.5M EBITDA a year on 2.14.0, -3.3M now, because it charges 10%
+over the catalogue and 5% to 8% is fair for it. "No position dominates" fails: an earned
+premium at +30% scores 76.1 against a median of 57.0, a limit of 71.3. The median fell;
+that score rose from 72.6. An earned premium at +50% goes from 11.2M to -5.9M. "An
+ordinary one loses a little, not a lot" passes again, at -4.6M. Nothing was re-tuned to
+hide this.
+
+### 2027-01-01 · shopper_budget: new, 1.0 (engine 2.14.0)
+
+**Basis:** The instructor's judgement: shoppers bring a budget to a category, so a
+range of only dear products should not make every order richer. Approved at full
+strength. It is an assumption, not data.
+
+**Confidence:** Medium on the direction, low on the strength.
+
+**Invalidated by:** order data showing that stores with only the dearer lines of a
+category sell as many items per order as stores with the full range.
+
+**Downstream:** Items per order, and so revenue, stock and courier cost per order.
+The default range carries one homecare product, laundry liquid, so its orders hold
+about 9% fewer items. Results are sensitive to the strength: 0.8 and 1.0 gave
+clearly different rankings in trials. Games off the positioning rules do not move.
+
+**Market size:** the rule would have changed the market's rupees through the average
+basket M7 sizes orders on. M9 now averages baskets without the budget, so it does not.
+
+**Known failure:** `tools/position_check.py`, "an ordinary one loses a little, not a
+lot". The ordinary mainstream store went from PKR -0.4M EBITDA a year on 2.13.0 to
+-5.6M; the bound is -5M. The scripted stores sell the default 14 products, whose only
+homecare line is laundry liquid, so they sell about 9% fewer items per order while
+delivery still costs the same per order. `market_lift` is unchanged. Re-tuning waits
+for the price rule.
+
 ### 2026-09-21 · Studies are commissioned where they are read
 
 **Basis:** The choice only makes sense next to the answers.

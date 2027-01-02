@@ -444,7 +444,7 @@ Your own buyers: 10% of own-site orders move to the marketplace (cannibalisation
 Whose customer: buyers won on the marketplace churn at 10.3% a month, against 3.7% for organic buyers and 6.3% for Meta-acquired ones, buy less often, are not reached by the team's CRM, and reorder through the marketplace only while the team stays listed.
 
 Real founders estimate such numbers from the marketplace's seller data and their own tests; these are the simulation's assumptions.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 tests6 = [("Not listed", "3,495", "&mdash;", "615k"),
           ("Listed, the only team listed", "4,484 &nbsp;&middot; 30% via it", "462k", "883k &nbsp;(+268k)"),
@@ -464,7 +464,7 @@ Listing with 10% off everything ranked higher and sold the most, but gave away t
 The last line is the customer lesson: a team that listed for two months and then left had, in month 7, the same orders as a team that never listed. The marketplace's buyers stayed with the marketplace. Its contribution was lower that month too: returns from the last marketplace month arrived, and its stock had run down (2,529 units against 4,423), because listing sells from the same stock.
 
 Results depend on each team's prices, rating and stock; these are directions, not forecasts.""",
-  footer="Simulation test run, six teams, month 5, all else default &middot; not market data")
+  footer="Simulation test run, six teams, month 5, all else default &middot; Fall-2026 game &middot; not market data")
 
 S["checks"] = sec("checks", "#fdeceb", "Before month 5 runs", "Four questions before you list",
   grid([

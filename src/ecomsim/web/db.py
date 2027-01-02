@@ -198,7 +198,10 @@ def migrate(con) -> None:
         ("game", "pools_from", "INTEGER"),
         ("game", "setup_research", "INTEGER"),
         ("game", "positioning_rules", "INTEGER"),
+        ("game", "profit_scoring", "INTEGER"),
         ("game", "capital", "INTEGER"),
+        ("game", "engine_repairs", "INTEGER"),
+        ("game", "cod_rules", "INTEGER"),
     ]:
         have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
         if column not in have:
@@ -247,6 +250,16 @@ def migrate(con) -> None:
     # Price judged against what a brand has earned (positioning.py): new games only.
     con.execute("UPDATE game SET positioning_rules = CASE WHEN round >= 1 THEN 0 ELSE ? END "
                 "WHERE positioning_rules IS NULL", (int(POSITIONING_FOR_NEW_GAMES),))
+    # Rupees earned and profitable orders in the score: the same games.
+    con.execute("UPDATE game SET profit_scoring = CASE WHEN round >= 1 THEN 0 ELSE ? END "
+                "WHERE profit_scoring IS NULL", (int(POSITIONING_FOR_NEW_GAMES),))
+    # And the repaired profit statement and set-up choices (engine 2.16.0).
+    con.execute("UPDATE game SET engine_repairs = CASE WHEN round >= 1 THEN 0 ELSE 1 END "
+                "WHERE engine_repairs IS NULL")
+    # And cash on delivery as it works in Pakistan (engine 2.17.0). It reads
+    # the repaired accounts, so a game without them never has it.
+    con.execute("UPDATE game SET cod_rules = CASE WHEN round < 1 AND engine_repairs = 1 "
+                "THEN 1 ELSE 0 END WHERE cod_rules IS NULL")
     # And PKR 13M of starting capital (it was 12M): a game already trading keeps
     # the capital it started with, or every team's free cash would be rebased.
     con.execute(f"UPDATE game SET capital = CASE WHEN round >= 1 THEN {OLD_CAPITAL} "
@@ -267,9 +280,11 @@ def init(path: str | Path, name: str, teams: int, preset: str = "advanced",
             "(id, name, preset, round, total_rounds, open_round, start_mode, "
             "rules_from, launch_order, range_changes, scaled_purchases, fair_pricing_from, "
             "loans_from, costs_from, affiliates_from, returns_from, pools_from, "
-            "setup_research, positioning_rules, capital, created_at) "
-            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ?, 0, ?)",
-            (name, preset, rounds, start_mode, int(POSITIONING_FOR_NEW_GAMES), _now()))
+            "setup_research, engine_repairs, cod_rules, positioning_rules, profit_scoring, capital, "
+            "created_at) "
+            "VALUES (1, ?, ?, 0, ?, NULL, ?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ?, ?, 0, ?)",
+            (name, preset, rounds, start_mode, int(POSITIONING_FOR_NEW_GAMES),
+             int(POSITIONING_FOR_NEW_GAMES), _now()))
         con.execute(
             "INSERT OR REPLACE INTO account "
             "(username, password_hash, role, team_id, display_name, created_at) "
@@ -464,7 +479,7 @@ def launch_order(con) -> bool:
 
 # Whether a game set up from now on starts on the positioning rules. The re-run
 # workbook (web/rerun.py) uses them either way.
-POSITIONING_FOR_NEW_GAMES = False
+POSITIONING_FOR_NEW_GAMES = True
 
 
 def positioning_rules(con) -> bool:
@@ -476,6 +491,17 @@ def positioning_rules(con) -> bool:
         return POSITIONING_FOR_NEW_GAMES
     if "positioning_rules" in row.keys() and row["positioning_rules"] is not None:
         return bool(row["positioning_rules"])
+    return POSITIONING_FOR_NEW_GAMES and int(row["round"]) < 1
+
+
+def profit_scoring(con) -> bool:
+    """Whether the score counts rupees earned and profitable orders beside
+    margins, and holds back a team that stops trading or ends insolvent."""
+    row = game(con)
+    if row is None:
+        return POSITIONING_FOR_NEW_GAMES
+    if "profit_scoring" in row.keys() and row["profit_scoring"] is not None:
+        return bool(row["profit_scoring"])
     return POSITIONING_FOR_NEW_GAMES and int(row["round"]) < 1
 
 
@@ -491,6 +517,30 @@ def setup_research(con) -> bool:
     if "setup_research" in row.keys() and row["setup_research"] is not None:
         return bool(row["setup_research"])
     return int(row["round"]) < 1
+
+
+def engine_repairs(con) -> bool:
+    """Whether this game runs on the engine 2.16.0 repairs.
+
+    True for a game set up from now on. A game already trading when they
+    arrived, or an archive that predates the column, keeps its own accounts.
+    """
+    row = game(con)
+    if row is None:
+        return True
+    return "engine_repairs" in row.keys() and bool(row["engine_repairs"])
+
+
+def cod_rules(con) -> bool:
+    """Whether this game runs on the cash-on-delivery rules (ecomsim.cod).
+
+    True for a game set up from now on. Never without the engine 2.16.0
+    repairs, whose parcel accounts they read.
+    """
+    if not engine_repairs(con):
+        return False
+    row = game(con)
+    return row is None or ("cod_rules" in row.keys() and bool(row["cod_rules"]))
 
 
 def range_changes(con) -> bool:
@@ -1100,12 +1150,15 @@ def new_game(con, db_path: str | Path, name: str, teams: int, rounds: int,
             "open_round = NULL, start_mode = ?, overrides = ?, epoch = ?, "
             "rules_from = 1, launch_order = 1, range_changes = 1, scaled_purchases = 1, "
             "fair_pricing_from = 1, loans_from = 1, costs_from = 1, affiliates_from = 1, "
-            "returns_from = 1, pools_from = 1, setup_research = 1, positioning_rules = ?, "
-            "capital = 0, "
+            "returns_from = 1, pools_from = 1, setup_research = 1, engine_repairs = 1, "
+            "cod_rules = 1, "
+            "positioning_rules = ?, "
+            "profit_scoring = ?, capital = 0, "
             "created_at = ? WHERE id = 1",
             (name, rounds, start_mode,
              old["overrides"] if keep_overrides else "{}",
-             old["epoch"] + 1, int(POSITIONING_FOR_NEW_GAMES), _now()))
+             old["epoch"] + 1, int(POSITIONING_FOR_NEW_GAMES),
+             int(POSITIONING_FOR_NEW_GAMES), _now()))
         passwords = _insert_teams(con, teams)
         log(con, actor, "game.new",
             f"{name}: {teams} teams, {rounds} rounds, "

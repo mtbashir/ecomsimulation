@@ -25,6 +25,12 @@ def run(world, params, resolved, ctx) -> None:
         pending = team.pending_gap_penalties.get(world.round, {})
 
         repeat_demand = _age_cohorts(team, params, ctx, pending, world)
+        if ctx.get("engine_repairs"):
+            # The repeat orders M7 and M8 put in this month's orders, so one lost
+            # to price memory or a broken promise is not booked as a new customer.
+            # Nor is one lost with cash on delivery (ship_keep, M8).
+            repeat_demand = (ctx["repeat_demand"][tid] * ctx.get("ship_keep", {}).get(tid, 1.0)
+                             + ctx.get("mp_repeat_orders", {}).get(tid, 0.0))
         # Repeat customers are rationed alongside everyone else when supply or
         # traffic binds. If repeat demand routinely exceeds total orders the
         # cohort seed is inconsistent with the baseline, so say so rather than
@@ -72,7 +78,7 @@ def _age_cohorts(team, params, ctx, pending, world=None) -> float:
     """
     experience_penalty = team.experience_penalty   # set by M13 last round
     retention_effect = ctx.get("retention_effect", {}).get(team.team_id, 0.0)
-    repeat_mult = pending.get("repeat_mult", 1.0)
+    repeat_mult = ctx.get("repeat_mult", {}).get(team.team_id, pending.get("repeat_mult", 1.0))
     on_marketplace = marketplace.listed(ctx["resolved"][team.team_id])
 
     repeat_orders = 0.0
@@ -157,7 +163,7 @@ def _ltv(team, params, ctx) -> float:
     excluding it measures repeat value, not lifetime value.
     """
     tid = team.team_id
-    aov = ctx.get("aov", {}).get(tid, params["aov_base"])
+    aov = (ctx.get("aov_paid") or ctx.get("aov", {})).get(tid, params["aov_base"])
     margin = _pre_marketing_margin(tid, params, ctx)
     horizon = int(params["ltv_horizon_months"] / params["round_months"])
     scale = params["cohort_freq_scale"]
@@ -180,6 +186,8 @@ def _pre_marketing_margin(tid: str, params, ctx) -> float:
     pnl = ctx.get("pnl", {}).get(tid)
     if not pnl or pnl["net_revenue"] <= 0:
         return max(params["gross_margin_base"] - 0.14, 0.02)
+    # Gross profit is already after the write-off, which return_cost includes.
+    returns = pnl["return_shipping"] if ctx.get("engine_repairs") else pnl["return_cost"]
     above = (pnl["gross_profit"] - pnl["fulfilment"] - pnl["rto_cost"]
-             - pnl["return_cost"] - pnl["payment_costs"] - pnl["commission"])
+             - returns - pnl["payment_costs"] - pnl["commission"])
     return max(above / pnl["net_revenue"], 0.02)

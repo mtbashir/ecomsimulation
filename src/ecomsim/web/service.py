@@ -9,15 +9,18 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
-from .. import (assortment, bootstrap, console, founding as founding_mod, naming,
+from .. import (assortment, bootstrap, cod, console, founding as founding_mod, naming, operating,
                params as P, version,
                 report, scoring, targeting)
 from ..decisions import LOAN_DECISIONS, REGISTRY, RETURN_DECISION, Resolver
+from ..learning_modules import get_module
 from ..engine import run_round
 from ..io_csv import LIST_DECISIONS
+from ..modules.m02_events import NAMES as EVENT_NAMES
 from . import db
 
 PURCHASE = "7.1"           # stock to buy: a total, or units product by product
@@ -34,6 +37,7 @@ def load_params(con):
     over["n_teams"] = len(db.accounts(con, "team"))
     if db.capital(con):
         over.setdefault("starting_cash", db.capital(con))
+    over.setdefault("profit_scoring", int(db.profit_scoring(con)))
     params = P.load(over)
     if not db.setup_research(con):       # began before engine 2.6.0
         for s in params.studies:
@@ -80,6 +84,10 @@ def open_decisions(con, round_: int) -> list:
         off |= set(LOAN_DECISIONS)       # the automatic credit line instead
     if not db.supplier_returns(con, round_):
         off.add(RETURN_DECISION)
+    if not (db.category_pools(con, round_) and db.positioning_rules(con)):
+        off.add(operating.DECISION)      # overheads were fixed before engine 2.11.0
+    if not db.cod_rules(con):
+        off |= set(cod.DECISIONS)        # checks on cash-on-delivery orders (2.17.0)
     # Withdrawn from the game (enabled in no preset): never open, whatever the
     # windows say - the engine would not act on it (m04_capability.WITHDRAWN).
     off |= {code for code, spec in REGISTRY.items() if not spec.presets}
@@ -98,7 +106,48 @@ def form_decisions(con, round_: int) -> list:
     decision quality counts. The site-wide discount (2.2) has no tile: it is
     set product by product in the range grid, and the engine still reads it
     for the file runner and the scripted strategies."""
-    return [s for s in open_decisions(con, round_) if s.code != "2.2"]
+    from . import handbook as hb
+    notes = rule_notes(con, load_params(con), hb.BUDGET_HELP, hb.PRICE_HELP, round_)
+    return [replace(s, help=f"{s.help} {notes[s.code]}") if s.code in notes else s
+            for s in open_decisions(con, round_) if s.code != "2.2"]
+
+
+def shopper_budget(con, params, month: int | None = None) -> float:
+    """How far items per order follow shoppers' budgets in this game (docs/03,
+    mechanism 13), in `month` or the one being played. 0 in a game without the
+    rule. M0 gives the engine the same figure."""
+    if month is None:
+        g = db.game(con)
+        month = max(g["open_round"] or g["round"], 1)
+    on = db.category_pools(con, month) and db.positioning_rules(con)
+    return params["shopper_budget"] if on else 0.0
+
+
+def price_memory(con, params, month: int | None = None) -> bool:
+    """Whether customers remember a price above the fair one in this game
+    (docs/03, mechanism 14), in `month` or the one being played."""
+    if month is None:
+        g = db.game(con)
+        month = max(g["open_round"] or g["round"], 1)
+    return (db.category_pools(con, month) and db.positioning_rules(con)
+            and params["price_memory_strength"] > 0)
+
+
+def rule_notes(con, params, budget: dict, price: dict, month: int | None = None) -> dict:
+    """What to add to each decision's text for the rules this game runs on."""
+    from .handbook import STANDING
+    on = ([budget] if shopper_budget(con, params, month) else []) + (
+        [price] if price_memory(con, params, month) else []) + (
+        [STANDING] if db.positioning_rules(con) else [])
+    return {code: " ".join(d[code] for d in on if code in d) for code in {c for d in on for c in d}}
+
+
+def last_price_view(team) -> dict | None:
+    """Last month's price and fair price, to the whole percent; None in a game
+    without price memory, or before its first month."""
+    view = team.history[-1].get("price_view") if team is not None and team.history else None
+    return ({"price": round(view["price"], 2), "fair": round(view["fair"], 2)}
+            if view else None)
 
 
 def _reading_order(spec):
@@ -111,7 +160,13 @@ def _reading_order(spec):
             tuple(int(part) for part in spec.code.split(".")))
 
 
-def catalogue_options(params, name: str) -> list[dict]:
+def withdrawn_studies(con) -> frozenset:
+    """Studies this game no longer sells (m16_research.WITHDRAWN_STUDIES)."""
+    from ..modules.m16_research import WITHDRAWN_STUDIES
+    return WITHDRAWN_STUDIES if db.engine_repairs(con) else frozenset()
+
+
+def catalogue_options(params, name: str, hidden=frozenset()) -> list[dict]:
     """Readable choices for a decision backed by a reference table.
 
     The catalogues already carry names, prices and lead times. A student should
@@ -129,7 +184,7 @@ def catalogue_options(params, name: str) -> list[dict]:
                              if int(r["lag_rounds"]) else " - arrives this month")
                           + f' - +/- {float(r["error_band"]) * 100:.0f}%'
                           + (f' - {r["note"]}' if r.get("note") else ""))}
-                for r in params.studies]
+                for r in params.studies if r["code"] not in hidden]
     if name == "couriers":
         return [{"value": r["code"], "label": r["name"],
                  "note": (f'PKR {float(r["cost_per_order"]):,.0f} per order - '
@@ -140,6 +195,7 @@ def catalogue_options(params, name: str) -> list[dict]:
     if name == "suppliers":
         return [{"value": r["code"], "label": r["name"],
                  "note": (f'cost index {float(r["cost_index"]):.2f} - '
+                          f'quality {float(r["quality_index"]):.0%} - '
                           f'{int(r["lead_time_days"])}-day lead time - '
                           f'minimum order {int(r["moq_units"]):,} units')}
                 for r in params.suppliers]
@@ -262,11 +318,33 @@ def coerce(code: str, raw):
     return raw
 
 
+MAX_UNITS = P.load()["max_units_per_line"]
+
+
+def _too_many(spec, units: float, sku: str = "") -> str:
+    return (f"{spec.name}: {units:,.0f} units{' of ' + sku if sku else ''} is far more than "
+            f"the market buys. Enter units, not rupees")
+
+
+MAX_AGENTS = 500       # in the customer service team; most stores need 3-12
+
+
+def _finite(value) -> bool:
+    """Every number in a decision is an ordinary one."""
+    if isinstance(value, dict):
+        return all(_finite(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return all(_finite(v) for v in value)
+    return not isinstance(value, float) or math.isfinite(value)
+
+
 def validate(code: str, value) -> str | None:
     """Per-decision sanity, so a typo does not become a silent catastrophe."""
     spec = REGISTRY[code]
     if value is None:
         return None
+    if not _finite(value):
+        return f"{spec.name}: that is not a number"
     if spec.kind == "grid":
         for sku, cell in value.items():
             disc = cell.get("discount")
@@ -295,7 +373,11 @@ def validate(code: str, value) -> str | None:
         for sku, units in value.items():
             if float(units) < 0:
                 return f"{spec.name}: {sku} cannot be negative"
+            if code == PURCHASE and float(units) > MAX_UNITS:
+                return _too_many(spec, float(units), sku)
         return None
+    if code == PURCHASE and float(value) > MAX_UNITS * 20:
+        return _too_many(spec, float(value))
     if spec.kind == "select" and spec.options:
         allowed = {o[0] for o in spec.options}
         if str(value) not in allowed:
@@ -305,6 +387,8 @@ def validate(code: str, value) -> str | None:
         return f"{spec.name}: must be between 0% and 100%"
     if spec.kind in {"curr", "num"} and float(value) < 0:
         return f"{spec.name}: cannot be negative"
+    if code == "10.1" and (float(value) > MAX_AGENTS or not float(value).is_integer()):
+        return f"{spec.name}: must be a whole number from 0 to {MAX_AGENTS}"
     if spec.kind == "curr" and float(value) > 50_000_000:
         return f"{spec.name}: {float(value):,.0f} looks like a typo"
     return None
@@ -372,10 +456,14 @@ def founding_from_form(form, params) -> founding_mod.Founding:
                     money(f"capital_{slot}", getattr(f, f"capital_{slot}")))
     for role in ("marketing", "ops", "cs", "analytics"):
         if f"head_{role}" in form:
+            typed = str(form.get(f"head_{role}") or "").replace(",", "").strip()
+            if not typed:
+                continue                  # blank keeps the default
             try:
-                f.headcount[role] = int(float(form.get(f"head_{role}") or 0))
+                people = float(typed)
+                f.headcount[role] = int(people) if people.is_integer() else people
             except ValueError:
-                pass
+                f.headcount[role] = typed     # founding.validate says what is wrong
     f.target_repeat_share = money("target_repeat_share") / 100
     f.target_cac = money("target_cac")
     del capital
@@ -391,6 +479,11 @@ def founding_from_dict(d: dict, params) -> founding_mod.Founding:
     for key, value in (d or {}).items():
         if hasattr(f, key):
             setattr(f, key, value)
+    # A set-up saved before these were checked still has to run.
+    f.headcount = {role: founding_mod.headcount(f, role) for role in founding_mod.ROLES}
+    for name in ("target_repeat_share", "target_cac"):
+        if not math.isfinite(getattr(f, name) or 0):
+            setattr(f, name, 0.0)
     return f
 
 
@@ -485,10 +578,13 @@ def founding_preview(con, f: founding_mod.Founding) -> dict | None:
         params, run_id=f"preview-{g['name']}",
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1),
-        positioning_rules=db.positioning_rules(con))
+        positioning_rules=db.positioning_rules(con),
+        engine_repairs=db.engine_repairs(con),
+        cod_rules=db.cod_rules(con))
     subject = next(iter(world.teams))
     founding_mod.apply(f, world.teams[subject], params, launch_order=db.launch_order(con),
                        charge_research=db.setup_research(con))
+    _set_rules(con, world, 1)
     run_round(world, params, {}, preset=g["preset"])
     h = world.teams[subject].history[-1]
     burn = -min(0.0, h["ebitda"])
@@ -520,7 +616,9 @@ def founding_reports(con, params, team_id: str, codes) -> dict[str, dict]:
         params, run_id=g["name"],
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1),
-        positioning_rules=db.positioning_rules(con))
+        positioning_rules=db.positioning_rules(con),
+        engine_repairs=db.engine_repairs(con),
+        cod_rules=db.cod_rules(con))
     if team_id not in world.teams:
         return {}
     ctx = run_round(world, params, {}, preset=g["preset"])
@@ -582,8 +680,17 @@ def handbook_page(con) -> dict:
     g = db.game(con)
     open_now = ({s.code for s in open_decisions(con, g["open_round"])}
                 if g["open_round"] else set())
+    notes = rule_notes(con, params, hb.BUDGET_TRADEOFF, hb.PRICE_TRADEOFF)
     groups: dict[str, list] = {}
+    # A game begun before these decisions existed never offers them.
+    hidden = set() if db.range_changes(con) else {assortment.DECISION}
+    if not db.positioning_rules(con):
+        hidden.add(operating.DECISION)
+    if not db.cod_rules(con):
+        hidden |= set(cod.DECISIONS)
     for spec in sorted(REGISTRY.values(), key=_reading_order):
+        if spec.code in hidden:
+            continue
         entry = hb.ENTRIES.get(spec.code, {})
         guide = hb.GUIDES.get(entry.get("guide", ""))
         groups.setdefault(spec.group, []).append({
@@ -591,23 +698,24 @@ def handbook_page(con) -> dict:
             "name": spec.name, "help": spec.help, "range": spec.guide,
             "unit": spec.unit, "options": [o for o in spec.options if o[0] != ""],
             "unlock": spec.unlock_round,
-            "in_game": g["preset"] in spec.presets,
+            "in_game": get_module(g["preset"]).enables(spec.code),
             "open_now": spec.code in open_now,
-            "does": entry.get("does", ""), "tradeoff": entry.get("tradeoff", ""),
+            "does": entry.get("does", ""), "tradeoff": " ".join(
+                filter(None, (entry.get("tradeoff"), notes.get(spec.code)))),
             "watch": entry.get("watch", ""), "mistake": entry.get("mistake", ""),
             "related": [(c, REGISTRY[c].name, handbook_anchor(c))
-                        for c in entry.get("related", []) if c in REGISTRY],
+                        for c in entry.get("related", []) if c in REGISTRY and c not in hidden],
             "guide": guide,
-            "impact": [(hb.MEASURE_NAMES[m], sign, why, m)
-                       for m, sign, why in hb.SCORE_IMPACT.get(spec.code, [])],
+            "impact": hb.impact(spec.code, db.profit_scoring(con)),
         })
     projects = {spec["decision"]: {
         "capex": spec["capex"], "months": spec["lead"],
         "running": spec["ongoing"], "odds": spec["p"]}
         for spec in PROJECTS.values()}
     facts = {
-        "7.2": ("Supplier", ["Unit cost", "Lead time", "Minimum order"],
+        "7.2": ("Supplier", ["Unit cost", "Quality", "Lead time", "Minimum order"],
                 [(s["name"], f"{float(s['cost_index']):.0%} of baseline",
+                  f"{float(s['quality_index']):.0%}",
                   f"{int(s['lead_time_days'])} days", f"{int(s['moq_units']):,} units")
                  for s in params.suppliers]),
         "8.3": ("Courier", ["Cost per order", "Delivered first time", "Days",
@@ -637,6 +745,12 @@ def handbook_page(con) -> dict:
                           "Cost an agent a month", "With AI customer service"],
                      [("", f"{cust['agent_capacity']:,.0f}", f"{cust['orders_per_agent']:,.0f}",
                        f"PKR {cust['agent_cost']:,.0f}", f"x{cust['ai_cs']:g} capacity")])
+    base = params["payroll_base"] + params["warehouse_fixed_cost"]
+    facts["10.5"] = ("Choice", ["Payroll and warehouse a month", "Service, out of 100"],
+                     [(operating.NAMES[m],
+                       f"PKR {base * operating.overhead_factor(m, params):,.0f}",
+                       f"{operating.service_score(m, params) * 100:.0f}")
+                      for m in operating.MODELS])
     fee = params["supplier_return_fee"]
     facts["7.6"] = ("", ["Supplier keeps", "Back to you in cash", "Holding stock a month",
                          f"Cover past {params['inventory_obsolescence_rounds']:g} months"],
@@ -696,6 +810,7 @@ def monthly_catalogue(con, team_id: str, current: dict) -> list[dict]:
                                    if team is not None and team.history
                                    and "products" not in db.hidden_sections(
                                        con, len(team.history)) else [])}
+    view = last_price_view(team)
     rows = []
     for code in active:
         sku = params.sku(code)
@@ -716,6 +831,8 @@ def monthly_catalogue(con, team_id: str, current: dict) -> list[dict]:
             "weight": float(sku["revenue_weight"]),
             "standing": standing,
             "reference": founding_mod.reference_price(sku, tier),
+            # What shoppers thought fair for this store last month (price memory).
+            "fair": view and float(sku["list_price"]) * view["fair"],
             "cost_local": founding_mod.unit_cost(sku, "local", tier, params, supplier),
             "cost_import": founding_mod.unit_cost(sku, "import", tier, params, supplier),
             "cost_mixed": founding_mod.unit_cost(sku, "mixed", tier, params, supplier),
@@ -782,7 +899,7 @@ def range_rows(con, team_id: str, current: dict) -> dict | None:
             continue
         how = founding_mod.sourcing_of(f, c) if f else "mixed"
         cost = founding_mod.unit_cost(sku, how, tier, params, base)
-        units = month * mix.expected_shares(held + [c], params, pools)[c]
+        units = month * mix.expected_shares(held + [c], params, pools, team.shopper_budget)[c]
         others.append({
             "code": c, "name": sku["name"], "category": sku["category"],
             "price": founding_mod.reference_price(sku, tier), "cost": cost,
@@ -1040,7 +1157,9 @@ def first_world(con, params, g):
         params, run_id=g["name"],
         ai_competitors=g["ai_competitors"], ai_aggression=g["ai_aggression"],
         category_pools=db.category_pools(con, 1),
-        positioning_rules=db.positioning_rules(con))
+        positioning_rules=db.positioning_rules(con),
+        engine_repairs=db.engine_repairs(con),
+        cod_rules=db.cod_rules(con))
     if g["start_mode"] == "founding":
         apply_foundings(con, world, params)
     else:
@@ -1130,6 +1249,22 @@ def process_round(con, actor: str = "admin", out_dir=None) -> dict:
     return {"round": nxt, "submitted": n_submitted, "teams": len(world.teams)}
 
 
+def _set_rules(con, world, month: int) -> None:
+    """Switch the world to the rules this game plays `month` on."""
+    world.rules_from = db.rules_from(con)
+    world.range_changes = db.range_changes(con)
+    world.scaled_purchases = db.scaled_purchases(con)
+    world.fair_pricing = db.fair_pricing(con, month)
+    world.loans = db.loans(con, month)
+    world.full_costs = db.full_costs(con, month)
+    world.affiliates = db.affiliates(con, month)
+    world.supplier_returns = db.supplier_returns(con, month)
+    world.category_pools = db.category_pools(con, month)
+    world.positioning_rules = world.category_pools and db.positioning_rules(con)
+    world.engine_repairs = db.engine_repairs(con)
+    world.cod_rules = db.cod_rules(con)
+
+
 def _prepare_month(con, world, g, nxt: int) -> tuple[dict, int, dict]:
     """Everything set on the world before the engine runs month `nxt`, and
     what the engine is given: the decisions, how many teams submitted, and
@@ -1138,16 +1273,7 @@ def _prepare_month(con, world, g, nxt: int) -> tuple[dict, int, dict]:
     writes nothing to it."""
     submitted = db.submissions(con, nxt)
     n_submitted = len(submitted)   # before standing campaigns are carried in
-    world.rules_from = db.rules_from(con)
-    world.range_changes = db.range_changes(con)
-    world.scaled_purchases = db.scaled_purchases(con)
-    world.fair_pricing = db.fair_pricing(con, nxt)
-    world.loans = db.loans(con, nxt)
-    world.full_costs = db.full_costs(con, nxt)
-    world.affiliates = db.affiliates(con, nxt)
-    world.supplier_returns = db.supplier_returns(con, nxt)
-    world.category_pools = db.category_pools(con, nxt)
-    world.positioning_rules = world.category_pools and db.positioning_rules(con)
+    _set_rules(con, world, nxt)
     if nxt < world.rules_from:
         # Rules v1: only campaigns carry; every other lever left blank runs
         # on its default, as the months already played did.
@@ -1213,6 +1339,7 @@ def _matches(record: dict, after, month: int, labels: dict) -> tuple[bool, str]:
     marketplace (4.1), which was rebuilt in a game already under way."""
     if after is None:
         return False, "No saved record to compare"
+    from ..allocation import marketplace_shipped as mp_shipped
     worst, who, mp_gap = 0.0, "", 0.0
     for tid, x in record["teams"].items():
         h = _recorded(after, tid, month)
@@ -1222,13 +1349,13 @@ def _matches(record: dict, after, month: int, labels: dict) -> tuple[bool, str]:
         served = float(mp.get("new_orders", 0.0) or 0.0) + float(mp.get("repeat_orders", 0.0) or 0.0)
         own_sessions = float(h.get("sessions", 0.0) or 0.0) - float(mp.get("sessions", 0.0) or 0.0)
         for key, got, want in (
-                ("orders", x["orders"] - x["marketplace"], float(h.get("orders", 0.0) or 0.0) - served),
+                ("orders", x["orders"] - mp_shipped(x), float(h.get("orders", 0.0) or 0.0) - served),
                 ("demand", x["potential"], float(h.get("potential", 0.0) or 0.0)),
                 ("visitors", x["own_sessions"], own_sessions)):
             gap = abs(got - want) / max(abs(want), 1.0)
             if gap > worst:
                 worst, who = gap, f"{labels.get(tid, tid)}, {key}"
-        mp_gap += abs(x["marketplace"] - served)
+        mp_gap += abs(mp_shipped(x) - served)
     if worst <= 1e-6 and mp_gap <= 0.5:
         return True, "Yes"
     if worst <= 1e-6:
@@ -1435,9 +1562,14 @@ def standing_values(con, team_id: str, round_: int) -> dict:
     team = world.teams.get(team_id) if world is not None else None
     if team is not None and getattr(team, "standing", None):
         return dict(team.standing)
-    if round_ <= 1:
-        return {}
     g = db.game(con)
+    if round_ <= 1:
+        # Month 1 runs on what the team chose at set-up.
+        if not db.engine_repairs(con) or g["start_mode"] != "founding":
+            return {}
+        params, record = load_params(con), db.founding(con, team_id)
+        f = founding_from_dict(record["config"] if record else {}, params)
+        return {} if founding_mod.validate(f, params) else founding_mod.standing_choices(f)
     last = dict(db.submission(con, round_ - 1, team_id) or {})
     holder = {team_id: last}
     _carry_campaigns(con, holder, team_id, round_ - 1)
@@ -1949,7 +2081,7 @@ STUDY_READS = {
                        "someone else's month."),
     "MR-02": dict(kind="pkr", asks="What is the market really charging, net of promo?",
                   bears_on=["1.1", "1.5"],
-                  read="This is the average basket price across the category, "
+                  read="This is the average price of a product across the market, "
                        "after discounts. Your own price against it is your real "
                        "position - not the one on your website."),
     "MR-03": dict(kind="pct", asks="What share of the category is yours?",
@@ -1964,8 +2096,8 @@ STUDY_READS = {
                        "floor, not a figure."),
     "MR-05": dict(kind="warning", asks="What is about to happen to the category?",
                   bears_on=["7.5", "7.1", "3.1", "12.5"],
-                  read="It catches about three events in five. Silence is not "
-                       "an all-clear."),
+                  read="It catches about three planned events in five, one month "
+                       "ahead. Silence is not an all-clear."),
     "MR-06": dict(kind="segments", asks="What do the segments actually trade off?",
                   bears_on=["1.5", "1.1", "2.2", "3.4"],
                   read="The weights are what each segment cares about, and they "
@@ -1974,14 +2106,13 @@ STUDY_READS = {
                        "quality you added at a cost."),
     "MR-07": dict(kind="gap", asks="What does the market think of you, against what you deliver?",
                   bears_on=["3.9", "3.8", "7.4", "1.5"],
-                  read="Positive means you are over-promising: marketing has run "
-                       "ahead of the product and the returns and ratings will "
-                       "follow. Negative means you are under-selling something "
-                       "you already do well, which is the cheapest gap to close."),
+                  read="Positive means people expect more than you deliver. Past "
+                       "about 15%, ratings fall and returns rise the next month. "
+                       "Negative means you deliver more than people expect."),
     "MR-08": dict(kind="index", asks="Is brand spend building anything?",
                   bears_on=["3.9", "3.8"],
-                  read="Brand equity carries most of your organic traffic and it "
-                       "decays every month you do not feed it. Slow to move, "
+                  read="Brand equity brings much of your unpaid traffic, and it "
+                       "fades every month you do not feed it. Slow to move, "
                        "expensive to rebuild."),
     "MR-09": dict(kind="score", asks="What do customers say after the parcel arrives?",
                   bears_on=["10.1", "7.4", "8.3", "7.2"],
@@ -2003,29 +2134,26 @@ STUDY_READS = {
     "MR-12": dict(kind="roas", asks="What did marketing actually contribute?",
                   bears_on=["3.1", "3.2", "3.4", "3.6"],
                   read="The platforms report the number on the left for free and "
-                       "over-attribute it by about a third. The number on the "
-                       "right is what your marketing really returned. Budgets "
-                       "set on the free number are set on someone else's "
-                       "marketing material."),
-    "MR-13": dict(kind="pct", asks="Where do you rank on the marketplace?",
+                       "over-state it by about a third. The number on the "
+                       "right is your net revenue for each rupee of marketing."),
+    "MR-13": dict(kind="pct", asks="How big are you beside the other teams?",
                   bears_on=["4.1", "1.1", "1.5"],
-                  read="Only means anything while you are listed."),
-    "MR-14": dict(kind="index", asks="Is the creative any good, before you back it?",
+                  read="Your share of all the teams' net revenue. You get a "
+                       "reading only while you are listed on the marketplace."),
+    "MR-14": dict(kind="index", asks="Is your creative good enough to back with more ads?",
                   bears_on=["3.8", "3.1", "11.5"],
-                  read="Twenty thousand to find out before you spend four hundred "
-                       "thousand pushing it. Creative quality multiplies every "
-                       "paid rupee that follows it."),
-    "MR-15": dict(kind="pct", asks="Is the courier doing what it promised?",
-                  bears_on=["8.2", "8.3", "9.1"],
-                  read="Stated service levels and actual ones are different "
-                       "numbers. In a COD market the gap between them is paid "
-                       "for twice - once in the failed delivery and again in the "
-                       "customer who does not come back."),
-    "MR-16": dict(kind="pct", asks="Why are parcels coming back?",
-                  bears_on=["7.4", "1.5", "8.5", "3.8"],
-                  read="A quality return and an expectation return need opposite "
-                       "fixes: one is the product, the other is what your "
-                       "marketing led people to expect."),
+                  read="Creative quality as it stood after that month's spending. "
+                       "It changes what every ad rupee returns, so check it before "
+                       "you raise next month's ad budgets."),
+    "MR-15": dict(kind="pct", asks="How many parcels did your couriers deliver?",
+                  bears_on=["8.3"],
+                  read="The share of parcels your couriers delivered that month. "
+                       "Every one they fail is a lost sale that comes back to you."),
+    "MR-16": dict(kind="pct", asks="How many orders are coming back?",
+                  bears_on=["7.4", "1.5", "10.4", "3.8"],
+                  read="The share of last month's deliveries sent back. Weak quality "
+                       "raises it, and so does marketing that promises more than "
+                       "the product."),
     "MR-17": dict(kind="leadtime", asks="Is the supply chain about to slip?",
                   bears_on=["7.1", "7.5", "7.2", "1.1"],
                   read="It catches about seven shocks in ten. A multiplier above "
@@ -2041,8 +2169,8 @@ STUDY_READS = {
                        "reverse."),
     "MR-19": dict(kind="dossier", asks="Everything the competition will tell you from outside.",
                   bears_on=["3.1", "1.1", "1.5", "7.5"],
-                  read="Price, share, rival spend and how much stock the field "
-                       "is sitting on. Thin cover across the field is a month "
+                  read="Price, your share, rival ad spend and how much stock the "
+                       "field is sitting on. Thin cover across the field is a month "
                        "somebody runs out; deep cover is a month somebody "
                        "discounts."),
     "MR-20": dict(kind="index", asks="Could you actually run quick commerce?",
@@ -2053,8 +2181,37 @@ STUDY_READS = {
 }
 
 
-def _finding(code: str, payload: dict, params, history: dict | None) -> dict | None:
-    """One study, rendered as something a student can act on in ten seconds."""
+# The same studies in a game on engine_repairs, where they measure more: their
+# question, and how to read the answer. A reading bought on the older rules
+# keeps the words above (_finding tells them apart by what the reading holds).
+NEW_STUDY_READS = {
+    "MR-06": ("How high a price does each segment accept?",
+              "Prices are against what the market charges. The first is the most a "
+              "segment pays a brand it does not know, the second the most it pays one "
+              "that has earned its standing. Above it, more leave the further you go. "
+              "The other columns are how strongly each thing moves that segment: "
+              "compare down a column, not across."),
+    "MR-12": ("How much extra did your ads sell?",
+              "Extra net revenue in that month for each rupee of Meta, Google and "
+              "TikTok ads: the month as it was, against the same month with no ads. "
+              "Later repeat orders and brand effects are not counted."),
+    "MR-13": ("How many of the marketplace's shoppers do you win?",
+              "Price and rating decide your rank, and your rank decides your share of "
+              "the marketplace's visitors. You get a reading only while you are listed."),
+    "MR-15": ("Did your couriers deliver what they state?",
+              "Couriers state the share of parcels they deliver. Some months they "
+              "deliver less, and every failed parcel is a lost sale that comes back to you."),
+    "MR-16": ("Why are parcels coming back?",
+              "Each reason needs its own fix. Quality returns need a better product. "
+              "Returns because marketing promised more need a better product or less "
+              "promise. Your returns policy moves all three."),
+}
+
+
+def _finding(code: str, payload: dict, params, history: dict | None,
+             budget: float = 0.0) -> dict | None:
+    """One study, rendered as something a student can act on in ten seconds.
+    `budget` is the game's shopper budget (`shopper_budget`)."""
     meta = STUDY_READS.get(code)
     study = next((s for s in params.studies if s["code"] == code), None)
     if meta is None or study is None or payload is None:
@@ -2071,6 +2228,9 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
         "bears_on": [{"code": c, "name": REGISTRY[c].name}
                      for c in meta["bears_on"] if c in REGISTRY],
     }
+    if code in NEW_STUDY_READS and any(
+            payload.get(k) for k in ("basis", "listed", "stated", "parts")):
+        out["asks"], out["read"] = NEW_STUDY_READS[code]
     if out["no_data"]:
         out["headline"] = "No data"
         out["detail"] = ("Nothing to measure yet - this study needs the "
@@ -2093,6 +2253,7 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
                 f"Shoppers choosing a store spend about PKR {payload['market'] / 1e6:,.0f}M "
                 f"in month {out['size_month']}. {top['category'].title()} is the largest "
                 f"category, at {top['share']:.0%}.")
+            out["full_range_items"] = budget > 0
             out["categories"] = [
                 {"name": c["category"].title(), "orders": f"{round(c['orders'], -1):,.0f}",
                  "basket": f"{c['items']:.1f}", "size": f"{c['size'] / 1e6:,.1f}M",
@@ -2109,9 +2270,19 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
                           "hot": v > 1.05, "cold": False} for m, v in months]
     elif kind == "warning":
         warn = payload.get("warning")
-        out["headline"] = (f"{warn['event']} expected in month {warn['round']}"
+        out["headline"] = (f"{EVENT_NAMES.get(warn['event'], warn['event'])} expected in "
+                           f"month {warn['round']}"
                            if warn else "Nothing flagged")
         out["quiet"] = warn is None
+    elif kind == "segments" and payload.get("basis") == "positioning":
+        segs = payload["segments"]
+        out["headline"] = f"{len(segs)} segments, with the prices they accept"
+        out["segment_prices"] = [
+            {"name": s["name"], "share": f"{s['share']:.0%}",
+             "repeat": f"{s['repeat_propensity']:.2f}x",
+             "new": f"{s['accepts_new'] - 1:+.0%}", "earned": f"{s['accepts_earned'] - 1:+.0%}",
+             **{k: f"{s[k]:.2f}" for k in ("worth_pull", "price_pull", "availability", "range")}}
+            for s in segs]
     elif kind == "segments":
         segs = payload.get("segments", [])
         out["headline"] = f"{len(segs)} segments, with their trade-offs"
@@ -2125,7 +2296,7 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
     elif kind == "dossier":
         parts = payload.get("bundles", {})
         out["parts"] = [f for f in
-                        (_finding(c, p, params, history) for c, p in parts.items())
+                        (_finding(c, p, params, history, budget) for c, p in parts.items())
                         if f]
         cover = payload.get("competitor_stock")
         out["headline"] = (f"The field holds {cover:.1f} weeks of stock"
@@ -2136,6 +2307,14 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
                               "Deep - somebody is about to discount"
                               if cover > 6.0 else
                               "Normal cover across the field")
+    elif kind == "roas" and payload.get("basis") == "incremental":
+        free = (history or {}).get("roas_reported")
+        out["headline"] = (f"PKR {value:.2f} extra per rupee of ads" if value > 0
+                           else "The ads added no sales that month")
+        out["compare"] = ({"label": "What the platforms report", "value": f"{free:.2f}x",
+                           "label2": "Extra sales your ads brought", "value2": f"{value:.2f}x",
+                           "delta": (f"the platforms claim {free / value:.1f} times as much"
+                                     if free > value > 0 else "")} if free else None)
     elif kind == "roas":
         free = (history or {}).get("roas_reported")
         out["headline"] = f"{value:.2f}x actually returned"
@@ -2152,6 +2331,9 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
                           else "Promise and delivery are in line")
     elif kind == "pkr":
         out["headline"] = f"PKR {value:,.0f}"
+        if payload.get("similar"):
+            out["verdict"] = (f"Stores like yours charge about {payload['similar']:.0%} of "
+                              "catalogue prices, after discounts.")
     elif kind == "pct":
         out["headline"] = f"{value:.1%}"
     elif kind == "score":
@@ -2161,6 +2343,18 @@ def _finding(code: str, payload: dict, params, history: dict | None) -> dict | N
         out["scale"] = "on a 0 to 1 scale"
     else:
         out["headline"] = f"{value:.2f}"
+
+    if payload.get("listed"):
+        out["verdict"] = (f"Your share of the marketplace's visitors. Your listing ranks "
+                          f"{payload['rank']} of {payload['listed']} listed teams.")
+    if payload.get("stated"):
+        out["verdict"] = (f"Parcels delivered that month. Your courier mix states "
+                          f"{payload['stated']:.1%}.")
+    if payload.get("parts"):
+        out["verdict"] = "Share of delivered orders sent back, by reason."
+        out["series"] = [{"label": label, "value": f"{payload['parts'][k]:.1%}"} for k, label in (
+            ("expectation", "Marketing promised more"), ("quality", "Product quality"),
+            ("ordinary", "Ordinary returns"))]
 
     if out.get("band"):
         out["confidence"] = f"plus or minus {out['band']:.0%}"
@@ -2172,7 +2366,8 @@ def setup_findings(con, team_id: str) -> list[dict]:
     params = load_params(con)
     config = (db.founding(con, team_id) or {}).get("config", {}) or {}
     held = founding_reports(con, params, team_id, config.get("research"))
-    return [f for f in (_finding(c, p, params, None) for c, p in held.items()) if f]
+    budget = shopper_budget(con, params)
+    return [f for f in (_finding(c, p, params, None, budget) for c, p in held.items()) if f]
 
 
 def research_desk(con, team_id: str) -> dict:
@@ -2184,6 +2379,7 @@ def research_desk(con, team_id: str) -> dict:
     history = team.history[-1] if team and team.history else None
 
     findings, seen = [], set()
+    budget = shopper_budget(con, params)
     reports = dict(getattr(team, "reports", {}) or {}) if team else {}
     if team is None and game["start_mode"] == "founding":
         # Bought at set-up and readable before the first month runs.
@@ -2195,7 +2391,7 @@ def research_desk(con, team_id: str) -> dict:
             if code in seen:
                 continue                     # the latest reading is the reading
             seen.add(code)
-            found = _finding(code, payload, params, history)
+            found = _finding(code, payload, params, history, budget)
             if found:
                 found["bought_round"] = rnd
                 findings.append(found)
@@ -2210,8 +2406,11 @@ def research_desk(con, team_id: str) -> dict:
         if open_round else set()
 
     shelf = []
+    hidden = withdrawn_studies(con)
     for s in params.studies:
         code, min_round = s["code"], int(s["min_round"])
+        if code in hidden:
+            continue
         # min_round has sat in studies.csv unread since the catalogue was
         # written. A team could commission Q-Commerce Readiness in month 1 and
         # get a reading on a business that cannot yet be ready for anything.
@@ -2220,7 +2419,8 @@ def research_desk(con, team_id: str) -> dict:
             "code": code, "name": s["name"], "price": float(s["price"]),
             "tier": s["tier"], "lag": int(s["lag_rounds"]),
             "band": float(s["error_band"]), "min_round": min_round,
-            "asks": STUDY_READS.get(code, {}).get("asks", s["note"]),
+            "asks": (NEW_STUDY_READS[code][0] if db.engine_repairs(con) and code in NEW_STUDY_READS
+                     else STUDY_READS.get(code, {}).get("asks", s["note"])),
             "owned": code in seen,
             "ordered": code in ordered,
             "locked": locked,
@@ -2510,9 +2710,11 @@ def _month_need(con, team_id: str, round_: int, current: dict,
     g = db.game(con)
     held = getattr(team, "standing", None) or standing or {}
     merged = carry(held, current) if round_ >= db.rules_from(con) else dict(current)
-    d = Resolver(preset=g["preset"], round_=round_).resolve(merged)
+    d = Resolver(preset=g["preset"], round_=round_).resolve(
+        merged, founding_mod.held_choices(team, world))
     research = sum(float(params.study(c)["price"]) for c in (d.get("12.1") or [])
-                   if any(s["code"] == c for s in params.studies))
+                   if c not in withdrawn_studies(con)
+                   and any(s["code"] == c for s in params.studies))
     n = loans.need(team, round_, params, d, research, world)
     n["rate"] = params["credit_rate_annual"]
     n["ceiling"] = params["credit_ceiling"]
@@ -2624,6 +2826,8 @@ def operations_guide(con) -> dict:
                      ("Restocking fee", params["policy_mult_restocking"])],
         "quality_coef": params["return_quality_coef"],
         "write_off": 1 - params["resell_rate"],
+        # Only a game on the repairs charges what is lost on refused parcels.
+        "refused_loss": 1 - params["rto_recovery"] if db.engine_repairs(con) else 0.0,
         "capacity": 6000, "capacity_3pl": 4000,
         "suppliers": params.suppliers,
         "weeks": {t: 52 / t for t in measures["turns"][2]},
@@ -2637,8 +2841,10 @@ def customer_guide(con) -> dict:
     from ..modules.m00_resolve import PACKAGING_SCORE
     params = load_params(con)
     measures = {key: (label, pts, anchors, kind)
-                for name, _, _, ms in scoring.SCORECARD if name.startswith("Customer")
+                for name, _, _, ms in scoring.scorecard(db.profit_scoring(con))
+                if name.startswith("Customer")
                 for key, label, pts, anchors, kind in ms}
+    measures.setdefault("repeat", measures.get("repeat_kind"))    # one lever list for both cards
     how = {"organic": "No paid ads: customers who found you",
            "meta": "Meta ads (3.1) the biggest paid budget",
            "google_search": "Google Search ads (3.2) the biggest",
@@ -2679,7 +2885,7 @@ def pillar_guide(con) -> dict:
     ids = {"Profitability": "profitability", "Growth": "growth",
            "Cash & capital": "cash-capital", "Decision quality": "decision-quality"}
     return {ids[name]: {"name": name, "points": pts, "summary": summary, "rows": rows}
-            for name, pts, summary, rows in scoring.published(db.rules_from(con))
+            for name, pts, summary, rows in scoring.published(db.rules_from(con), db.profit_scoring(con))
             if name in ids}
 
 
@@ -2691,7 +2897,8 @@ def scoring_guide(con) -> list[dict]:
     rf = db.rules_from(con)
     out = []
     for (name, pts, summary, rows), (_, _, blurb, measures) in zip(
-            scoring.published(rf), scoring.SCORECARD):
+            scoring.published(rf, db.profit_scoring(con)),
+            scoring.scorecard(db.profit_scoring(con))):
         keys = [m[0] for m in measures]
         if name == "Decision quality":
             keys = ["decisions", "memo"]
@@ -2702,11 +2909,17 @@ def scoring_guide(con) -> list[dict]:
                     ("Board memo", None,
                      "A memo each month that says what you decided and why, and matches "
                      "the decisions you submitted")]
+            if db.positioning_rules(con):
+                keys.append("strategy_fit")
+                rows.append(("Strategy fit", 3,
+                             "Product quality, packaging, brand spending and overheads "
+                             "that match the price you charge. The worst match counts most"))
         out.append({
             "name": name, "points": pts, "summary": summary, "blurb": blurb,
             "rows": [{"key": k, "label": label, "points": p, "where": where,
                       "levers": [(c, REGISTRY[c].name, handbook_anchor(c))
-                                 for c in hb.levers_for(k)]}
+                                 for c in hb.levers_for(k)
+                                 if c not in cod.DECISIONS or db.cod_rules(con)]}
                      for k, (label, p, where) in zip(keys, rows)],
         })
     return out

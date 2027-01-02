@@ -12,7 +12,7 @@ product than Foundation on a Foundation engine.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 PRESETS = {
     "foundation": 24,
@@ -43,6 +43,11 @@ class DecisionSpec:
     guide: str = ""           # a typical range, so a blank field is not a guess
     options: tuple = ()       # ((value, label, note), ...) for a select
     catalogue: str = ""       # skus | studies | couriers | suppliers - option source
+    # Which business function the lever belongs to, and how deep it goes:
+    # 1 core (the headline lever of the function), 2 detailed, 3 specialist.
+    # Modules (ecomsim.modules) choose decisions by function and depth.
+    function: str = ""
+    depth: int = 2
 
 
 # Every preset. Most levers are on from Foundation upward; the ones that are
@@ -65,8 +70,8 @@ REGISTRY: dict[str, DecisionSpec] = {
             "1.1", "G1", "Range, prices and sourcing", "grid", None, ALL,
             help="What you charge for each product, and where each one is "
                  "sourced from. Cost follows the sourcing choice, so the margin "
-                 "on every line moves with it. Which products you sell was "
-                 "settled at founding, so this grid is price and sourcing only.",
+                 "on every line moves with it. This grid is price and sourcing "
+                 "only.",
             catalogue="skus"),
         DecisionSpec(
             "1.5", "G1", "Product quality positioning", "select", None, ALL,
@@ -118,9 +123,10 @@ REGISTRY: dict[str, DecisionSpec] = {
             help="Cart value above which the customer pays no delivery fee. "
                  "Set a little above a typical basket and customers add items "
                  "to reach it; set far above and small buyers walk away. Free "
-                 "delivery on everything wins orders but baskets shrink.",
-            guide="Typical PKR 1,500-3,500. Enter 0 for free delivery on "
-                  "everything."),
+                 "delivery on everything wins orders but gives no one a reason "
+                 "to add items.",
+            guide="Typical PKR 1,500-3,500; compare it with your own average "
+                  "order. Enter 0 for free delivery on everything."),
 
         # --- Marketing -------------------------------------------------------
         DecisionSpec(
@@ -154,9 +160,9 @@ REGISTRY: dict[str, DecisionSpec] = {
             "3.9", "G3", "Brand-building spend", "curr", 267_000,
             frozenset({"standard", "advanced", "expert"}), unlock_round=2,
             unit="PKR this month",
-            help="Awareness advertising with no direct-response tracking. Slow "
-                 "to pay back, but it builds the awareness that makes every "
-                 "later performance rupee cheaper.",
+            help="Awareness advertising. It builds your brand, which brings "
+                 "visits you do not pay for. Slow to pay back: most of the "
+                 "effect lands one to two months later, and it fades if you stop.",
             guide="Typical PKR 150,000-400,000"),
         DecisionSpec(
             "3.10", "G3", "Campaign setup", "campaigns", [],
@@ -256,48 +262,71 @@ REGISTRY: dict[str, DecisionSpec] = {
         DecisionSpec(
             "8.3", "G8", "Courier mix", "shares", None, ALL,
             unit="% of deliveries",
-            help="How you split deliveries between couriers. Faster and more "
-                 "reliable costs more per order; cheap couriers fail more "
-                 "deliveries, and a failed delivery is a returned order. "
+            help="How you split deliveries between couriers. Two things change "
+                 "your results: what each costs per order, and how many parcels "
+                 "it delivers. A failed delivery loses the sale and comes back "
+                 "to you. Days and rural reach are for information only. "
                  "Shares must add up to 100%.",
             catalogue="couriers"),
         DecisionSpec(
             "8.5", "G8", "Packaging", "select", "basic", ALL,
             help="What the order looks like when it arrives. Better packaging "
-                 "lifts repeat purchase and cuts damage, at a higher cost on "
-                 "every single order you ship.",
+                 "lifts your rating, and a better rating keeps more customers. "
+                 "It costs more on every order you ship.",
             options=(("basic", "Basic", "Plain box, lowest cost per order"),
                      ("branded", "Branded", "Printed box, moderate cost"),
                      ("premium", "Premium unboxing",
-                      "Best repeat-purchase effect, highest cost"))),
+                      "Best for your rating, highest cost"))),
 
         # --- Payments -------------------------------------------------------------
         DecisionSpec(
             "9.1", "G9", "Cash on delivery", "select", "on", ALL,
-            help="COD is what most Pakistani shoppers expect. Switching it off "
-                 "collapses return-to-origin and your working capital cycle - "
-                 "and costs you a large share of your orders.",
+            help="How most Pakistani shoppers expect to pay. Without it, no "
+                 "parcel is refused at the door. You are paid sooner. Fewer "
+                 "visitors buy.",
             options=(("on", "Yes - accept cash on delivery",
                       "Most orders will be COD"),
                      ("off", "No - prepaid only",
-                      "Far less RTO, far fewer orders"))),
+                      "No refusals, somewhat fewer orders"))),
         DecisionSpec(
             "9.2", "G9", "Discount for paying online", "pct", 0.03,
             frozenset({"standard", "advanced", "expert"}),
             unit="%",
             help="A discount offered to customers who pay online instead of "
-                 "cash on delivery. Shifts the payment mix, gets you paid "
-                 "sooner and cuts return-to-origin - you buy all of that with "
-                 "margin.",
+                 "cash on delivery. More customers pay in advance, so fewer "
+                 "parcels are refused and you are paid sooner. You give up the "
+                 "discount on every order paid online.",
             guide="Typical 2-8%"),
         DecisionSpec(
             "9.3", "G9", "Payment gateway", "select", "A", ALL,
             help="Who processes your online payments. A failed payment is a "
-                 "lost order, so the success rate matters more than the fee.",
+                 "lost order. All three charge the same fee, so the success "
+                 "rate is the only difference.",
             options=(("A", "Gateway A - balanced", "91% of payments succeed"),
-                     ("B", "Gateway B - cheapest", "84% of payments succeed"),
+                     ("B", "Gateway B - least reliable", "84% of payments succeed"),
                      ("C", "Gateway C - most reliable",
-                      "96% of payments succeed, highest fee"))),
+                      "96% of payments succeed"))),
+        # Checks before shipping, only in games on the cash-on-delivery rules (cod.py).
+        DecisionSpec(
+            "9.4", "G9", "Confirm cash-on-delivery orders", "select", "none",
+            frozenset({"standard", "advanced", "expert"}), unlock_round=2,
+            help="Check with customers before you ship. Fewer parcels are refused "
+                 "at the door. A few good orders are lost too. Calls add work for "
+                 "your service team.",
+            options=(("none", "No confirmation", "Every order ships"),
+                     ("whatsapp", "WhatsApp message", "Cheap, stops some refusals"),
+                     ("calls", "Phone call",
+                      "Stops more refusals, needs more service staff"))),
+        DecisionSpec(
+            "9.5", "G9", "Advance payment on large orders", "select", "off",
+            frozenset({"advanced", "expert"}), unlock_round=2,
+            help="Ask customers to pay part of a large cash-on-delivery order "
+                 "before you ship. Fewer large parcels are refused. Some good "
+                 "customers leave, more of them if your rating is low. The advance "
+                 "is refunded if the parcel is refused.",
+            options=(("off", "No advance", "Customers pay the courier in full"),
+                     ("on", "Ask for an advance",
+                      "On orders above PKR 5,000, 20% first"))),
 
         # --- Customer service ---------------------------------------------------
         DecisionSpec(
@@ -311,26 +340,42 @@ REGISTRY: dict[str, DecisionSpec] = {
         DecisionSpec(
             "10.4", "G10", "Returns policy", "select", "customer_pays",
             frozenset({"standard", "advanced", "expert"}), unlock_round=2,
-            help="Who pays when a customer sends something back. A generous "
-                 "policy converts better and invites more returns.",
+            help="Who pays when a customer sends something back. The more "
+                 "generous the policy, the more parcels come back, and each one "
+                 "adds a little work for your service team. It does not change "
+                 "how many visitors buy.",
             options=(
-                ("free", "Free returns", "Best for conversion, most returns"),
+                ("free", "Free returns", "Most returns"),
                 ("customer_pays", "Customer pays return shipping",
                  "The market norm"),
                 ("restocking", "Restocking fee charged",
-                 "Fewest returns, weakest conversion"))),
+                 "Fewest returns"))),
+
+        DecisionSpec(
+            "10.5", "G10", "How you run the business", "select", "standard",
+            frozenset({"standard", "advanced", "expert"}),
+            help="Your overheads: payroll and warehouse, and the service your "
+                 "customers get for it. Match it to your price. A change starts "
+                 "next month and costs PKR 400,000 to make.",
+            options=(
+                ("lean", "Lean", "45% lower payroll and warehouse, basic service"),
+                ("standard", "Standard", "The usual cost, normal service"),
+                ("full", "Full service", "35% higher payroll and warehouse, the best "
+                 "service"))),
 
         # --- Technology & AI ------------------------------------------------------
         DecisionSpec(
             "11.1", "G11", "Product recommendation engine", "select", False,
             frozenset({"advanced", "expert"}), unlock_round=3,
-            help="Personalised 'customers also bought'. Lifts average order "
-                 "value once it is live, after a build period."),
+            help="Personalised 'customers also bought'. Once it is live, orders "
+                 "are worth about 7% more. It takes two months to build, and "
+                 "may fail."),
         DecisionSpec(
             "11.2", "G11", "AI demand forecasting", "select", False,
             frozenset({"advanced", "expert"}), unlock_round=3,
-            help="Sharper forecasts mean fewer stock-outs and less dead stock "
-                 "for the same cover."),
+            help="Cuts forecast error by about 40%, so you run out less and hold "
+                 "less dead stock for the same cover. It takes two months to "
+                 "build, and may fail."),
         DecisionSpec(
             # Withdrawn: enabled in no preset, so it is never on the form and
             # always resolves to No (see m04_capability.WITHDRAWN).
@@ -341,13 +386,14 @@ REGISTRY: dict[str, DecisionSpec] = {
         DecisionSpec(
             "11.4", "G11", "AI customer service", "select", False,
             frozenset({"advanced", "expert"}), unlock_round=3,
-            help="Automated first-line support. Handles routine contacts at a "
-                 "fraction of the cost of an agent."),
+            help="Automated first-line support. Each person on your service team "
+                 "can answer 2.5 times as many contacts."),
         DecisionSpec(
             "11.5", "G11", "AI creative generation", "select", False,
             frozenset({"advanced", "expert"}), unlock_round=3,
-            help="Machine-generated ad creative. Cheaper and faster to test "
-                 "than a production shoot, and weaker at its best."),
+            help="Machine-generated ad creative. It adds no creative quality of its "
+                 "own. In a month you spend under PKR 300,000 on creative, it "
+                 "holds your creative quality at 0.75 out of 1 or below."),
 
         # --- Finance & research ---------------------------------------------------
         DecisionSpec(
@@ -379,6 +425,33 @@ REGISTRY: dict[str, DecisionSpec] = {
             unit="PKR", guide="Optional"),
     ]
 }
+
+# Business function and depth of every lever (docs/19-modules.md). Kept apart
+# from the rows above so the help text stays readable; tests/test_modules.py
+# fails if a decision is added without one.
+FUNCTIONS = ("pricing", "range", "marketing", "channels", "supply", "fulfilment",
+             "payments", "service", "technology", "finance", "governance")
+TAGS: dict[str, tuple[str, int]] = {
+    "1.1": ("pricing", 2), "2.2": ("pricing", 1), "1.2": ("pricing", 3), "2.4": ("pricing", 3),
+    "1.5": ("range", 1), "1.3": ("range", 2),
+    "3.1": ("marketing", 1), "3.2": ("marketing", 2), "3.4": ("marketing", 2),
+    "6.1": ("marketing", 2), "3.8": ("marketing", 3), "3.9": ("marketing", 2),
+    "3.10": ("marketing", 3), "3.6": ("marketing", 3),
+    "4.1": ("channels", 1),
+    "7.2": ("supply", 1), "7.1": ("supply", 2), "7.5": ("supply", 2), "7.6": ("supply", 3),
+    "7.4": ("supply", 3),
+    "8.2": ("fulfilment", 1), "8.3": ("fulfilment", 2), "8.5": ("fulfilment", 3),
+    "9.1": ("payments", 1), "9.2": ("payments", 2), "9.3": ("payments", 2),
+    "9.4": ("payments", 2), "9.5": ("payments", 3),
+    "10.1": ("service", 1), "10.4": ("service", 2), "10.5": ("service", 1),
+    "5.1": ("technology", 1), "11.1": ("technology", 3), "11.2": ("technology", 3),
+    "11.3": ("technology", 3), "11.4": ("technology", 3), "11.5": ("technology", 3),
+    "12.6": ("finance", 1), "12.7": ("finance", 2),
+    "12.1": ("governance", 1), "12.5": ("governance", 1),
+}
+REGISTRY = {code: replace(spec, function=TAGS[code][0], depth=TAGS[code][1])
+            for code, spec in REGISTRY.items()}
+
 LOAN_DECISIONS = ("12.6", "12.7")
 RETURN_DECISION = "7.6"     # stock back to the supplier, in games that offer it
 
@@ -388,7 +461,11 @@ class Resolver:
 
     def __init__(self, preset: str = "advanced", round_: int = 1,
                  overrides: dict[str, dict] | None = None):
+        # ``preset`` names the game's module. The four original presets are
+        # e-commerce modules with exactly their old decision sets.
+        from .learning_modules import get_module
         self.preset = preset
+        self.module = get_module(preset)
         self.round = round_
         self.overrides = overrides or {}
 
@@ -397,7 +474,7 @@ class Resolver:
         cfg = self.overrides.get(code, {})
         if "enabled" in cfg:
             return bool(cfg["enabled"])
-        return self.preset in spec.presets
+        return self.module.enables(spec.code)
 
     def unlocked(self, code: str) -> bool:
         spec = REGISTRY[code]
@@ -407,13 +484,16 @@ class Resolver:
             return False
         return self.round >= unlock
 
-    def resolve(self, submitted: dict[str, object]) -> dict[str, object]:
+    def resolve(self, submitted: dict[str, object],
+                held: dict[str, object] | None = None) -> dict[str, object]:
+        """`held` is what a lever left blank or closed runs on instead of its
+        default (founding.held_choices). A default the instructor set comes first."""
         out: dict[str, object] = {}
         for code, spec in REGISTRY.items():
             if self.enabled(code) and self.unlocked(code) and code in submitted:
                 out[code] = submitted[code]
             else:
                 out[code] = self.overrides.get(code, {}).get(
-                    "default_when_disabled", spec.default_when_disabled
-                )
+                    "default_when_disabled",
+                    (held or {}).get(code, spec.default_when_disabled))
         return out

@@ -77,6 +77,8 @@ def test_the_admin_downloads_it_and_a_team_cannot(played):
     book = openpyxl.load_workbook(io.BytesIO(got.data), data_only=True)
     rows = list(book["Standings"].iter_rows(min_row=6, max_row=9, values_only=True))
     assert sorted(r[2] for r in rows) == [1, 2, 3, 4]
+    notes = [r[0] for r in book["Read me"].iter_rows(values_only=True) if r[0]]
+    assert any(str(n).startswith("Customers also remember") for n in notes)
     con = db.connect(played)
     world = db.load_world(con)
     revenue = sum(h["revenue_net"] for t in world.teams.values() for h in t.history)

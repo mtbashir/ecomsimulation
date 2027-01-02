@@ -82,20 +82,49 @@ def category_basket(params) -> dict[str, float]:
     return {c: raw[c] / average for c in units}
 
 
-def expected_shares(codes, params, pools: bool = True) -> dict[str, float]:
+def store_basket(codes, params, budget: float = 0.0) -> dict[str, float]:
+    """Items in each category's typical order at a store selling `codes`.
+
+    Shoppers bring a budget to a category (docs/03, mechanism 13). At budget 1
+    a store with only the dearer lines sells fewer items an order, and one with
+    only the cheaper lines sells more, so the order is worth the same at
+    catalogue prices; at 0 every store sells the market's basket. Catalogue
+    prices, not the store's own: what it charges is judged elsewhere (M7, M8).
+    """
+    basket = category_basket(params)
+    if budget <= 0:
+        return basket
+    codes = set(codes)
+
+    def price(weights):
+        return (sum(w * float(params.sku(c)["list_price"]) for c, w in weights.items())
+                / sum(weights.values()))
+
+    for cat, weights in market_units(params).items():
+        have = {c: w for c, w in weights.items() if c in codes}
+        if have:
+            basket[cat] *= (price(weights) / price(have)) ** budget
+    return basket
+
+
+def expected_shares(codes, params, pools: bool = True,
+                    budget: float = 0.0) -> dict[str, float]:
     """Share of units by product a range should expect to sell, before it has
     sales of its own: what opening stock, launch orders and first listings are
     split on. With category pools a line follows the size of its category's
-    market and how much of that category the range carries."""
+    market, how much of that category the range carries and, with a shopper
+    budget, how many of its items an order holds."""
     codes = list(codes)
     out = {}
     if pools:
+        basket, own = category_basket(params), store_basket(codes, params, budget)
         for cat, weights in market_units(params).items():
             have = {c: w for c, w in weights.items() if c in codes}
             if not have:
                 continue
             size, carried = sum(weights.values()), sum(have.values())
             reach = size * (carried / size) ** params["category_depth_exponent"]
+            reach *= own[cat] / basket[cat]
             out.update({c: reach * w / carried for c, w in have.items()})
     else:
         out = {c: float(params.sku(c)["revenue_weight"]) for c in codes}
@@ -103,14 +132,14 @@ def expected_shares(codes, params, pools: bool = True) -> dict[str, float]:
     return {c: out[c] / total for c in codes}
 
 
-def range_basket_factor(codes, params) -> float:
+def range_basket_factor(codes, params, budget: float = 0.0) -> float:
     """What a range's typical order should hold before it has traded, against
     units_per_order: its categories' orders in proportion to their markets."""
-    basket, units = category_basket(params), 0.0
-    orders = 0.0
+    basket, own = category_basket(params), store_basket(codes, params, budget)
+    units = orders = 0.0
     for cat, weights in market_units(params).items():
         w = sum(v for c, v in weights.items() if c in set(codes))
-        units += w
+        units += w * (own[cat] / basket[cat])
         orders += w / basket[cat]
     return units / orders if orders > 0 else 1.0
 
@@ -134,13 +163,15 @@ def category_orders(team, params, ctx) -> dict[str, float]:
     return {cat: won.get(cat, 0.0) + repeat * own[cat] / total for cat in own}
 
 
-def basket_factor(team, params, ctx) -> float:
-    """Items per order this month against units_per_order."""
+def basket_factor(team, params, ctx, budget: float | None = None) -> float:
+    """Items per order this month against units_per_order, at the team's own
+    shopper budget strength unless another is given."""
+    budget = team.shopper_budget if budget is None else budget
     orders = category_orders(team, params, ctx)
     total = sum(orders.values())
     if total <= 0:
-        return range_basket_factor(active(team, params), params)
-    basket = category_basket(params)
+        return range_basket_factor(active(team, params), params, budget)
+    basket = store_basket(active(team, params), params, budget)
     return sum(v * basket[c] for c, v in orders.items()) / total
 
 
@@ -149,14 +180,14 @@ def category_shares(team, params, ctx) -> dict[str, float]:
 
     With category pools (M7), new customers came for a category: their orders
     go to that category's products, by catalogue weight within it, and carry
-    that category's typical number of items. Repeat customers buy across the
+    the number of items that category sells at this store. Repeat customers buy across the
     range. Without pools, or before M7 has run, this is the catalogue share.
     """
     shares = catalogue_shares(team, params)
     orders = category_orders(team, params, ctx)
     if sum(orders.values()) <= 0:
         return shares
-    basket = category_basket(params)
+    basket = store_basket(shares, params, team.shopper_budget)
     in_cat: dict[str, float] = {}
     for code, w in shares.items():
         cat = str(params.sku(code)["category"])
@@ -219,7 +250,8 @@ def order_segments(team, params, ctx) -> dict[str, float]:
     market = {s["code"]: float(s["share"]) for s in params.segments}
     mix = ctx.get("segment_mix", {}).get(tid) or market
     orders = ctx.get("orders", {}).get(tid, 0.0)
-    repeat = min(ctx.get("repeat_demand", {}).get(tid, 0.0), orders)
+    repeat = min(ctx.get("repeat_demand", {}).get(tid, 0.0)
+                 * ctx.get("ship_keep", {}).get(tid, 1.0), orders)
     new = max(0.0, orders - repeat)
     back = {s["code"]: float(s["repeat_propensity"]) for s in params.segments}
     tilt = sum(mix.get(s, 0.0) * back[s] for s in back) or 1.0
@@ -484,7 +516,8 @@ def why(r: dict, params) -> list[str]:
 
 def landed_unit_cost(team, params, ctx, code: str) -> float:
     """What one unit of a product costs on the shelf this month: catalogue
-    cost x supplier x the team's own sourcing x the cost scale. The same
+    cost x supplier x the team's own sourcing x the cost scale x what a
+    currency shock added when it was bought (EV-09, with the repairs). The same
     figure M9 charges as cost of goods."""
     from .modules import m03_supply as m03
     tid = team.team_id
@@ -492,14 +525,15 @@ def landed_unit_cost(team, params, ctx, code: str) -> float:
     return (float(params.sku(code)["unit_cost"])
             * float(supplier.get("cost_index", 1.0))
             * m03.landed_index(team, code, ctx["resolved"][tid])
-            * params["cogs_scale"])
+            * params["cogs_scale"]
+            * (getattr(team, "fx_index", None) or {}).get(code, 1.0))
 
 
 def stock_lines(team, params, ctx, round_: int) -> list[dict]:
     """Each product's stock movement this month.
 
-    Opening + received + back from failed deliveries - sold - returned to the
-    supplier = closing, which holds exactly: nothing else moves stock. On order
+    Opening + received + back from failed deliveries (and, with the repairs,
+    from customer returns) - sold - returned to the supplier = closing, which holds exactly: nothing else moves stock. On order
     is everything bought and not yet landed, this month's purchase included.
     """
     tid = team.team_id
@@ -540,6 +574,13 @@ def stock_lines(team, params, ctx, round_: int) -> list[dict]:
     return rows
 
 
+def back_label(record: dict) -> str:
+    """What the units that came back to the shelf are: with the engine 2.16.0
+    repairs, resellable customer returns are among them."""
+    return ("Back from refusals, failures and returns" if record.get("engine_repairs")
+            else "Back from failed deliveries")
+
+
 def cover_state(line: dict) -> tuple[str, str]:
     """How a product's closing stock reads against its sales: (label, tone).
 
@@ -568,7 +609,7 @@ def demand_shares(team, params) -> dict[str, float]:
     Falls back to the catalogue for a month with no product record, and for a
     line that sold nothing because it was not on the shelf.
     """
-    base = (expected_shares(active(team, params), params)
+    base = (expected_shares(active(team, params), params, budget=team.shopper_budget)
             if getattr(team, "basket_factor", None) else catalogue_shares(team, params))
     last = (team.history[-1].get("products") if team.history else None) or []
     wanted = {r["code"]: float(r.get("wanted") or 0.0) for r in last if r.get("code") in base}

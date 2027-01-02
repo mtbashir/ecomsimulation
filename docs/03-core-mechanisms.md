@@ -18,6 +18,11 @@ designed field to what became of it.
 Markstrat's signature: advertising moves *perception*, R&D moves *physical
 reality*, and the gap between them is where the teaching happens.
 
+**As built, in short.** Over-promising works as the table below says, in games on
+`engine_repairs`. In older games only the rating and return effects work as written. The
+under-marketing penalty is gone from new games: being better than people think costs
+nothing. Older games still lose some visits. No game raises CAC for it directly.
+
 ### Three tracked dimensions
 
 Each carries a **perceived** and an **actual** score, both 0–1.
@@ -49,15 +54,15 @@ Let `G = Perceived − Actual` on each dimension.
 | CAC rises — you pay for clicks that don't convert on trust | Immediate |
 | Operational investment earns no share gain | Immediate |
 
-Both failure modes must be punished. A sim that only punishes over-promising
+The design punished both. A sim that only punishes over-promising
 teaches "under-promise and over-deliver," which is not actually good advice —
-it means you have paid for capability nobody knows you have.
+it means you have paid for capability nobody knows you have. New games dropped the
+second penalty because it fell on most honest stores (engine 2.16.0).
 
 ### Visibility
 
-Teams see **actual** scores free. They see **perceived** scores only via
-**MR-07**. So the gap is invisible unless purchased. Deliberate: the gap is the
-most valuable thing in the game and it sits behind a PKR 300,000 paywall.
+Teams see the results of a gap, such as rating and returns, for free. They see the gap
+itself only through **MR-07** (PKR 75,000), as one figure: the largest of the three.
 
 ### Closing the gap
 
@@ -114,7 +119,12 @@ at the minimum, because the minimum is visible and the probability curve is not
 — the curve is only revealed in debrief. Teams that reason about expected value
 rather than sticker price outperform, and that is worth an entire class session.
 
-### Obsolescence
+### Obsolescence - design only
+
+As built, a working module gives the same benefit whenever it was started: about 7% larger
+orders (11.1), 40% less forecast error (11.2) and 2.5 times the contacts each agent can answer
+(11.4). Only the first live month of 11.1 reads the band and the reduction below. Starting
+late costs months of use, not strength.
 
 AI modules built in Rounds 2–3 deliver 100% of their benefit band. The same
 modules bought in Round 8 deliver ~60%, because rivals have them and the
@@ -234,7 +244,9 @@ half of personal care (skincare, haircare and hygiene together):
 **Baskets.** Household and hygiene goods are bought several at a time:
 `basket_homecare` and `basket_hygiene`, 1.5x the others. *This is an
 assumption, not data.* The market's average order stays at 2.4 items, the
-level the economy was calibrated on. Letting the average rise instead made
+level the economy was calibrated on. These are the figures for a store with the
+category's full range. In games on the positioning rules, since engine 2.14.0, a
+partial range sells fewer or more (mechanism 13). Letting the average rise instead made
 every store richer and failed invariant I7. How often customers come back is
 the same for every category.
 
@@ -349,13 +361,15 @@ It was withdrawn and every team that bought it refunded (mechanism 3).
 
 The consumer-goods market rules agreed with the instructor on 24 December
 2026. New games run on them (`positioning_rules`); they replace the price rule
-at the end of mechanism 8 and the price terms in M7 and M8.
+at the end of mechanism 8 and the price terms in M7 and M8. Since engine 2.15.0
+customers also remember a price above the fair one (mechanism 14), and the terms
+below do not see the first part of that gap.
 
 **Standing** (0 to 100%) is what customers believe a brand is worth. Each month
 it closes 40% of the gap to what the store's work deserves, or loses 25% of the
 gap when the work stops. What it deserves is half the average and half the
-weakest of four scores: product quality, creatives, brand spending (full marks
-at PKR 500,000 a month) and delivery. A new brand starts at 15%. Selling on
+weakest of five scores: product quality, creatives, brand spending (full marks
+at PKR 250,000 a month), delivery, and service (mechanism 11). A new brand starts at 15%. Selling on
 discount from a shelf price more than 10% above the market lowers it.
 
 **The price a segment accepts**, against the market price, slides with standing:
@@ -375,8 +389,239 @@ assumptions.*
 
 **Sharing orders.** Each category's orders split by segment, then go to its
 sellers by worth, price, stock and range. Shoppers a store cannot serve choose
-again by the same rules. Conversion follows the same pull, and a store's own
-customers judge its price by the segments they came from.
+again by the same rules. Conversion follows the same pull, which a strong brand
+cannot lift above 1.0 (`offer_conversion_cap`). On top, a price under the market
+turns more visitors into buyers whatever the brand (`low_price_lift`): 21% more
+at 10% cheaper, 49% more at 20%. A store's own customers judge its price by the
+segments they came from.
 
 `python tools/position_check.py` plays eight positions against each other and
-checks that a premium pays when earned and fails when only claimed.
+checks that a premium pays when earned and fails when only claimed. On engine 2.15.0
+an earned +50% no longer makes money there, and +30% does (mechanism 14).
+
+---
+
+## Mechanism 10 — Buying terms and suppliers (engines 2.9.0 and 2.10.0)
+
+A low price pays only if the store costs less to run. In games on the
+positioning rules the supplier takes up to 12% off for large regular orders
+(`lowcost.py`): nothing at 300 units per product per month, the whole 12% at
+1,100. The volume is a three-month average, less stock sent back, times the
+share of those months that had an order. It applies to orders, cost of goods and
+refunds from the following month.
+
+**The cheapest supplier has a price.** Supplier A is 12% cheaper and its stock is
+worse. `supplier_quality_pull` (2.0) carries the gap to the baseline supplier
+into product quality: Supplier A takes 12 points off a store's quality score and
+Supplier C adds 6. Quality moves standing, ratings and returns. So Supplier A
+adds little profit for a premium or mainstream store and costs both points in
+the score, and it pays a low-cost store that spends on quality checks. Its longer delivery changes little:
+both 21 and 14 days land the next month.
+
+---
+
+## Mechanism 11 — Overheads as a choice, and strategy fit (engine 2.11.0)
+
+**How you run the business (decision 10.5)** sets payroll and warehouse cost and
+the service customers meet (`operating.py`). It replaced an automatic saving for
+no-frills shops.
+
+| Choice | Payroll and warehouse | Service, of 1.0 |
+|---|---|---|
+| Lean | -45% | 0.25 |
+| Standard | 0% | 0.65 |
+| Full service | +35% | 1.0 |
+
+The first choice is free and starts at once. A change starts the next month and
+costs PKR 400,000, so a strategy is a commitment.
+
+**Mismatches are punished by customers, not by decree.** Service is one of the
+five things standing is earned from, and the weakest holds a brand back. A
+premium price on lean overheads loses the standing that justified the price. A
+low price with full service loses no customers; the store pays for something its
+buyers do not value.
+
+**Strategy fit** is 3 of the 10 decision-quality points. Price, product quality,
+packaging, brand spending and overheads are each placed from low to premium, and
+the four are compared with the price. Within a quarter of the scale counts as a
+match. The mark is half the average match and half the worst. The monthly report
+shows it with the piece most out of step.
+
+**Market size.** These games run on a market 15% bigger (`market_lift`), set so
+that an ordinary mainstream store lost about PKR 3M a year and a well-run one made
+about 4M. On engine 2.14.0 the scripted stores in `tools/position_check.py` make
+about -5.6M and +0.5M EBITDA a year: shopper budgets (mechanism 13) give their
+default range fewer items per order. On 2.15.0, with price memory (mechanism 14),
+they make about -4.6M and -3.3M: the well-run one charges 10% above the catalogue.
+`market_lift` has not been re-tuned since either rule.
+
+*The rates, service scores and market size are assumptions.*
+`tools/position_check.py` runs with the costs of a real game (packaging, 3PL and
+quality tier) and checks that each position pays when run to fit, and loses when
+not.
+
+---
+
+## Mechanism 12 — Delivery fees and the free-delivery bar (engine 2.13.0)
+
+**The rule.** An order under the store's free-delivery bar (2.4) pays PKR 200 for
+delivery, and the store keeps it. Shoppers count the fee as part of the price, and
+mind a rupee of it 2.5 times as much as a rupee on the shelf. Shoppers already
+within 40% of the bar may add items to reach it; four in ten of them do
+(`delivery.py`).
+
+**The bar is judged against the store's own typical basket**, at this month's
+prices. Baskets spread around it (log-normal, 0.5). PKR 3,000 is a light nudge for
+a gift store and a wall for one that sells soap.
+
+| Bar, against the basket | Orders that pay | Basket grows by | Felt as a price rise of* |
+|---|---|---|---|
+| Free delivery | 0% | 0% | 0% |
+| 0.8x | 30% | 2.0% | 5% |
+| 1.2x | 58% | 3.7% | 10% |
+| 1.5x | 72% | 4.1% | 12% |
+| 3x | 97% | 1.7% | 16% |
+
+\* On a PKR 3,000 basket, before comparing with an ordinary seller, which is
+assumed to have a bar of PKR 2,500 on a PKR 3,000 basket.
+
+**What was wrong before.** The bar was compared with one market-wide basket of PKR
+3,000, the fee was never charged, and nothing was lost up to PKR 4,500. Raising the
+bar from 2,500 to 4,500 was a free PKR 2.5M to 3.9M a year for every position.
+
+**What it does now.** The fee costs orders in every segment and most among
+price-led buyers. Tried on six positions (measured on 2.13.0), the best bar was about PKR 5,000 for the
+three dearer stores and the family store, 2,500 or less for the low-price store, and
+free delivery for the home and hygiene specialist.
+
+The fee is income only on accepted own-site parcels: a refused parcel pays nothing,
+and the marketplace sets its own terms. It is taken off fulfilment cost in the P&L,
+with its own line in the workbook. Strategy fit reads the shelf price without it.
+
+*The fee, its weight, the spread of baskets and the top-up shares are assumptions.*
+
+---
+
+## Mechanism 13 — Shopper budgets (engine 2.14.0)
+
+*Applies only to games on the positioning rules (`positioning_rules`).* In every
+other game an order holds the usual items whatever the range.
+
+**The rule.** Shoppers come to a category with a budget, not a shopping list. A
+store that carries only the dearer products of a category sells fewer items in each
+order there. One that carries only the cheaper products sells more. At catalogue
+prices the order is worth about the same either way. A wider range still wins,
+because more shoppers choose the store (mechanism 8).
+
+```
+items per order in a category = the category's usual items
+    x (average catalogue price of the whole category
+       / average catalogue price of the products carried) ^ shopper_budget
+```
+
+Averages are weighted by how much of each product the market buys.
+`shopper_budget` is 1.0: a full budget. At 0 every store sells the usual items.
+
+| Range | Average price, whole category | Average price, carried | Items per order |
+|---|---|---|---|
+| Homecare: laundry liquid only | PKR 916 | PKR 1,490 | 0.61 of usual |
+| Homecare: all but laundry liquid | PKR 916 | PKR 597 | 1.53 of usual |
+| Skincare: all but serum | PKR 1,516 | PKR 1,221 | 1.24 of usual |
+| Skincare: all but facewash | PKR 1,516 | PKR 1,741 | 0.87 of usual |
+| Any category, full range | | | 1.00 |
+
+**What was wrong before.** Every order held the same number of items whatever they
+cost. Leaving out cheap products made every order richer and cost the store little.
+
+**Details**
+
+- Only catalogue prices count. What the store charges is judged once, by
+  mechanisms 9 and 12.
+- An added product counts from the month it goes on sale. A dropped one stops
+  counting at once. A product that is out of stock still counts: running out of a
+  cheap line does not raise the items in an order, it loses those sales.
+- For the month the range changes, the stock check and the free-delivery bar still
+  read last month's items per order, as they do for the mix of categories.
+- Opening stock, launch orders, first listings and automatic orders follow the rule.
+- The size of the market does not. M9 averages baskets without the budget, so
+  shoppers spend the same rupees whatever ranges the stores choose. Report MR-01
+  shows the items for a store with the full range.
+- Packs, the free-delivery bar and recommendations add to the order as before.
+- Campaigns and a store's customer mix can still tilt the items in an order toward
+  dearer products. That gap is small and was left.
+
+*The strength, and that shoppers hold a budget by category, are assumptions.*
+
+---
+
+## Mechanism 14 — Price memory (engine 2.15.0)
+
+*Applies only to games on the positioning rules (`positioning_rules`).*
+
+**The rule.** Customers know roughly what a store like yours should charge. Go above
+that fair price and few leave at first. Each month the store stays above it, more
+notice and go elsewhere, and they remember for a year. A premium the store has earned
+costs nothing. A very large jump is noticed at once.
+
+**The fair price**, against the catalogue price, is at least half what the store is
+worth and at most half what similar stores charge.
+
+| Quality tier | Unproven brand | Fully earned standing |
+|---|---|---|
+| Economy | -5% | -5% |
+| Standard | 0% | +10% |
+| Premium | 0% | +40% |
+
+- The premium starts at a standing of 30% and is complete at 85%.
+- Every other seller counts as similar by how close its standing is
+  (`price_peer_similarity`, 0.15), and counts 0.4 as much if its quality tier is
+  different. AI rivals count as standard. With no similar store, worth alone decides.
+- Quality left on automatic uses the tier nearest to what the store sources.
+
+**What a gap costs.** The price is net of discounts. Each category is judged on its
+own and the gaps are averaged by rupees, so a cheap category cannot hide a dear one.
+
+```
+gap          = average over categories of max(0, ln(price / fair price))
+slow part    = min(gap, 0.14)
+memory       = sum of the last 12 months' slow parts / 12
+share kept   = exp(-6 x memory - 4 x (gap - slow part))
+```
+
+The other price terms (mechanism 9) read the price without its slow part, so nobody is
+charged twice for it. The share kept applies once to each of the store's draw on new
+shoppers, its repeat orders and its conversion rate. Marketplace orders carry it through
+the last two. The extra sales a low price brings still follow the real price. Delivery
+fees stay out of the gap: shoppers react to them at once (mechanism 12).
+
+**What it was fitted to.** One store 10% above seven similar, well-run stores that
+themselves charge 10% over the catalogue:
+
+| Month | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Year |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Orders lost | 4% | 9% | 14% | 18% | 23% | 23% | 25% | 32% | 38% | 42% | 45% | 48% | 28% |
+
+(Averages of 16 games.) *The target is the instructor's estimate, not data: about 5% in
+the first months, 40-50% in the end, 20-30% over the year.* The store also earns PKR 3.7M
+less over the year. On 2.14.0 it lost 6% of its orders and earned 7.7M more. At 20% above
+it loses 33% in month 1 and 50% over the year.
+
+**Cutting the price** stops the loss growing but does not undo it: a month above the
+fair price is forgotten a year later.
+
+**Raising prices late** still pays a little, because the customers leave after the game
+has ended. A 10% rise earned PKR 0.5M from month 7, 1.2M from month 10 and 0.6M in month
+12 alone. In month 12 alone, +30% lost 0.3M and +50% lost 1.7M. The score does not
+correct for this.
+
+**What teams see.** The report and the price grid show the fair price to the whole
+percent, and the report says about how many orders the price cost. Neither splits the
+fair price into its parts: what similar stores charge is sold in report MR-02.
+
+**Known effects on balance.** In `tools/position_check.py` an earned premium at +50%
+goes from PKR 11.2M EBITDA a year on 2.14.0 to -5.9M, and a well-run mainstream store at
++10% from 0.5M to -3.3M. A premium at +30% still makes 4.8M. These are 2.15.0 figures. In
+games with the 2.16.0 repairs the three are -3.7M, about zero and 6.2M.
+
+*The fair premiums (+10% and +40%), the weight of similar stores, the year of memory and
+the 0.14 limit are assumptions.*

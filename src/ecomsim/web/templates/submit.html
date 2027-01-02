@@ -133,7 +133,8 @@ its cash cannot be submitted. Interest is charged only on what the month actuall
           Both (14d)</option>
       </select></td>
       <td class="num cost-cell">{{ '{:,.0f}'.format(row.cost) }}</td>
-      <td class="num note">{{ '{:,.0f}'.format(row.reference) }}</td>
+      <td class="num note">{{ '{:,.0f}'.format(row.reference) }}
+        {%- if row.fair %}<br>fair {{ '{:,.0f}'.format(row.fair) }}{% endif %}</td>
       <td class="r"><input type="text" inputmode="decimal" class="price-input"
           name="price_{{ row.code }}" value="{{ '{:,.0f}'.format(row.price) }}"></td>
       <td class="r disc-cell"><div class="with-suffix" style="max-width:84px">
@@ -151,11 +152,14 @@ its cash cannot be submitted. Interest is charged only on what the month actuall
     sells at PKR <b class="tot-net">{{ '{:,.0f}'.format(totals.avg_net) }}</b>,
     gross margin <b class="tot-gm">{{ '{:.1%}'.format(totals.gross_margin) }}</b>.
     A deep cut on a line nobody buys is not a promotion, and the weighting says
-    so. COGS follows the sourcing choice and is what the P&amp;L charges. Which
-    products you sell was settled at founding.
+    so. COGS follows the sourcing choice and is what the P&amp;L charges.
+    {%- if range_changes %} To add or drop products, use Range changes.{% endif %}
     {%- if shelf and shelf[0].last %} Under each product: last month's units, share
     of sales and contribution before marketing (CM) - the full picture, with who
-    bought each line, is under Sales by product in your report.{% endif %}</div>
+    bought each line, is under Sales by product in your report.{% endif %}
+    {%- if shelf and shelf[0].fair %} <b>Fair</b> under the market price is what shoppers
+    thought fair for your store last month, after discount. It moves with your quality, your
+    brand standing and what similar stores charge.{% endif %}</div>
 
   {% elif s.kind == 'bundles' %}
     <table class="catalogue packs">
@@ -451,7 +455,7 @@ its cash cannot be submitted. Interest is charged only on what the month actuall
   {% if s.guide %}<div class="hint">{{ s.guide }}</div>{% endif %}
   {% if keeps and s.code in kept %}
   <label class="keep"><input type="checkbox" name="keep_{{ s.code }}" value="1">
-    Keep last month's setting{% if kept[s.code] %}: <b>{{ kept[s.code] }}</b>{% endif %}</label>
+    Keep {{ "your set-up choice" if round == 1 else "last month's setting" }}{% if kept[s.code] %}: <b>{{ kept[s.code] }}</b>{% endif %}</label>
   {% endif %}
   {% if s.code == '7.1' and previous_purchase %}
   <div class="hint">Last month: {{ previous_purchase }}</div>

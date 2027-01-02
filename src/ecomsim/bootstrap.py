@@ -23,7 +23,9 @@ def new_world(params, n_teams: int | None = None, run_id: str = "run",
               ai_competitors: int | None = None,
               ai_aggression: float | None = None,
               category_pools: bool | None = None,
-              positioning_rules: bool | None = None) -> WorldState:
+              positioning_rules: bool | None = None,
+              engine_repairs: bool | None = None,
+              cod_rules: bool | None = None) -> WorldState:
     n_teams = int(n_teams or params["n_teams"])
     world = WorldState(run_id=run_id)
     world.scaled_purchases = True
@@ -35,11 +37,17 @@ def new_world(params, n_teams: int | None = None, run_id: str = "run",
                                 else category_pools)
     world.positioning_rules = world.category_pools and bool(
         params["positioning_rules"] if positioning_rules is None else positioning_rules)
+    world.engine_repairs = bool(params["engine_repairs"] if engine_repairs is None
+                                else engine_repairs)
+    world.cod_rules = world.engine_repairs and bool(
+        params["cod_rules"] if cod_rules is None else cod_rules)
     # world.loans stays False here: borrowing as a decision is a classroom
     # rule the web game switches on per month (db.loans_from). Engine-only runs
     # - calibration, the archetype harness - keep the automatic credit line.
+    budget = params["shopper_budget"] if world.positioning_rules else 0.0
     world.teams = {
-        f"team_{i + 1:02d}": new_team(params, f"team_{i + 1:02d}", world.category_pools)
+        f"team_{i + 1:02d}": new_team(params, f"team_{i + 1:02d}", world.category_pools, budget,
+                                     world.cod_rules)
         for i in range(n_teams)
     }
 
@@ -145,8 +153,9 @@ def _steady_brand(params) -> tuple[float, float]:
     return min(1.0, brand), min(1.0, creative)
 
 
-def new_team(params, team_id: str, pools: bool = False) -> TeamState:
-    team = TeamState(team_id=team_id, cash=params["starting_cash"])
+def new_team(params, team_id: str, pools: bool = False, budget: float = 0.0,
+             cod_rules: bool = False) -> TeamState:
+    team = TeamState(team_id=team_id, cash=params["starting_cash"], shopper_budget=budget)
     team.brand_equity, team.creative_quality = _steady_brand(params)
     # The lag in M5 peaks at t-1, so a going concern also opens with three
     # months of that spend behind it rather than a blank history.
@@ -160,19 +169,20 @@ def new_team(params, team_id: str, pools: bool = False) -> TeamState:
     baseline_orders = params["baseline_team_revenue"] / params["aov_base"]
     from . import mix
     if pools:
-        team.basket_factor = mix.range_basket_factor(team.active_skus, params)
+        team.basket_factor = mix.range_basket_factor(team.active_skus, params, budget)
     units = baseline_orders * mix.units_per_order(team, params)
     weeks = params["starting_inventory_weeks"]
-    shares = mix.expected_shares(team.active_skus, params, pools)
+    shares = mix.expected_shares(team.active_skus, params, pools, budget)
     for sku in active:
         team.inventory[sku["code"]] = units * shares[sku["code"]] * (weeks / 4.33)
 
     team.cohorts = _seed_cohorts(params)
-    _seed_pipeline(team, params, active, units, shares)
+    _seed_pipeline(team, params, active, units, shares, cod_rules)
     return team
 
 
-def _seed_pipeline(team, params, active, units_per_round, shares) -> None:
+def _seed_pipeline(team, params, active, units_per_round, shares,
+                   cod_rules: bool = False) -> None:
     """Put the team mid-cycle: stock arriving, suppliers owed, COD in transit.
 
     A going concern is not at a standstill. Seeding discrete lumps - two whole
@@ -210,7 +220,8 @@ def _seed_pipeline(team, params, active, units_per_round, shares) -> None:
     # COD already despatched and not yet remitted.
     cod_lag = params["cod_remit_days"] / round_days
     revenue = params["baseline_team_revenue"] * 0.78
-    team.receivables[1] = revenue * params["cod_share_base"] * min(cod_lag, 1.0)
+    from . import cod
+    team.receivables[1] = revenue * cod.share(params, True, 0.0, cod_rules) * min(cod_lag, 1.0)
     team.cod_receivable = team.receivables[1]
 
 

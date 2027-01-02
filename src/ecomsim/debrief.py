@@ -230,7 +230,18 @@ def _observations(team, params, sub, h, room, open_codes) -> tuple[list[str], li
     if sub.get("9.1") == "off":
         watch.append("Cash on delivery switched off: far fewer orders in a COD market.")
 
-    demand_units = h["orders"] * params["units_per_order"]
+    past = [x.get("price_view") or {} for x in team.history[-2:]]
+    if len(past) == 2 and all(v.get("above") for v in past):
+        view = past[-1]
+        watch.append(f"Priced above what shoppers think fair for this store two months running "
+                     f"(now {', '.join(c.title() for c in view['above'])}): about "
+                     f"{view['orders_lost']:,.0f} orders lost this month, and more each month "
+                     f"it stays. Customers remember for a year.")
+
+    # With a shopper budget, items per order follow the store's own range: what
+    # its shoppers wanted, including lines that ran out.
+    demand_units = (sum(r["wanted"] for r in h["products"]) if h.get("shopper_budget")
+                    else h["orders"] * params["units_per_order"])
     bought, _ = purchase_plan(sub.get("7.1"))
     if bought is not None and bought < 0.6 * demand_units:
         watch.append(f"Bought only {bought:,.0f} units against about "
@@ -335,7 +346,8 @@ def _strategy(team, params, sub: dict, h: dict, room: dict) -> str:
         drivers.append(f"{min(len(fair), 3) if len(fair) > 3 else len(fair)} "
                        f"bundle{'s' if len(fair) != 1 else ''} with a saving"
                        + (f" (of {len(packs)} offered)" if len(packs) > len(fair) or len(packs) > 3 else ""))
-    if threshold is not None and threshold > params["aov_base"]:
+    terms = h.get("delivery_terms")       # judged on the store's own basket, where recorded
+    if threshold is not None and threshold > (terms["basket"] if terms else params["aov_base"]):
         drivers.append(f"free delivery only above {_money(threshold)}")
     if drivers:
         out.append(f"{' and '.join(drivers).capitalize()} pushed customers to add to the "
@@ -514,7 +526,9 @@ def _decision_quality(t, h: dict, rejected: set, memo_url) -> str:
                   f'<button type="submit">{"Memo does not match" if counts else "Memo matches"}</button></form>')
     return (f'<p class="strat dq"><b>Decision quality this month: '
             f'{marks(t, h, rejected):.1f} of 10.</b> {int(d.get("taken", 0))} of '
-            f'{int(d.get("open", 0))} decisions taken (full marks at {target}); {memo}.{toggle}</p>')
+            f'{int(d.get("open", 0))} decisions taken (full marks at {target}); {memo}'
+            + (f'; strategy fit {h["strategy_fit"]["fit"]:.0%} (3 points)'
+               if h.get("strategy_fit") else "") + f'.{toggle}</p>')
 
 
 def section(ranked, params, submissions: dict, open_codes: list[str], name_of,

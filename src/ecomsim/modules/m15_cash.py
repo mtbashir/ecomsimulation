@@ -38,8 +38,11 @@ def run(world, params, resolved, ctx) -> None:
 
         from .. import marketplace
         mp_share = marketplace.order_share(ctx, tid)
-        prepaid = net_revenue * (1 - mp_share) * ctx["prepaid_share"][tid]
-        cod = net_revenue * (1 - mp_share) * ctx["cod_share"][tid]
+        # By accepted value under the cash-on-delivery rules (M10), else by orders.
+        paid = ctx.get("collected", {}).get(tid) or {
+            "online": ctx["prepaid_share"][tid], "cod": ctx["cod_share"][tid]}
+        prepaid = net_revenue * (1 - mp_share) * paid["online"]
+        cod = net_revenue * (1 - mp_share) * paid["cod"]
         mp_sales = net_revenue * mp_share
 
         # Prepaid settles in days, so effectively within the round. COD remits
@@ -70,6 +73,10 @@ def run(world, params, resolved, ctx) -> None:
             + ctx.get("capex", {}).get(tid, 0.0)
         )
 
+        if getattr(world, "engine_repairs", False):
+            # Written-off stock was paid for when it was bought.
+            outflow -= pnl["write_off"]
+
         opening = team.cash
         # Stock returned to the supplier this month (M3) is refunded in cash.
         # It is money back, not money the business made, so it is kept out of
@@ -84,7 +91,7 @@ def run(world, params, resolved, ctx) -> None:
         if getattr(world, "loans", False):
             # Only what was approved, then spare cash repays (ecomsim.loans).
             from .. import loans
-            draw = loans.settle(team, params, ctx["resolved"][tid], ctx)
+            draw = loans.settle(team, params, ctx["resolved"][tid], ctx, world)
         elif team.cash < 0:
             headroom = params["credit_ceiling"] - team.credit_drawn
             draw = min(headroom, -team.cash)

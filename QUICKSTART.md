@@ -15,7 +15,8 @@ Or just double-click it in the file browser.
 
 That console is what you read between rounds as the instructor. Beside it,
 `report_<team>_r12.html` is what each team receives. Start with
-`report_team_02_r12.html` - the discount-led team, which finished last.
+`report_team_02_r12.html` - the discount-led team, which finished last. The demo was made
+on older rules, so new games give different numbers.
 
 ## Run it yourself
 
@@ -99,7 +100,7 @@ that submits nothing keeps its previous round's decisions.
 
 ```
 py -m pip install -e ".[dev]"     # once, for the test suite
-py -m pytest -q                   # 494 tests, about three minutes
+py -m pytest -q                   # the test suite, several minutes
 py calibrate.py                   # baseline holds? ~2 minutes
 py validate.py                    # the thirteen invariants, about a minute
 py tools/doc_tables.py --check    # the generated docs match the engine

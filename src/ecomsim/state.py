@@ -75,10 +75,18 @@ class TeamState:
     # Items in this store's typical order against the market's, from the
     # categories its orders came for (M7, category pools). None until known.
     basket_factor: float | None = None
+    # How far items per order follow shoppers' budgets when the range carries
+    # only the dearer or cheaper lines of a category (mix.store_basket). M0 sets
+    # it each month; 0 off the positioning rules and in older saved worlds.
+    shopper_budget: float = 0.0
     # What customers have come to believe the brand is worth, 0 to 1, and the
     # segments its customers come from (positioning.py). None until first run.
     market_standing: float | None = None
     customer_mix: dict = field(default_factory=dict)
+    # How far above the fair price this store was, month by month, as far back
+    # as customers remember (positioning.judge_prices). Empty until the first
+    # month on the rule, and absent from worlds saved before it.
+    price_gaps: list[float] = field(default_factory=list)
     warehouse_capacity: float = 6_000.0
     cs_agents: int = 4
     cs_backlog: float = 0.0
@@ -94,6 +102,13 @@ class TeamState:
     adstock: dict[str, float] = field(default_factory=dict)
     brand_spend_history: list[float] = field(default_factory=list)
     delivered_prev: float = 0.0
+    # What last month's delivered orders held, {sku: {"units", "cost"}}: what
+    # this month's returns come from (M11, games on engine_repairs).
+    delivered_units: dict = field(default_factory=dict)
+    # What a currency shock has added to the cost of the stock on the shelf and
+    # of the parcels on their way back to it, {sku: multiplier} (M3, EV-09).
+    fx_index: dict = field(default_factory=dict)
+    pending_fx: dict = field(default_factory=dict)
     pending_gap_penalties: dict[int, dict] = field(default_factory=dict)
     # Written by M13, read by M12 the FOLLOWING round. These lived in ctx,
     # which is rebuilt every round, so M12 - which runs first - always read
@@ -112,6 +127,14 @@ class TeamState:
     # How the team's Round 0 sourcing and positioning move its landed cost.
     # 1.0 for a going-concern game, which has no founding round.
     cost_multiplier: float = 1.0
+    # Large regular orders earn a supplier discount (lowcost.py): the last three
+    # months' units, and what they take off this month's stock cost.
+    buying_log: list[float] = field(default_factory=list)
+    buying_discount: float = 0.0
+    # How the business is run (operating.py): the model in force this month and
+    # the one chosen for next. None before the first month and off the rules.
+    ops_model: str | None = None
+    ops_planned: str | None = None
     # Sourcing is chosen per product, so its consequences are per product:
     # what a unit costs, how exposed it is to the rupee, and how long it takes
     # to arrive. Empty for a going-concern game, which sources nothing itself.
@@ -164,6 +187,13 @@ class WorldState:
     # competes only for the categories it sells. Off for games already trading.
     category_pools: bool = False
     positioning_rules: bool = False
+    # The engine 2.16.0 repairs: every unit shipped is kept, restocked or
+    # written off once, and the payment and service choices made at set-up
+    # hold until changed. Off for games already trading.
+    engine_repairs: bool = False
+    # Cash on delivery as it works in Pakistan (ecomsim.cod, engine 2.17.0).
+    # Needs engine_repairs. Off for games already trading.
+    cod_rules: bool = False
     # Whether borrowing is a decision (ecomsim.loans): the team approves a loan
     # each month, spending is cut to what it can fund, and spare cash repays.
     # Older saved worlds read False and keep the automatic credit line.

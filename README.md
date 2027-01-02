@@ -17,7 +17,7 @@ A sim where COD is a rounding error actively mis-teaches this market.
 
 ## What it is today
 
-**Engine 2.7.0** · rules v2 · 38 decisions · 18 modules · deterministic and
+**Engine 2.16.0** · rules v2 · 39 decisions · 18 modules · deterministic and
 replayable. What changed, and when: [`CHANGELOG.md`](CHANGELOG.md).
 
 **Team portal.** The founding form with a pro-forma preview; a decisions form
@@ -59,15 +59,15 @@ all passing) and `calibrate.py` (the baseline holds).
 |---|---|
 | [`CHANGELOG.md`](CHANGELOG.md) | Every change since the specification and web app were published, with commits and which games each applies to |
 | [`docs/00-game-world.md`](docs/00-game-world.md) | Premise, market size, starting position, seasonality, customer segments |
-| [`docs/01-decision-list.md`](docs/01-decision-list.md) | **The decision list as built** - 38 decisions, generated from the engine - and the original 56-field design |
-| [`docs/02-market-research-menu.md`](docs/02-market-research-menu.md) | 20 purchasable studies with prices, lags, error bands and bias rules |
+| [`docs/01-decision-list.md`](docs/01-decision-list.md) | **The decision list as built** - 39 decisions, generated from the engine - and the original 56-field design |
+| [`docs/02-market-research-menu.md`](docs/02-market-research-menu.md) | The studies teams can buy (20, or 18 in new games): prices, lags, error bands and what each one returns |
 | [`docs/03-core-mechanisms.md`](docs/03-core-mechanisms.md) | Perception vs reality, projects, working capital and the loan, the cost of stock, channels beyond the own site |
 | [`docs/04-configurability.md`](docs/04-configurability.md) | Team count, the registry and presets, decision windows, **per-game rules**, instructor controls, round length, parameter bands |
 | [`docs/05-start-mode.md`](docs/05-start-mode.md) | The founding round vs starting as a going concern, the founding decisions, the launch order |
-| [`docs/06-build-sequencing.md`](docs/06-build-sequencing.md) | Why the engine is built once at full depth while presets ship as configuration |
+| [`docs/06-build-sequencing.md`](docs/06-build-sequencing.md) | History: why the engine was built once at full depth while presets ship as configuration |
 | [`docs/07-engine-chain.md`](docs/07-engine-chain.md) | **The round calculation.** 18 modules with formulas and ordering, with *As built* notes where the engine has moved on |
 | [`docs/08-scoring.md`](docs/08-scoring.md) | Six pillars, the published scorecard (generated from the engine), rules v2, insolvency, rankings |
-| [`docs/09-event-library.md`](docs/09-event-library.md) | Scheduled, conditional and stochastic events |
+| [`docs/09-event-library.md`](docs/09-event-library.md) | The event library: which events run, what each does in old and new games, and which are design only |
 | [`docs/10-kpi-dictionary.md`](docs/10-kpi-dictionary.md) | Every metric with formula, module, visibility and scoring |
 | [`docs/11-validation-harness.md`](docs/11-validation-harness.md) | Test tiers, 20 strategy archetypes, the thirteen invariants, failure diagnosis |
 | [`docs/12-solo-delivery-plan.md`](docs/12-solo-delivery-plan.md) | The burst-based plan the build followed |
@@ -77,6 +77,7 @@ all passing) and `calibrate.py` (the baseline holds).
 | [`docs/16-lecture-decks.md`](docs/16-lecture-decks.md) | Rules for the lecture decks and where each deck's generator lives |
 | [`docs/17-instructor-guide.md`](docs/17-instructor-guide.md) | Running a live cohort: a month step by step, report detail, rollback, rule cards |
 | [`docs/18-questions.md`](docs/18-questions.md) | Every question asked while running the course, and the doc that answers it |
+| [`docs/19-modules.md`](docs/19-modules.md) | Learning modules: decisions tagged by function and depth, and the module registry that replaces presets |
 
 ## Design principles
 

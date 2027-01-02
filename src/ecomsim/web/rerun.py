@@ -54,7 +54,8 @@ def play(con, pools: bool, positioning: bool = False) -> dict:
         with copy:
             copy.execute("DELETE FROM round_log")
             copy.execute("UPDATE game SET round = 0, open_round = NULL, pools_from = ?, "
-                         "positioning_rules = ?", (int(pools), int(positioning)))
+                         "positioning_rules = ?, profit_scoring = MAX(profit_scoring, ?)",
+                         (int(pools), int(positioning), int(positioning)))
         params, world, months = service.load_params(copy), None, []
         for m in range(1, last + 1):
             g = db.game(copy)
@@ -531,6 +532,7 @@ def _build(con, data: dict) -> bytes:
     g = data["game"]
     pins = {k: g[k] for k in g.keys() if k.endswith("_from") or k in (
         "launch_order", "range_changes", "scaled_purchases", "setup_research", "capital",
+        "engine_repairs", "cod_rules",
         "ai_aggression", "preset")}
     facts = [("Rule switches", _text(pins)), ("Game", g["name"]), ("Months played", months[-1]), ("Teams", n),
              ("AI rivals", g["ai_competitors"]), ("How teams started", str(g["start_mode"])),
@@ -564,6 +566,9 @@ def _build(con, data: dict) -> bytes:
          "and delivery build a brand's standing over about four months; standing raises the price "
          "each segment accepts, up to 60% above the market. Above it, shoppers leave faster with "
          "each point.", "txt"),
+        *([("Customers also remember. A price above what a store like that should charge loses "
+            "few of them at first and more each month, for a year.", "txt")]
+          if data["params"]["price_memory_strength"] > 0 else []),
         ("", None), ("How far to trust it", "b"), (reproduces, "txt"),
         ("Teams chose their stock, prices and spend for the old market. On the new one they would "
          "have seen different results and decided differently, so read this as a test of the "

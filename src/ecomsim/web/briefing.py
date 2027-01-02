@@ -53,23 +53,26 @@ MARKET = [
      "Listing on the marketplace buys reach you cannot build yourself, and "
      "charges a commission on every order you win through it."),
     ("Couriers are not interchangeable",
-     "Cost per order, success rate, speed and rural reach all differ. The "
-     "cheapest courier is rarely the cheapest outcome."),
+     "Cost per order and delivery success differ. Count the failed deliveries "
+     "before you call a courier cheap."),
 ]
 
 # --- How you are scored -----------------------------------------------------------
 #
-# Criterion-referenced: the anchors below are fixed and published. You are not
-# marked against the cohort, so every team can score well, and a weak cohort
-# does not make a weak run look good.
+# Most anchors are fixed and published. Four measures, 25 points, are marked
+# against the best team in the room.
 
 # Rendered from the scorecard the engine actually scores against, so the
 # targets students read cannot drift from the code (they had: every anchor on
 # this page was from an earlier calibration).
 from ..scoring import published as _published
 
-PILLARS = [(name, pts, summary, [(label, where) for label, _p, where in rows])
-           for name, pts, summary, rows in _published()]
+def pillars(profit: bool = False) -> list[tuple]:
+    return [(name, pts, summary, [(label, where) for label, _p, where in rows])
+            for name, pts, summary, rows in _published(profit=profit)]
+
+
+PILLARS = pillars()
 
 # --- Round framing -----------------------------------------------------------------
 #
@@ -91,16 +94,16 @@ ROUND_NOTES = {
         "Early problems are cheap to fix and expensive to ignore. The levers "
         "that take time to land should be pulled around now."),
     6: ("Half time",
-        "Your founding plan named targets for this month. Compare them with "
-        "what happened, and be specific about why they differ."),
+        "Your set-up plan named targets for month 12. Compare them with where "
+        "you are now, and decide what has to change to reach them."),
     10: ("Build the finish, do not buy it",
          "Discounting into the last months lifts revenue and costs you on "
          "every pillar that matters. The lags are longer than the rounds you "
          "have left."),
     12: ("The final month",
-         "Stock measures - cash, customers, brand, capability - are taken as "
-         "they stand at the end of this month. Flow measures are already "
-         "mostly written."),
+         "Some marks read how you finish this month: this month's sales against "
+         "your first, your customers, NPS, and what you hold or owe. Most of the "
+         "rest is already written."),
 }
 
 

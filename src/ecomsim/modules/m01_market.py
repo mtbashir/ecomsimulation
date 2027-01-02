@@ -18,4 +18,6 @@ def run(world, params, resolved, ctx) -> None:
         season = 1.0 + (raw - 1.0) * params["seasonality_amplitude"]
 
     world.category_size = base * growth * season * world.category_scale
+    if getattr(world, "positioning_rules", False):
+        world.category_size *= params["market_lift"]
     ctx["season"] = season

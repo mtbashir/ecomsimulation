@@ -20,7 +20,8 @@ SCORES = (("price", "Price"), ("over_price", "Over what the segment pays"),
 CR_PARTS = (("base", "Base rate"), ("price", "Price"), ("website", "Website"),
             ("rating", "Customer rating"), ("stock", "In stock"),
             ("payment", "Payment and cash on delivery"), ("delivery", "Perceived delivery"),
-            ("range", "Range fit"), ("free_delivery", "Free-delivery threshold"))
+            ("range", "Range fit"), ("free_delivery", "Free-delivery threshold"),
+            ("price_memory", "Price memory (customers kept)"))
 BOUND = {"under_marketing": "Traffic (too few visitors)", "stock_out": "Stock",
          "wasted_spend": "Demand (more visitors than buyers)", "balanced": "Balanced"}
 
@@ -76,13 +77,49 @@ def capture(world, params, ctx) -> dict:
             "stock_capacity": None if math.isinf(stock_cap) else stock_cap,
             "own": own,
             "reoffered": reoffered - own,
-            "marketplace": ctx["orders"][tid] - reoffered,
+            # Before any order is lost with cash on delivery switched off.
+            "marketplace": ctx.get("orders_before_cod", ctx["orders"])[tid] - reoffered,
+            **_cod(ctx, tid),
             "orders": ctx["orders"][tid],
             "binding": ctx.get("binding_constraint", {}).get(tid, ""),
             "decisions": dict(ctx["resolved"][tid]),
             "products": len(getattr(team, "active_skus", None) or []),
         }
     return {"market": market, "teams": teams}
+
+
+def _cod(ctx, tid: str) -> dict:
+    """Orders lost and gained when stores refuse cash on delivery. Empty in a
+    game without the cash-on-delivery rules."""
+    moves = ctx.get("cod_moves", {}).get(tid)
+    if moves is None:
+        return {}
+    return {"cod_lost": moves["lost"], "cod_to_teams": moves["to_teams"],
+            "cod_to_rivals": moves["to_rivals"], "cod_left": moves["left"],
+            "cod_gained": moves["gained_own"] + moves["gained_marketplace"],
+            "cod_kept": ctx["ship_keep"][tid],
+            "cod_stopped": ctx["screen"][tid]["stopped"] + ctx["screen"][tid]["lost_good"],
+            "cod_gained_marketplace": (moves["gained_marketplace"]
+                                       * ctx["screen"][tid]["scale"])}
+
+
+def marketplace_shipped(x: dict) -> float:
+    """A record's marketplace orders as shipped: after the cash-on-delivery rules."""
+    return x["marketplace"] * x.get("cod_kept", 1.0) + x.get("cod_gained_marketplace", 0.0)
+
+
+# The columns a game on the cash-on-delivery rules adds: (field, heading, what drives it).
+COD_COLUMNS = (
+    ("cod_lost", "Lost: no cash on delivery", "9.1 switched off"),
+    ("cod_to_teams", "of which went to other teams", "Their visitors and stock"),
+    ("cod_to_rivals", "of which went to AI competitors", "All take cash on delivery"),
+    ("cod_left", "of which did not buy", ""),
+    ("cod_gained", "Gained from teams without cash on delivery", "Your visitors and stock"),
+    ("cod_stopped", "Stopped by checks before shipping", "9.4 and 9.5"))
+
+
+def _cod_columns(months) -> tuple:
+    return COD_COLUMNS if any("cod_lost" in x for m in months for x in m["teams"].values()) else ()
 
 
 # --- The workbook --------------------------------------------------------------------
@@ -92,7 +129,7 @@ def capture(world, params, ctx) -> dict:
 DRIVERS = [
     ("1.1", "Price index and range fit (prices, discounts and the range)"),
     ("1.5", "Quality tier: range fit by segment, and real quality"),
-    ("2.4", "Conversion (free-delivery threshold) and basket size"),
+    ("2.4", "Conversion (free-delivery threshold, or the delivery fee in the price) and basket size"),
     ("3.1", "Paid visitors (Meta)"),
     ("3.2", "Paid visitors (Google Search)"),
     ("3.4", "Paid visitors (TikTok)"),
@@ -109,8 +146,10 @@ DRIVERS = [
     ("9.1", "Conversion (payment)"),
     ("9.2", "Payment mix"),
     ("9.3", "Conversion (payment success)"),
+    ("9.4", "Orders shipped, refusals and service load"),
+    ("9.5", "Orders shipped, refusals and basket size"),
     ("10.1", "Rating, through service"),
-    ("10.4", "Conversion and returns"),
+    ("10.4", "Returns and service load"),
     ("11.1", "Basket size, once live"),
     ("11.4", "Service capacity, once live"),
 ]
@@ -173,7 +212,8 @@ def _readme(book, f, game, months, checks):
         ("Every month the engine makes the market's orders and shares them out in this order "
          "(docs/00-game-world.md and docs/07-engine-chain.md):", "txt"),
         ("1. Market size (M1): PKR, grown each month, times the seasonal index, after any event.", "txt"),
-        ("2. Orders: market size divided by last month's average order value.", "txt"),
+        ("2. Orders: market size divided by last month's average order value. Where each category is a "
+         "market of its own, the orders also depend on how many items a typical order holds.", "txt"),
         ("3. Segments: those orders split by customer segment (fixed shares).", "txt"),
         ("4. Attractiveness (M7): each store, team or AI competitor, gets a utility per segment = "
          "sum of weight x score for price, perceived quality, perceived delivery, in stock, brand and "
@@ -267,9 +307,11 @@ def _orders_sheet(book, f, months, order, labels, segs):
     heads = (["Month", "Team"] + [f"Won: {n}" for _, n in segs]
              + ["Contested orders won", "Share of contested orders", "Repeat demand", "Demand",
                 "Visitors (own site)", "Conversion rate", "Traffic capacity", "Stock capacity",
-                "Orders before re-offer", "From demand re-offered", "Marketplace orders",
-                "Orders", "Orders as recorded at the time", "What bound"])
-    _hdr(ws, f, 0, heads, [7, 24] + [12] * len(segs) + [12] * 13 + [26])
+                "Orders before re-offer", "From demand re-offered", "Marketplace orders"]
+             + [name for _, name, _ in _cod_columns(months)]
+             + ["Orders", "Orders as recorded at the time", "What bound"])
+    _hdr(ws, f, 0, heads, [7, 24] + [12] * len(segs)
+         + [12] * (13 + len(_cod_columns(months))) + [26])
     ws.freeze_panes(1, 2)
     r = 1
     for m in months:
@@ -292,7 +334,8 @@ def _orders_sheet(book, f, months, order, labels, segs):
             else:
                 ws.write(r, c, x["stock_capacity"], f["int"])
             c += 1
-            for v in (x["own"], x["reoffered"], x["marketplace"], x["orders"]):
+            for v in (x["own"], x["reoffered"], x["marketplace"],
+                      *(x.get(k, 0.0) for k, _, _ in _cod_columns(months)), x["orders"]):
                 ws.write(r, c, v, f["int"]); c += 1
             if x.get("recorded_orders") is not None:
                 ws.write(r, c, x["recorded_orders"], f["int"])
@@ -342,14 +385,21 @@ def _attract_sheet(book, f, months, order, labels, segs):
             r += 1
 
 
+def _cr_parts(months):
+    """The conversion factors to show: price memory only where it turned someone away."""
+    used = any(x["cr"].get("price_memory", 1.0) < 1 for m in months for x in m["teams"].values())
+    return [(k, n) for k, n in CR_PARTS if k != "price_memory" or used]
+
+
 def _conversion_sheet(book, f, months, order, labels):
     ws = book.add_worksheet("Conversion")
+    factors = _cr_parts(months)
     heads = (["Month", "Team", "Paid visitors", "Organic visitors", "Returning visitors",
               "Affiliate visitors", "Visitors (own site)"]
-             + [n for _, n in CR_PARTS]
+             + [n for _, n in factors]
              + ["Conversion rate", "Campaign aim (paid visitors)", "Cold-visitor conversion",
                 "Traffic capacity", "Website score", "Customer rating"])
-    _hdr(ws, f, 0, heads, [7, 24] + [11] * (5 + len(CR_PARTS) + 6))
+    _hdr(ws, f, 0, heads, [7, 24] + [11] * (5 + len(factors) + 6))
     ws.freeze_panes(1, 2)
     r = 1
     for m in months:
@@ -363,7 +413,7 @@ def _conversion_sheet(book, f, months, order, labels):
             for k in ("paid", "organic", "returning", "affiliate"):
                 ws.write(r, c, x["sessions"][k], f["int"]); c += 1
             ws.write(r, c, x["own_sessions"], f["int"]); c += 1
-            for k, _ in CR_PARTS:
+            for k, _ in factors:
                 v = x["cr"].get(k)
                 ws.write(r, c, v if v is not None else "", f["pct"] if k == "base" else f["n3"]); c += 1
             ws.write(r, c, x["conversion_rate"], f["pct"]); c += 1
@@ -466,7 +516,7 @@ def _team_sheet(book, f, months, tid, label, segs, describe):
     row("Organic visitors", "3.9 brand, 5.1 website", [x["sessions"]["organic"] for x in X], "int")
     row("Returning visitors", "Existing customers", [x["sessions"]["returning"] for x in X], "int")
     row("Affiliate visitors", "3.6 commission", [x["sessions"]["affiliate"] for x in X], "int")
-    for k, name in CR_PARTS:
+    for k, name in _cr_parts(months):
         row(f"Conversion factor: {name}", _CR_DRIVES.get(k, ""), [x["cr"].get(k) for x in X],
             "pct" if k == "base" else "n3")
     row("Conversion rate", "Base x every factor", [x["conversion_rate"] for x in X], "pct")
@@ -478,6 +528,8 @@ def _team_sheet(book, f, months, tid, label, segs, describe):
     row("Orders before re-offer", "Smallest of demand, traffic capacity, stock", [x["own"] for x in X], "int")
     row("From demand re-offered", "Other teams' unserved demand", [x["reoffered"] for x in X], "int")
     row("Marketplace orders", "4.1", [x["marketplace"] for x in X], "int")
+    for k, name, drives in _cod_columns(months):
+        row(name, drives, [x.get(k, 0.0) for x in X], "int")
     row("Orders", "", [x["orders"] for x in X], "int")
     row("Orders as recorded at the time", "Differs only where the engine changed since",
         [x.get("recorded_orders") for x in X], "int")
@@ -494,6 +546,7 @@ _CR_DRIVES = {
     "delivery": "Perceived delivery",
     "range": "Range fit",
     "free_delivery": "2.4 free-delivery threshold",
+    "price_memory": "Net price (1.1) above the fair one, this month and over the last year",
 }
 
 

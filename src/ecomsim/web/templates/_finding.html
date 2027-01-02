@@ -46,7 +46,8 @@
   {% endfor %}
   </tbody></table>
   <p class="note">Orders from shoppers still choosing a store, valued at the
-  market's reference prices. Below, demand against an ordinary month.</p>
+  market's reference prices.{% if f.full_range_items %} Items in an order are for a
+  store that sells the category's full range.{% endif %} Below, demand against an ordinary month.</p>
   {% endif %}
 
   {% if f.series %}
@@ -73,12 +74,30 @@
   </tbody></table>
   {% endif %}
 
+  {% if f.segment_prices %}
+  <table class="segs">
+  <thead><tr><th>Segment</th><th class="r">Share</th><th class="r">Repeat rate</th>
+    <th class="r">Most it pays a new brand</th><th class="r">Most it pays a proven brand</th>
+    <th class="r">Quality and standing</th><th class="r">Price</th>
+    <th class="r">In stock</th><th class="r">Range</th></tr></thead>
+  <tbody>
+  {% for s in f.segment_prices %}
+  <tr><td><strong>{{ s.name }}</strong></td>
+    <td class="num">{{ s.share }}</td><td class="num">{{ s.repeat }}</td>
+    <td class="num">{{ s.new }}</td><td class="num">{{ s.earned }}</td>
+    <td class="num">{{ s.worth_pull }}</td><td class="num">{{ s.price_pull }}</td>
+    <td class="num">{{ s.availability }}</td><td class="num">{{ s.range }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% endif %}
+
   {% if f.parts %}
   <div class="series">
     {% for part in f.parts %}
     <div class="s-cell"><span class="s-lab">{{ part.name }}{% if part.confidence %}
       &middot; {{ part.confidence }}{% endif %}</span>
-      <span class="s-val">{{ part.headline }}</span></div>
+      <span class="s-val">{{ part.headline }}</span>
+      {% if part.verdict %}<span class="note">{{ part.verdict }}</span>{% endif %}</div>
     {% endfor %}
   </div>
   {% endif %}

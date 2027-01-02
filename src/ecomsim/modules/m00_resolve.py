@@ -9,7 +9,7 @@ price index is relative, so it cannot be computed one team at a time.
 """
 from __future__ import annotations
 
-from .. import assortment
+from .. import assortment, cod
 
 TIER_SCORE = {"economy": 0.38, "standard": 0.62, "premium": 0.88}
 PACKAGING_SCORE = {"basic": 0.25, "branded": 0.55, "premium": 0.85}
@@ -45,16 +45,20 @@ def _administration(team, d) -> None:
 def run(world, params, resolved, ctx) -> None:
     net_prices: dict[str, float] = {}
     ref_prices: dict[str, float] = {}
+    ctx["engine_repairs"] = bool(getattr(world, "engine_repairs", False))
+    ctx["cod_rules"] = cod.active(world)
     ctx["fair_pricing"] = bool(getattr(world, "fair_pricing", False))
     ctx["category_pools"] = bool(getattr(world, "category_pools", False))
     ctx["positioning"] = ctx["category_pools"] and bool(
         getattr(world, "positioning_rules", False))
     for team in world.teams.values():
         from .. import mix
+        team.shopper_budget = params["shopper_budget"] if ctx["positioning"] else 0.0
         if not ctx["category_pools"]:
             team.basket_factor = None
         elif getattr(team, "basket_factor", None) is None:
-            team.basket_factor = mix.range_basket_factor(mix.active(team, params), params)
+            team.basket_factor = mix.range_basket_factor(
+                mix.active(team, params), params, team.shopper_budget)
 
     for team in world.teams.values():
         tid = team.team_id
@@ -81,7 +85,7 @@ def run(world, params, resolved, ctx) -> None:
         cod_on = str(d.get("9.1", "on")) != "off"
         ctx.setdefault("cod_enabled", {})[tid] = cod_on
         incentive = float(d.get("9.2", 0) or 0)
-        cod_est = max(0.0, (params["cod_share_base"] if cod_on else 0.0) - 2.4 * incentive)
+        cod_est = cod.share(params, cod_on, incentive, ctx["cod_rules"])
         ctx.setdefault("prepaid_incentive_effect", {})[tid] = incentive * (1 - cod_est)
         ctx.setdefault("packaging", {})[tid] = PACKAGING_SCORE.get(
             str(d.get("8.5", "basic")), 0.25
@@ -95,6 +99,10 @@ def run(world, params, resolved, ctx) -> None:
         )
         _assortment_fit(team, params, ctx)
 
+        if ctx["engine_repairs"] and d.get("12.1"):
+            from .m16_research import WITHDRAWN_STUDIES
+            d["12.1"] = [c for c in d["12.1"] if c not in WITHDRAWN_STUDIES]
+
         # What the team committed to spend on research this round. M16 cannot
         # do this: it runs after M14, so a cost it computed there was written
         # into ctx after the P&L had already read it, and research was free.
@@ -107,6 +115,9 @@ def run(world, params, resolved, ctx) -> None:
         # the automatic line - before anything reads it (ecomsim.loans).
         from .. import loans
         loans.fund(team, world, params, d, ctx)
+        if getattr(world, "positioning_rules", False):
+            from .. import operating
+            operating.start_month(team, params, d, ctx)
 
     # Price index is relative, so it needs every team's price first. Incumbents
     # sit in the average too - they are part of the market a team is priced against.

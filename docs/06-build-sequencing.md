@@ -1,5 +1,8 @@
 # 06 — Build Sequencing: Presets and the Engine
 
+> **History.** This is the plan from before the build. The counts, tiers and timings are
+> the plan's. For what exists today see `01`, `04` and `19`.
+
 **The question:** build Foundation (24 decisions) first, then grow it to
 Standard, Advanced and Expert — or build to full depth from the start?
 

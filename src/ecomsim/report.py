@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import funnel, mix, naming
 from .charts import CSS_TOKENS, sparkline
+from .modules.m02_events import NAMES as EVENT_NAMES
 
 # (label, key, format, up_is_good). The last field is not decoration: a rising
 # CAC and a rising debt balance are both bad news, and colouring them green
@@ -38,6 +39,7 @@ BLOCKS = [
         ("EBITDA", "ebitda", "pkr", True),
         ("Discount rate", "discount_rate", "pct1", False),
         ("Fulfilment cost", "pnl.fulfilment", "pkr", False),
+        ("Delivery fees collected", "pnl.delivery_fees", "pkr", True),
         ("Payment costs", "pnl.payment_costs", "pkr", False),
         ("Marketplace commission", "pnl.commission", "pkr", False),
     ]),
@@ -462,7 +464,9 @@ def _stock(record: dict, team=None, tag: str = "") -> str:
         f'<td class="v">{_fmt(tot["value"], "pkr")}</td></tr>')
 
     bought = record.get("purchase") or {}
-    note = (" Opening + received + back from failed deliveries &minus; sold &minus; returned"
+    back = mix.back_label(record)
+    came = back[0].lower() + back[1:]
+    note = (f" Opening + received + {came} &minus; sold &minus; returned"
             " to supplier = closing stock." if sent else "")
     if bought and bought.get("bought", 0) > bought.get("asked", 0) + 0.5:
         note = (f' This month you asked for {bought["asked"]:,.0f} units; Supplier '
@@ -470,23 +474,87 @@ def _stock(record: dict, team=None, tag: str = "") -> str:
                 f'{bought["moq"]:,.0f}, so {bought["bought"]:,.0f} were bought'
                 + (', each product scaled up in the same proportion.'
                    if bought.get("by_product") else '.'))
+    low = record.get("low_cost")
+    if low:
+        note += (f' Large regular orders took {low["discount"]:.1%} off this month\'s stock cost '
+                 f'(PKR {low["saved_on_stock"]:,.0f}). Over the last three months you bought '
+                 f'{low["units_per_product"]:,.0f} units per product a month, counting only '
+                 f'regular ordering, which earns {low["next_discount"]:.1%} next month.')
     return (
         f'<h2 class="sec">Stock by product, end of month {month}{tag}</h2>'
         '<section class="prods"><div class="sx"><table class="perf">'
         '<tr><th>Product</th><th class="v">Opening</th><th class="v">Received</th>'
-        '<th class="v">Back from failed deliveries</th><th class="v">Sold</th>'
+        f'<th class="v">{back}</th><th class="v">Sold</th>'
         + ('<th class="v">Returned to supplier</th>' if sent else '')
         + '<th class="v">Demand missed</th><th class="v">Closing stock</th>'
         '<th class="v">Weeks of cover</th><th class="v">On order &middot; lands</th>'
         '<th class="v">Stock value</th></tr>'
         f'{"".join(body)}</table></div>'
-        '<p class="fn">Opening + received + back from failed deliveries &minus; sold = '
+        f'<p class="fn">Opening + received + {came} &minus; sold = '
         'closing stock. Weeks of cover is closing stock &divide; units sold a week this '
         'month (sold &divide; 4.33): how long the shelf lasts at this month\'s pace. '
         'Under 2 weeks is shown in red, over 12 weeks - cash sitting on the shelf - in '
         'amber. Demand missed is units customers wanted that were not in stock. On order '
         'is stock bought and not yet landed, with the month it lands. Stock value is '
         f'closing stock at landed cost.{note}{_outside_note(record, team, outside)}</p></section>')
+
+
+def _strategy_section(record: dict) -> str:
+    """How the business was run, and whether its pieces match its price."""
+    from . import operating
+    ops, fit = record.get("operating"), record.get("strategy_fit")
+    if not ops or not fit:
+        return ""
+    word = lambda x: "low" if x < 0.25 else "premium" if x > 0.75 else "middle"
+    cells = [("Price", fit["price_level"])] + [
+        (operating.PARTS[k].capitalize(), v) for k, v in fit["parts"].items()]
+    cost = (f'Payroll and warehouse were PKR {ops["overheads"]:,.0f}'
+            + (f', PKR {abs(ops["against_standard"]):,.0f} '
+               f'{"less" if ops["against_standard"] < 0 else "more"} than standard'
+               if abs(ops["against_standard"]) > 0.5 else "") + ".")
+    if ops["change_cost"] > 0:
+        cost += (f' You chose {operating.NAMES[ops["next"]].lower()} from next month, which '
+                 f'cost PKR {ops["change_cost"]:,.0f}.')
+    return (
+        f'<h2 class="sec">Does your strategy fit together?</h2>'
+        '<section class="prods"><div class="sx"><table class="perf"><tr>'
+        + "".join(f'<th>{escape(n)}</th>' for n, _ in cells)
+        + '<th>Strategy fit</th></tr><tr>'
+        + "".join(f'<td>{word(v)}</td>' for _, v in cells)
+        + f'<td>{fit["fit"]:.0%}</td></tr></table></div>'
+        f'<p class="fn">{escape(operating.fit_sentence(fit))} You ran the business as '
+        f'{operating.NAMES[ops["model"]].lower()}. {cost} Strategy fit is worth 3 of the 10 '
+        'decision-quality points: each part is compared with the price you charge, and the '
+        'worst match counts most.</p></section>')
+
+
+def _price_section(record: dict) -> str:
+    """The store's price against what shoppers think fair for it (price memory)."""
+    view = record.get("price_view")
+    if not view:
+        return ""
+    fair = round(view["fair"], 2)          # whole percents: its parts stay unsaid
+    above = view["above"]
+    if above:
+        names = " and ".join(", ".join(escape(c.title()) for c in above).rsplit(", ", 1))
+        verdict = (f'You charged more than the fair price in {names}. Each category is judged on its '
+                   'own, so a cheap one does not make up for a dear one.')
+    else:
+        verdict = "No category was above the fair price this month."
+    if view["orders_lost"] >= 1 and not above:
+        verdict += " The orders lost come from earlier months, which customers still remember."
+    return (
+        '<h2 class="sec">Is your price fair?</h2>'
+        '<section class="prods"><div class="sx"><table class="perf"><tr>'
+        '<th>Your price</th><th>Fair price for a store like yours</th>'
+        '<th>Your price against the fair one</th><th>Orders it cost you, about</th></tr><tr>'
+        f'<td>{view["price"]:.0%}</td><td>{fair:.0%}</td><td>{view["price"] / fair - 1:+.0%}</td>'
+        f'<td>{view["orders_lost"]:,.0f}</td></tr></table></div>'
+        f'<p class="fn">Prices are after discount, and 100% is the catalogue price. {verdict} '
+        'A fair price depends on your product quality, your brand standing and what similar '
+        'stores charge, so it can move when you change nothing. Few customers leave in the '
+        'first month above it, unless the jump is very large. More leave each month it lasts, '
+        'and customers remember for a year.</p></section>')
 
 
 def _outside_note(record: dict, team, outside: set) -> str:
@@ -741,7 +809,7 @@ def render(team, round_: int, out_dir: str | Path, scorecard: dict | None = None
                        f'<div class="n">{missed:,.0f}</div><div class="u">orders</div></div>')
     events = record.get("events") or []
     events_html = (f'<p class="ev"><strong>Events this round:</strong> '
-                   f'{", ".join(events)}</p>') if events else ""
+                   f'{", ".join(EVENT_NAMES.get(e, e) for e in events)}</p>') if events else ""
     score_html = ""
     scorecard_section = ""
     if scorecard:
@@ -915,6 +983,7 @@ td.v.warn{{color:var(--warn)}}
 <h2 class="sec">Every measure, month {round_}{against}</h2>
 <div class="grid">{"".join(cards)}</div>
 {_products(record, "products" not in hidden, "buyers" not in hidden, tag("products"), tag("buyers"))}
+{_strategy_section(record)}{_price_section(record)}
 {"" if "stock" in hidden else _stock(record, team, tag("stock"))}
 {"" if "campaigns" in hidden else _campaigns(record, tag("campaigns"))}
 {"" if "campaigns" in hidden else _tests(record, tag("campaigns"))}

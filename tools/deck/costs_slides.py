@@ -570,7 +570,7 @@ S["fc-sim"] = sec("fc-sim", "#ffffff", "In the simulation", "The simulation&rsqu
 Simulation: gateway_fee 2.9% on prepaid orders, gateway success 84% (B, cheapest), 91% (A) or 96% (C); cod_handling_fee 1.2%; couriers Speed Express PKR 210, 97.5% delivered, paid in 12 days; Value Logistics PKR 145, 94%, 21 days; Wide Network PKR 175, 95.8%, 16 days; marketplace_commission 14.5%.
 
 The point for teams: the simulation's gateway choice is about payments that fail, not the fee, which is the same at all three - just as a real gateway's success rate can matter more than its rate.""",
-  footer="Decision rules from the simulation &middot; not market data; market ranges from Parts 2&ndash;5")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data; market ranges from Parts 2&ndash;5")
 
 S["fc-close"] = sec("fc-close", "#131316", "To take away", "Three rules for the first year",
   grid([

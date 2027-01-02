@@ -488,7 +488,7 @@ Compare with Exercise 1 and the illustrative slide in Part 1: the shape is the s
 Then ask: which line is your team furthest from the default on, and was that a choice?
 
 These numbers are the simulation's baseline run, not market data.""",
-  footer="Simulation baseline: all default decisions, month 1 &middot; not market data")
+  footer="Simulation baseline: all default decisions, month 1 &middot; Fall-2026 game &middot; not market data")
 
 cat_rows = [("Skincare", "34&ndash;43%", "PKR 690&ndash;2,890", "Light, high-value; the serum carries the most margin"),
             ("Haircare", "36&ndash;39%", "PKR 840&ndash;1,890", "Steady margins, bought on a rhythm"),
@@ -503,7 +503,7 @@ S["sim-shelf"] = sec("sim-shelf", "#ffffff", "In the simulation", "Not every pro
 The lesson for the teams: margin percentage is not the whole story. A cheap product with a 32% margin leaves about PKR 140 of gross profit — less than the courier. It only makes money inside a bigger basket. A serum leaves over PKR 1,200.
 
 This is why bundles and free-delivery thresholds open in Session 5.""",
-  footer="Simulation catalogue, list prices and standard sourcing &middot; not market data")
+  footer="Simulation catalogue, list prices and standard sourcing &middot; Fall-2026 game &middot; not market data")
 
 S["sim-unit"] = sec("sim-unit", "#f5f5f6", "In the simulation", "Customer economics in a default month",
   row4([
@@ -520,7 +520,7 @@ CAC about PKR 630. Each order leaves about PKR 700 before marketing, so a new cu
 Now ask each team to read their own four numbers from the report and compare.
 
 The levers: a higher price or bigger basket raises contribution per order; better targeting lowers CAC (Session 7); retention raises repeat share (Session 8). Today's lever is price.""",
-  footer="Simulation baseline: all default decisions, month 1 &middot; not market data")
+  footer="Simulation baseline: all default decisions, month 1 &middot; Fall-2026 game &middot; not market data")
 
 prow = [("No change", "3,264", "PKR 3.28m", "PKR 0.88m"), ("10% off everything", "3,396 &nbsp;(+4%)", "PKR 2.54m &nbsp;(&minus;22%)", "PKR 0.12m &nbsp;(&minus;87%)"),
         ("20% off everything", "3,538 &nbsp;(+8%)", "PKR 1.74m &nbsp;(&minus;47%)", "&minus;PKR 0.71m")]
@@ -536,7 +536,7 @@ Compare with the discount table in Part 1: at a 39% margin, 10% off needed about
 This does not mean never discount. Line-by-line discounting, on products your segments are price-sensitive about, is Session 5.
 
 Simulation results from a test run; they will differ slightly for each team's own setup.""",
-  footer="Simulation test run, month 1, all else default &middot; not market data")
+  footer="Simulation test run, month 1, all else default &middot; Fall-2026 game &middot; not market data")
 
 # ================================ WORKSHOP ===================================
 qs = ["Which three lines carry most of your gross profit?", "Which line sells well but leaves almost nothing?", "Where would a 5% higher price hurt least?", "Does your quality position match your prices?"]

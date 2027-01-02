@@ -9,6 +9,8 @@ rather than collapsing them all into "your conversion rate was low".
 """
 from __future__ import annotations
 
+from .. import cod
+
 
 def _clamp(x: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, x))
@@ -79,6 +81,10 @@ def run(world, params, resolved, ctx) -> None:
     ctx["orders_reoffered"] = dict(orders)
     from .. import marketplace
     marketplace.take_orders(world, params, ctx, orders)
+    if ctx.get("cod_rules"):
+        cod.switch_off(world, params, ctx, orders)
+        cod.set_refusals(world, params, ctx, orders)
+        cod.screen(world, params, ctx, orders)
     ctx["orders"] = orders
     # Marketplace sessions and demand join the totals now, so conversion, the
     # forecast basis and the service level cover every order the team sold.
@@ -108,31 +114,46 @@ def _conversion_rate(team, params, ctx) -> float:
         m_price = _clamp(price_index ** params["price_elasticity"], 0.5, 1.8)
     # Shoppers a price well above the rest of the market turns away (M7).
     m_price *= ctx.get("price_keep", {}).get(tid, 1.0)
+    m_memory = 1.0
     if ctx.get("positioning"):
         # The same judgement of worth and price that shared the orders (M7),
         # not a second penalty: orders are the lesser of demand and visitors
         # converted, so a strong offer needs to turn more visitors into buyers.
         from .. import positioning
-        pull = positioning.offer_pull(ctx.get("price_vs_market", {}).get(tid, {}),
+        near = ctx.get("price_vs_market", {}).get(tid, {})
+        cheap = min(1.0, sum(near.values()) / len(near)) if near else 1.0
+        # What customers notice of the price only over time is left out here and
+        # comes back as the share of them kept (price memory).
+        seen, m_memory = positioning.felt(ctx, tid)
+        pull = positioning.offer_pull({c: p * seen for c, p in near.items()},
                                       team.market_standing, params)
-        m_price = _clamp(pull ** params["offer_conversion"], 0.3, 1.6)
+        m_price = _clamp(pull ** params["offer_conversion"], 0.3,
+                         params["offer_conversion_cap"])
+        # On top, a low price turns visitors into buyers whatever the brand: an
+        # unknown name reduces the gain and cannot cancel it.
+        m_price *= max(cheap, 0.5) ** -params["low_price_lift"]
     m_ux = _clamp(1 + params["ux_cr_coef"] * (team.ux_score - 0.5), 0.75, 1.25)
     # Prior round's rating: ratings never affect the round in which they are earned.
     m_rating = _clamp(1 + params["rating_cr_coef"] * (team.rating - 4.0), 0.70, 1.20)
     m_stock = _clamp(1 - params["stockout_cr_penalty"] * (1 - instock), 0.55, 1.0)
     m_pay = gateway * (1 + params["cod_cr_lift"] * (1.0 if cod_on else 0.0))
+    if ctx.get("cod_rules"):
+        m_pay = cod.payment_factor(
+            params, gateway, float(ctx["resolved"][tid].get("9.2", 0) or 0))
     m_deliv = _clamp(1 + params["deliv_cr_coef"] * (team.delivery_perceived - 0.5), 0.85, 1.20)
     m_assort = _clamp(1 + params["assort_cr_coef"] * (fit - 0.5), 0.90, 1.12)
     from .m09_basket import freeship_conversion
     threshold = ctx.get("resolved", {}).get(tid, {}).get("2.4")
     m_ship = freeship_conversion(float(threshold), params) if threshold not in (None, "") else 1.0
+    if tid in ctx.get("delivery_terms", {}):
+        m_ship = 1.0          # the fee is already in the price shoppers compare (delivery.py)
 
     ctx.setdefault("cr_parts", {})[tid] = {
         "base": params["cr_base"], "price": m_price, "website": m_ux, "rating": m_rating,
         "stock": m_stock, "payment": m_pay, "delivery": m_deliv, "range": m_assort,
-        "free_delivery": m_ship, "ux_score": team.ux_score, "rating_value": team.rating}
+        "free_delivery": m_ship, "price_memory": m_memory, "ux_score": team.ux_score, "rating_value": team.rating}
     return (params["cr_base"] * m_price * m_ux * m_rating
-            * m_stock * m_pay * m_deliv * m_assort * m_ship)
+            * m_stock * m_pay * m_deliv * m_assort * m_ship * m_memory)
 
 
 def _reoffer_by_choice(world, params, ctx, orders, spare) -> None:

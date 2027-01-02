@@ -71,11 +71,11 @@ def rank_score_typical() -> float:
     return 0.5 * 0.6 + 0.5 * (4.1 - 1.0) / 4.0
 
 
-def repeat_demand(team, params) -> float:
+def repeat_demand(team, params, repeat_mult: float = 1.0) -> float:
     """Orders the team's marketplace buyers place this month, through the
     marketplace. Your CRM does not reach them, so there is no retention lift."""
-    return sum(c.active * c.freq * params["cohort_freq_scale"]
-               for c in team.cohorts if is_marketplace(c))
+    return repeat_mult * sum(c.active * c.freq * params["cohort_freq_scale"]
+                             for c in team.cohorts if is_marketplace(c))
 
 
 def take_orders(world, params, ctx, orders: dict[str, float]) -> None:
@@ -91,7 +91,8 @@ def take_orders(world, params, ctx, orders: dict[str, float]) -> None:
             continue
         cr = ctx["conversion_rate"][tid]
         fresh = ctx.get("mp_sessions", {}).get(tid, 0.0) * cr * params["mp_cr_mult"]
-        back = repeat_demand(team, params) * ctx.get("price_keep", {}).get(tid, 1.0)
+        back = repeat_demand(
+            team, params, ctx.get("repeat_mult", {}).get(tid, 1.0)) * ctx.get("price_keep", {}).get(tid, 1.0)
         own = orders[tid]
         room = max(0.0, ctx.get("stock_capacity", {}).get(tid, float("inf")) - own)
         served = min(fresh + back, room)

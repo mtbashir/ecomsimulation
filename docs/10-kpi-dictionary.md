@@ -15,11 +15,24 @@ and the scorecard appear to disagree about a metric, this file decides.
 | **Code** | `snake_case` identifier used in the engine, API and spreadsheet model |
 | **Module** | Where it is computed (`07-engine-chain.md`) |
 | **Visibility** | `free` team sees it always · `paid` requires a study · `instructor` never shown to teams |
-| **Scored** | Pillar and points from `08-scoring.md`, or `—` |
+| **Scored** | Pillar and points on the **older card** in `08-scoring.md`, or `—`. New games are scored on the card in the next section |
 | **Block** | Dashboard block it appears in |
 
 Currency is PKR. Rates are decimals internally, displayed as percentages.
 All flow metrics are per round unless stated.
+
+### What is scored in new games
+
+| Pillar | Measures and points |
+|---|---|
+| P1 Profitability, 25 | Contribution earned in rupees 8*, profit after overheads a month 8, contribution margin before marketing 6*, gross margin 3* |
+| P2 Growth, 20 | Orders in months that made a contribution 8*, `revenue_multiple` 6, market share held over the last three months 6 |
+| P3 Customer value, 20 | `ltv_cac_ratio` 6, `active_customers` 6, `repeat_order_share` allowing for the kind of buyer 5, `nps` 3 |
+| P4 Operations, 15 | `delivery_success` 6, `return_rto_cost_pct` 4, `inventory_turns` 3, `service_level` 2 |
+| P5 Cash and capital, 10 | Loan owed at the end less cash 5, months in profit 3, `net_margin_pct` 2 |
+| P6 Decision quality, 10 | Decisions taken 5, strategy fit 3, board memo 2 |
+
+\* Marked against the best team in the room.
 
 ---
 
@@ -31,16 +44,16 @@ be settled, so each is decided once, here.
 
 | Metric | The ambiguity | **Decision** |
 |---|---|---|
-| **CAC** | All marketing ÷ all new customers, or paid spend ÷ paid-acquired customers? | Both are reported, as `cac_blended` and `cac_paid`. **Scoring uses blended.** Teams that shift budget to organic should see the benefit |
+| **CAC** | All marketing ÷ all new customers, or paid spend ÷ paid-acquired customers? | **All marketing ÷ all new customers**, `cac_blended`. Scoring uses it over the whole run. `cac_paid` was not built; the campaign report gives a CAC for each campaign |
 | **AOV** | Before or after discount? Including shipping? Including tax? | **Net of discount, excluding shipping revenue, excluding tax.** `aov_net` |
 | **Conversion rate** | Orders ÷ sessions, or orders ÷ unique users? | **Orders ÷ sessions.** One session yields at most one order |
-| **Return rate** | Of orders placed, of units delivered, or of revenue? | **Units returned ÷ units delivered.** RTO is a separate metric and is never folded in |
+| **Return rate** | Of orders placed, of units delivered, or of revenue? | **The share of last month's deliveries sent back.** RTO is a separate metric and is never folded in |
 | **RTO rate** | Of all orders or of COD orders? | **Of COD orders only.** Prepaid orders cannot RTO |
-| **Repeat rate** | Repeat orders ÷ total orders, or customers with ≥2 orders ÷ total customers? | Both reported. **Scoring uses order-based** `repeat_order_share` |
+| **Repeat rate** | Repeat orders ÷ total orders, or customers with ≥2 orders ÷ total customers? | **Order-based**, `repeat_order_share`. The customer-based rate was not built |
 | **LTV** | Revenue, gross margin, or contribution margin? Over what horizon? | **Contribution margin, from the actual cohort ledger, 24-month horizon.** Never a formula applied to averages |
-| **Active customer** | Ever purchased, or purchased recently? | **Ordered within the last 3 rounds** |
+| **Active customer** | Ever purchased, or purchased recently? | **Not yet churned.** Every monthly cohort loses a share each month, and what is left is active |
 | **Gross margin** | Before or after returns? | **After returns and RTO revenue reversal** — computed on net revenue |
-| **ROAS** | Platform-reported or true incremental? | **Both exist and deliberately differ.** `roas_reported` is biased +25–40%; `roas_true` requires MR-12 |
+| **ROAS** | Platform-reported or true incremental? | **Both exist and deliberately differ.** `roas_reported` is 1.32 times `roas_true`. MR-12 shows the real figure; in new games it compares the month with the same month without ads |
 | **In-stock rate** | Share of SKUs, or revenue-weighted? | **Revenue-weighted** by each SKU's prior-round revenue share |
 | **Contribution margin** | Which costs sit above the line? | Net revenue − COGS − fulfilment − payment costs − marketing − marketplace commission. **Payroll, warehouse fixed, technology and research are below it** |
 
@@ -59,7 +72,7 @@ be settled, so each is decided once, here.
 | `sessions_split` | Where visits came from | Paid (the campaign clicks), organic and direct, returning customers, marketplace; a founded team's month 1 has no returning visitors | M6 | free | — |
 | `conversion_rate` | Conversion rate | `orders ÷ sessions` | M8 | free | — |
 | `aov_net` | AOV | Net of discount | M9 | free | — |
-| `market_share` | Market share | `revenue_net ÷ Σ all` | M7 | **paid** MR-03 | **P2 · 7** |
+| `market_share` | Market share | `revenue_net ÷ Σ all teams` | M17 | **paid** MR-03 | **P2 · 7** |
 | `share_change_pp` | Share change | `market_share[T] − market_share[1]` | M17 | paid | scored via above |
 | `new_vs_repeat` | New vs repeat split | `new_orders`, `repeat_orders` | M12 | free | — |
 
@@ -70,13 +83,13 @@ be settled, so each is decided once, here.
 | `spend_total` | Marketing spend | Meta, Google and TikTok ads (3.1, 3.2, 3.4) + creative production (3.8) + brand-building (3.9) + CRM (6.1); affiliate commission (3.6) is its own line below it | M14 | free | — |
 | `spend_by_channel` | Spend by channel | Per channel | M0 | free | — |
 | `cac_blended` | Blended CAC | `spend_total ÷ new_customers` | M12 | free | — |
-| `cac_paid` | Paid CAC | `paid_spend ÷ paid_new_customers` | M12 | free | — |
-| `roas_reported` | Platform ROAS | **Biased +25–40%** | M16 | free | — |
-| `roas_true` | Incremental ROAS | True contribution ÷ spend | M16 | **paid** MR-12 | — |
+| `cac_paid` | Paid CAC | Not built | — | — | — |
+| `roas_reported` | Platform ROAS | Net revenue ÷ marketing × 1.32 | M16 | free | — |
+| `roas_true` | Net revenue per rupee of marketing | `revenue_net ÷ marketing`. MR-12 reports this in older games, and extra net revenue per rupee of ads in new ones | M16 | **paid** MR-12 | — |
 | `cpm_effective` | Effective CPM | Per channel, post-inflation | M6 | free | — |
 | `creative_quality` | Creative quality score | `CQ` ∈ [0,1] | M5 | free | — |
 | `brand_equity` | Brand equity stock | `BE` ∈ [0,1] | M5 | **paid** MR-08 | — |
-| `channel_saturation` | Saturation index | `adstock^σ` vs linear | M6 | paid MR-11 | — |
+| `channel_saturation` | Saturation index | Not built | — | — | — |
 
 ## Block 3 — Commercial
 
@@ -89,7 +102,7 @@ be settled, so each is decided once, here.
 | `discount_rate` | Effective discount | `1 − net_price ÷ list_price` | M9 | free | — |
 | `workbook` | Results workbook | Every month as Excel: P&L with each subtotal a formula, every report KPI rebuilt as a formula where it can be, sales and stock by product, cash flow, campaigns, segments (`ecomsim.workbook`; instructor console, one per team or all as a zip; teams only when `ECOMSIM_TEAM_WORKBOOKS=1`) | M17 records | instructor | — |
 | `products` | Sales by product | Per product: units, net sales, gross margin, contribution before and after marketing, buyers by segment - adding up to the P&L (`ecomsim.mix.product_lines`) | M9 / M17 | free | — |
-| `price_index` | Price vs market | `net_price ÷ market_avg` | M7 | **paid** MR-02 | — |
+| `price_index` | Price vs market | `net_price ÷ market_avg`. MR-02 gives the market's average price, and what stores like yours charge in games with price memory | M7 | **paid** MR-02 | — |
 | `bundle_penetration` | Bundle share | Bundle orders ÷ orders | M9 | free | — |
 
 ## Block 4 — Operations
@@ -101,9 +114,9 @@ be settled, so each is decided once, here.
 | `weeks_of_cover` | Weeks of cover | Closing stock ÷ (units sold this month ÷ 4.33) | M3 | free | — |
 | `stockout_lost_orders` | Lost to stock-out | `potential − stock_capacity` | M8 | free | — |
 | `delivery_success` | Delivery success | `delivered ÷ orders` | M10 | free | **P4 · 6** |
-| `sla_attainment` | SLA attainment | Orders delivered in promise | M10 | free | — |
+| `sla_attainment` | SLA attainment | `1 − 0.6 × overflow ÷ orders`, times any event | M10 | free | — |
 | `rto_rate` | RTO rate | **Of COD orders** | M10 | free | — |
-| `return_rate` | Return rate | Units returned ÷ delivered | M11 | free | — |
+| `return_rate` | Return rate | Share of last month's deliveries sent back | M11 | free | — |
 | `return_rto_cost_pct` | Return + RTO cost | `÷ revenue_net` | M14 | free | **P4 · 4** |
 | `inventory_turns` | Inventory turns | `COGS × (12/ROUND_MONTHS) ÷ avg inventory` | M14 | free | **P4 · 3** |
 | `inventory_value` | Inventory value | Closing stock at cost | M3 | free | — |
@@ -115,18 +128,17 @@ be settled, so each is decided once, here.
 
 | Code | Metric | Formula | Module | Vis | Scored |
 |---|---|---|---|---|---|
-| `active_customers` | Active base | Ordered in last 3 rounds | M12 | free | **P3 · 6** |
+| `active_customers` | Active base | Customers in every cohort who have not churned | M12 | free | **P3 · 6** |
 | `new_customers` | New customers | `new_orders ÷ first_order_units` | M12 | free | — |
 | `repeat_order_share` | Repeat order share | `repeat_orders ÷ orders` | M12 | free | **P3 · 5** |
-| `repeat_customer_rate` | Repeat customer rate | Customers with ≥2 orders ÷ base | M12 | free | — |
-| `churn_rate` | Churn | Weighted across cohorts | M12 | free | — |
+| `repeat_customer_rate` | Repeat customer rate | Not built | — | — | — |
+| `churn_rate` | Churn | Each cohort's basic churn, weighted by its customers | M12 | **paid** MR-10 | — |
 | `ltv_contribution` | LTV | Cohort ledger, 24-month, contribution basis | M12 | free | — |
 | `ltv_cac_ratio` | LTV : CAC | `ltv_contribution ÷` lifetime CAC (all marketing ÷ all new customers) | M17 | free | **P3 · 6** |
-| `cohort_retention` | Cohort curves | Per acquisition cohort | M12 | **paid** MR-10 | — |
-| `cohort_by_channel` | Retention by channel | The churn table in M12 | M12 | **paid** MR-10 | — |
+| `cohort_retention`, `cohort_by_channel` | Cohort curves, by month and channel | Not built: MR-10 gives the one churn figure above | — | — | — |
 | `rating` | Average rating | 0–5 | M13 | free | — |
 | `nps` | NPS | −100 to +100 | M13 | free | **P3 · 3** |
-| `csat` | CSAT | 0–100 | M13 | free | — |
+| `csat` | CSAT | Not built | — | — | — |
 | `cs_backlog` | Service backlog | Unresolved tickets | M13 | free | — |
 
 ## Block 6 — Finance
@@ -141,7 +153,7 @@ be settled, so each is decided once, here.
 | `working_capital` | Working capital | Inventory + receivables − payables | M15 | free | — |
 | `credit_drawn` | Credit drawn | Against ceiling | M15 | free | — |
 | `net_profit` | Net profit | Bottom line | M14 | free | — |
-| `cod_receivable` | COD in transit | Remitting next round | M15 | free | — |
+| `cod_receivable` | Money on its way | Sales not yet paid out: cash on delivery (16 days), marketplace (15) and online payments (3) | M15 | free | — |
 
 `cod_receivable` deserves its own dashboard tile despite being a minor line.
 It is the number that explains why a profitable, growing team has no cash, and
@@ -151,21 +163,18 @@ most teams will not look for it unless it is placed in front of them.
 
 | Code | Metric | Formula | Module | Vis | Scored |
 |---|---|---|---|---|---|
-| `quality_actual` | Actual quality | `AQ` | M5 | free | — |
-| `quality_perceived` | Perceived quality | `PQ` | M5 | **paid** MR-07 | — |
-| `delivery_actual` | Actual reliability | `ADR` | M5 | free | — |
-| `delivery_perceived` | Perceived reliability | `PDR` | M5 | **paid** MR-07 | — |
+| `quality_actual`, `quality_perceived` | Actual and perceived quality | `AQ`, `PQ` | M5 | instructor | — |
+| `delivery_actual`, `delivery_perceived` | Actual and perceived reliability | `ADR`, `PDR` | M5 | instructor | — |
 | `perception_gap` | **The gap** | `max(G_q, G_v, G_d)` | M5 | **paid** MR-07 | — |
 
-The asymmetry is deliberate: actual scores are free, perceived scores cost
-PKR 300,000, and **the gap between them is the single most valuable number in
-the sim.**
+MR-07 (PKR 75,000) sells one figure, the largest of the three gaps. Its parts are in the
+instructor's allocation workbook.
 
 ## Block 8 — Decision Quality
 
 | Code | Metric | Module | Vis | Scored |
 |---|---|---|---|---|
-| `decisions_taken` | Decisions taken ÷ (¾ × decisions open), capped at 1 (rules v2) | M17 | instructor (teams see it described) | **P6 · 8** |
+| `decisions_taken` | Decisions taken ÷ (¾ × decisions open), capped at 1 (rules v2) | M17 | instructor (teams see it described) | **P6 · 8** (5 on the positioning rules, with 3 for strategy fit) |
 | `memo` | A board memo the instructor has not rejected (rules v2) | M17 | instructor | **P6 · 2** |
 | `memo_score`, `prediction_accuracy`, `plan_variance` | As designed; not built | — | — | — |
 | `research_spend` | Research purchased | M14 | free | — |
@@ -256,7 +265,7 @@ Six blocks, as in the original brief, plus perception.
 
 **Biased and paid metrics must be visually marked.** A team should be able to
 see at a glance that `roas_reported` carries an asterisk — and should have to
-decide whether to pay PKR 450,000 to find out what the asterisk means.
+decide whether to pay PKR 110,000 to find out what the asterisk means.
 
 ---
 

@@ -247,6 +247,12 @@ Events should reshuffle the middle of the table, not determine it. If rank
 correlation falls below 0.6, outcomes are event luck rather than decision
 quality, and `EVENT_SEVERITY` is too high.
 
+**Status on the rules new games use (engine 2.16.0): fails.** The average score moves by
+11.4 points against the limit of 8. The rank correlation is 0.99, so events lower every
+score by a similar amount and hardly change the order. Several events did nothing before
+2.16.0. Without `engine_repairs` the same check passes at 7.7. `docs/13` has the results at
+three event strengths. Neither the limit nor the strength has been changed.
+
 ### I13 · Targeting pays, not alone
 ```
 paired games, same strategy and opponents, differing only in how ad budgets are aimed:

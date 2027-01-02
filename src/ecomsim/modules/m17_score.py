@@ -10,7 +10,7 @@ it is the only genuinely zero-sum one.
 """
 from __future__ import annotations
 
-from .. import mix, targeting
+from .. import mix, positioning, targeting
 
 
 def anchor(value: float, zero: float, fifty: float, hundred: float) -> float:
@@ -140,6 +140,20 @@ def run(world, params, resolved, ctx) -> None:
         if ctx.get("rules", 1) >= 2:
             record["rules"] = ctx["rules"]
             record["decisions"] = dict(ctx.get("decisions", {}).get(tid, {}))
+        if getattr(world, "engine_repairs", False):
+            record["engine_repairs"] = True
+        if ctx.get("cod_rules"):
+            # What became of the month's orders: placed, lost with cash on
+            # delivery switched off, gained from stores that did, and refused.
+            record["cod"] = {
+                "placed": ctx["orders_before_cod"][tid], **ctx["cod_moves"][tid],
+                "shipped": ctx["orders"][tid], "cod_share": ctx["cod_share"][tid],
+                "cod_parcels": ctx["orders"][tid] * ctx["cod_share"][tid],
+                "refused_cod": ctx["refused"][tid]["cod"],
+                "refused_online": ctx["refused"][tid]["online"],
+                "collected": dict(ctx["collected"][tid]),
+                "checks": dict(ctx["screen"][tid]),
+                "refusal": dict(ctx["refusal"][tid])}
         record["stock"] = mix.stock_lines(team, params, ctx, world.round)
         # Selling on the marketplace (decision 4.1): its shoppers, its orders,
         # and their share of the month - only for a team that was listed.
@@ -161,6 +175,40 @@ def run(world, params, resolved, ctx) -> None:
             record["loan"] = dict(ctx["loan"][tid])
         if tid in ctx.get("funding", {}):
             record["funding"] = dict(ctx["funding"][tid])
+        if getattr(world, "positioning_rules", False):
+            from .. import lowcost, operating
+            used = team.buying_discount
+            lowcost.record_buying(team, ctx.get("next_buying", {}).get(tid, 0.0), params)
+            record["low_cost"] = {
+                "discount": used, "saved_on_stock": pnl["cogs"] * used / (1 - used),
+                "units_per_product": lowcost.bulk_volume(team),
+                "next_discount": team.buying_discount}
+            near = (record.get("price_vs_market") or {}).values()
+            terms = ctx.get("delivery_terms", {}).get(tid) or {}
+            # Strategy fit reads the price on the shelf, without delivery.
+            shelf = (sum(near) / len(near) if near else 1.0) / terms.get("price_factor", 1.0)
+            record["operating"] = {
+                "model": team.ops_model, "next": team.ops_planned,
+                "overheads": pnl["payroll"] + pnl["warehouse"],
+                "against_standard": pnl["payroll"] + pnl["warehouse"]
+                                    - params["payroll_base"] - params["warehouse_fixed_cost"],
+                "change_cost": pnl["ops_change"]}
+            record["strategy_fit"] = operating.strategy_fit(
+                team, params, ctx["resolved"][tid], shelf)
+            if terms:
+                record["delivery_terms"] = dict(terms)
+            view = ctx.get("price_view", {}).get(tid)
+            if view:
+                # Similar stores' prices are what MR-02 sells, so they stay out.
+                could = min(ctx["sellable"][tid] / view["kept"],
+                            ctx.get("stock_capacity", {}).get(tid, float("inf"))
+                            * ctx.get("ship_keep", {}).get(tid, 1.0))
+                record["price_view"] = {k: view[k] for k in ("price", "fair", "gap", "kept")} | {
+                    "above": sorted(c for c, x in view["over"].items() if x > positioning.ABOVE),
+                    "orders_lost": max(0.0, could - ctx["orders"][tid])
+                                   if view["kept"] < 1 else 0.0}
+            if team.shopper_budget > 0:
+                record["shopper_budget"] = team.shopper_budget
         record["ab_tests"] = targeting.ab_tests(team.history + [record])
         team.history.append(record)
         ctx.setdefault("scorecard", {})[tid] = _scorecard(team, params, record)

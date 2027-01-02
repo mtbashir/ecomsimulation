@@ -155,8 +155,10 @@ def test_setup_page_and_workbook_show_the_launch_order(tmp_path):
     c.post("/login", data={"username": "team_01", "password": pw["team_01"]})
     c.post("/brief")
     page = c.get("/found").data.decode()
-    # A new game runs category pools, so a month of stock follows its basket.
-    alloc, _ = F.launch_order(F.Founding.default(PARAMS), PARAMS, pools=True)
+    # A new game runs category pools, so a month of stock follows its basket,
+    # and the positioning rules, so the basket follows the shopper budget.
+    alloc, _ = F.launch_order(F.Founding.default(PARAMS), PARAMS, pools=True,
+                              budget=PARAMS["shopper_budget"])
     assert "launch order" in page and f"{sum(alloc.values()):,.0f} units" in page
     db.set_game(con, open_round=1)
     service.process_round(con)

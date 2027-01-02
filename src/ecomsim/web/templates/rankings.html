@@ -37,9 +37,11 @@
 {% endfor %}
 </table></div>
 <p class="note" style="margin-top:10px;max-width:92ch">Scores are out of 100, on the
-published scorecard. The cumulative score weights later months more: months 1 to
-{{ shown.month }} carry {{ '{:.0%}'.format(shown.weight) }} of the final weight, so the
-standings will still move. The month on its own applies the same scorecard to that
+published scorecard. {% if profit %}The cumulative score covers months 1 to {{ shown.month }}.
+About 50 points treat those months as a whole, 24 give later months more weight and 26 read
+where you stand now, so the standings can still move.{% else %}The cumulative score weights
+later months more: months 1 to {{ shown.month }} carry {{ '{:.0%}'.format(shown.weight) }} of the
+final weight, so the standings will still move.{% endif %} The month on its own applies the same scorecard to that
 month alone, with growth measured against the month before; it shows who had the best
 month and is not added to your final score.</p>
 </section>

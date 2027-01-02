@@ -66,9 +66,9 @@ def set_range(team, p, codes: list[str]) -> None:
     before = mix.units_per_order(team, p)
     team.active_skus = list(codes)
     if pools:
-        team.basket_factor = mix.range_basket_factor(codes, p)
+        team.basket_factor = mix.range_basket_factor(codes, p, team.shopper_budget)
     scale = mix.units_per_order(team, p) / before
-    shares = mix.expected_shares(codes, p, pools)
+    shares = mix.expected_shares(codes, p, pools, team.shopper_budget)
 
     def split(units):
         return {c: units * scale * s for c, s in shares.items()}

@@ -549,7 +549,7 @@ S["shp-sim-map"] = sec("shp-sim-map", "#ffffff", "In the simulation", "The works
   """One row per click. These are the simulation's rules (docs/01, the decision list), not market data.
 
 1.2: uptake follows the saving against three singles; the saving is given away on every pack unit, so a small saving (about 5%) earns most and past about 12% a pack loses money. 2.4: free delivery on everything lifts conversion 4% and shrinks baskets 3%; a bar up to half a basket above a typical order lifts basket size; beyond that small buyers walk away; items added to reach the bar carry their cost of goods. 5.1: each month's spend closes part of the gap to the tech stack's ceiling (half the gap at PKR 300,000), and the gain lands the following month. 11.1: PKR 3,000,000 to build, two months, 85% chance of working, PKR 250,000 a month to run.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 S["shp-sim-now"] = sec("shp-sim-now", "#fdeceb", "Months 10 to 12", "Four questions before you decide",
   grid([
@@ -564,7 +564,7 @@ S["shp-sim-now"] = sec("shp-sim-now", "#fdeceb", "Months 10 to 12", "Four questi
 The website point is the simulation's timing rule: 5.1 improves the store the month after the spend, and the final scorecard does not read the website score, so website spend in month 12 is a cost with no return inside the game.
 
 Logistics for the notes, not the slide: decisions for the open month close at [deadline].""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 S["shp-close"] = sec("shp-close", "#131316", "To take away", "One rule behind every move",
   grid([

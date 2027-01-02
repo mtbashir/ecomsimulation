@@ -53,20 +53,20 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
 | # | Decision | Input | Opens | Presets | Default | What it does | Offered |
 |---|---|---|---|---|---|---|---|
 | **G1** | **Assortment & product** | | | | | | |
-| 1.1 | Range, prices and sourcing | Grid, per product | month 1 | FSAE | blank | What you charge for each product, and where each one is sourced from. Cost follows the sourcing choice, so the margin on every line moves with it. Which products you sell was settled at founding, so this grid is price and sourcing only. |  |
+| 1.1 | Range, prices and sourcing | Grid, per product | month 1 | FSAE | blank | What you charge for each product, and where each one is sourced from. Cost follows the sourcing choice, so the margin on every line moves with it. This grid is price and sourcing only. |  |
 | 1.2 | Bundles | Up to 3 three-packs | month 1 | SAE | none | Three-packs of your own products, priced as a pack. Offering bundles lifts average order value; the pack price decides how many customers take it, and only your three most attractive packs count. The saving is the reason to buy: with none few take it, priced above three singles nobody does, and a deep saving gives margin away on units most buyers would have bought anyway. |  |
 | 1.3 | Range changes | Add / drop products | month 3 | SAE | blank | Add a product to your range, or drop one. An added product is ordered now - a month of expected sales, on normal supplier terms - and goes on sale when that stock lands. A dropped product stops selling at once; its stock goes back to the supplier for a refund, less a restocking fee. Your range stays between 12 and 18 products. | Games set up from 2026-10-10 (`game.range_changes`); never in a game already trading when it arrived |
 | 1.5 | Product quality positioning | Choice | month 1 | FSAE | blank | Where your catalogue sits on quality. A higher tier lifts how customers rate you and converts better, but costs more to source. Leave on automatic and your actual product mix decides it for you. |  |
 | **G2** | **Pricing** | | | | | | |
 | 2.2 | Site-wide discount | % | month 1 | FSAE | 0% | Average discount off list price across the whole site. Every point you give away buys volume and costs margin. | No tile: set product by product in the 1.1 grid |
-| 2.4 | Free-delivery order threshold | PKR | month 1 | FSAE | PKR 2,500 | Cart value above which the customer pays no delivery fee. Set a little above a typical basket and customers add items to reach it; set far above and small buyers walk away. Free delivery on everything wins orders but baskets shrink. |  |
+| 2.4 | Free-delivery order threshold | PKR | month 1 | FSAE | PKR 2,500 | Cart value above which the customer pays no delivery fee. Set a little above a typical basket and customers add items to reach it; set far above and small buyers walk away. Free delivery on everything wins orders but gives no one a reason to add items. |  |
 | **G3** | **Marketing** | | | | | | |
 | 3.1 | Meta ads (Facebook & Instagram) | PKR | month 1 | FSAE | PKR 468,000 | Your volume channel: mid intent, mid cost, the largest audience. Most of your new customers come from here. |  |
 | 3.2 | Google Search ads | PKR | month 1 | FSAE | PKR 234,000 | The highest-intent traffic you can buy - people already looking for what you sell - but the audience runs out, so returns fall away fast above a point. |  |
 | 3.4 | TikTok ads | PKR | month 1 | FSAE | PKR 168,000 | Cheap reach on a younger audience. Volume is there but intent is low, so it leans hard on good creative. |  |
 | 3.6 | Affiliate & influencer commission | % | month 2 | SAE | 0% | What you pay partners on the sales they bring you. A higher rate gets partners to send more visitors, with diminishing returns; some would have come anyway, and their customers leave faster. Costs nothing when nothing sells, but a high rate eats the margin on every referred order. |  |
 | 3.8 | Creative production budget | PKR | month 2 | SAE | PKR 200,000 | Shoots, video and copywriting. Does not buy traffic itself - it raises the return on every rupee of paid media you do spend, and decays if you stop. |  |
-| 3.9 | Brand-building spend | PKR | month 2 | SAE | PKR 267,000 | Awareness advertising with no direct-response tracking. Slow to pay back, but it builds the awareness that makes every later performance rupee cheaper. |  |
+| 3.9 | Brand-building spend | PKR | month 2 | SAE | PKR 267,000 | Awareness advertising. It builds your brand, which brings visits you do not pay for. Slow to pay back: most of the effect lands one to two months later, and it fades if you stop. |  |
 | 3.10 | Campaign setup | Up to 3 campaigns per channel | month 3 | SAE | none | How your Meta, TikTok and Google budgets are spent: which products each campaign promotes, and to whom - age, gender, cities, interests, language and format. The budgets stay what they are; the right audience makes each rupee buy more visits that order, the wrong one buys clicks that do not. A campaign that names products also sells more of them - and needs the stock to match. |  |
 | **G4** | **Channel** | | | | | | |
 | 4.1 | Sell on the marketplace (Daraz) | Choice | month 5 | SAE | No - own site only | Listing on the marketplace puts you in front of shoppers who would never find your site - but the marketplace takes a commission on those orders and owns the customer. | Course map: session 6 |
@@ -82,28 +82,31 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
 | 7.6 | Return stock to supplier | Number | month 1 | SAE | blank | Send stock you cannot sell back to the supplier. The supplier keeps half of what it cost you as a restocking fee; the other half comes back in cash this month. | Games on supplier returns (`game.returns_from`): new games from month 1 |
 | **G8** | **Fulfilment** | | | | | | |
 | 8.2 | Orders shipped through 3PL | % | month 1 | FSAE | 40% | Share handled by an outsourced warehouse instead of your own. Adds capacity with no capex, at a higher cost per order. |  |
-| 8.3 | Courier mix | Shares to 100% | month 1 | FSAE | blank | How you split deliveries between couriers. Faster and more reliable costs more per order; cheap couriers fail more deliveries, and a failed delivery is a returned order. Shares must add up to 100%. |  |
-| 8.5 | Packaging | Choice | month 1 | FSAE | Basic | What the order looks like when it arrives. Better packaging lifts repeat purchase and cuts damage, at a higher cost on every single order you ship. |  |
+| 8.3 | Courier mix | Shares to 100% | month 1 | FSAE | blank | How you split deliveries between couriers. Two things change your results: what each costs per order, and how many parcels it delivers. A failed delivery loses the sale and comes back to you. Days and rural reach are for information only. Shares must add up to 100%. |  |
+| 8.5 | Packaging | Choice | month 1 | FSAE | Basic | What the order looks like when it arrives. Better packaging lifts your rating, and a better rating keeps more customers. It costs more on every order you ship. |  |
 | **G9** | **Payments** | | | | | | |
-| 9.1 | Cash on delivery | Choice | month 1 | FSAE | Yes - accept cash on delivery | COD is what most Pakistani shoppers expect. Switching it off collapses return-to-origin and your working capital cycle - and costs you a large share of your orders. |  |
-| 9.2 | Discount for paying online | % | month 1 | SAE | 3% | A discount offered to customers who pay online instead of cash on delivery. Shifts the payment mix, gets you paid sooner and cuts return-to-origin - you buy all of that with margin. |  |
-| 9.3 | Payment gateway | Choice | month 1 | FSAE | Gateway A - balanced | Who processes your online payments. A failed payment is a lost order, so the success rate matters more than the fee. |  |
+| 9.1 | Cash on delivery | Choice | month 1 | FSAE | Yes - accept cash on delivery | How most Pakistani shoppers expect to pay. Without it, no parcel is refused at the door. You are paid sooner. Fewer visitors buy. |  |
+| 9.2 | Discount for paying online | % | month 1 | SAE | 3% | A discount offered to customers who pay online instead of cash on delivery. More customers pay in advance, so fewer parcels are refused and you are paid sooner. You give up the discount on every order paid online. |  |
+| 9.3 | Payment gateway | Choice | month 1 | FSAE | Gateway A - balanced | Who processes your online payments. A failed payment is a lost order. All three charge the same fee, so the success rate is the only difference. |  |
+| 9.4 | Confirm cash-on-delivery orders | Choice | month 2 | SAE | No confirmation | Check with customers before you ship. Fewer parcels are refused at the door. A few good orders are lost too. Calls add work for your service team. |  |
+| 9.5 | Advance payment on large orders | Choice | month 2 | AE | No advance | Ask customers to pay part of a large cash-on-delivery order before you ship. Fewer large parcels are refused. Some good customers leave, more of them if your rating is low. The advance is refunded if the parcel is refused. |  |
 | **G10** | **Customer service** | | | | | | |
 | 10.1 | Customer service team size | Number | month 2 | SAE | 4 people | Agents handling calls, chat and complaints. Too few and response times slide, which shows up in churn and reviews a month later. |  |
-| 10.4 | Returns policy | Choice | month 2 | SAE | Customer pays return shipping | Who pays when a customer sends something back. A generous policy converts better and invites more returns. |  |
+| 10.4 | Returns policy | Choice | month 2 | SAE | Customer pays return shipping | Who pays when a customer sends something back. The more generous the policy, the more parcels come back, and each one adds a little work for your service team. It does not change how many visitors buy. |  |
+| 10.5 | How you run the business | Choice | month 1 | SAE | Standard | Your overheads: payroll and warehouse, and the service your customers get for it. Match it to your price. A change starts next month and costs PKR 400,000 to make. |  |
 | **G11** | **Technology & AI** | | | | | | |
-| 11.1 | Product recommendation engine | Choice | month 3 | AE | No | Personalised 'customers also bought'. Lifts average order value once it is live, after a build period. |  |
-| 11.2 | AI demand forecasting | Choice | month 3 | AE | No | Sharper forecasts mean fewer stock-outs and less dead stock for the same cover. |  |
+| 11.1 | Product recommendation engine | Choice | month 3 | AE | No | Personalised 'customers also bought'. Once it is live, orders are worth about 7% more. It takes two months to build, and may fail. |  |
+| 11.2 | AI demand forecasting | Choice | month 3 | AE | No | Cuts forecast error by about 40%, so you run out less and hold less dead stock for the same cover. It takes two months to build, and may fail. |  |
 | 11.3 | Dynamic pricing | Choice | month 3 | none | No | Withdrawn from the game: it had no effect in the simulation. Teams that paid for it are refunded. | **Withdrawn** (2026-10-22): in no preset, never on the form, refunded |
-| 11.4 | AI customer service | Choice | month 3 | AE | No | Automated first-line support. Handles routine contacts at a fraction of the cost of an agent. |  |
-| 11.5 | AI creative generation | Choice | month 3 | AE | No | Machine-generated ad creative. Cheaper and faster to test than a production shoot, and weaker at its best. |  |
+| 11.4 | AI customer service | Choice | month 3 | AE | No | Automated first-line support. Each person on your service team can answer 2.5 times as many contacts. |  |
+| 11.5 | AI creative generation | Choice | month 3 | AE | No | Machine-generated ad creative. It adds no creative quality of its own. In a month you spend under PKR 300,000 on creative, it holds your creative quality at 0.75 out of 1 or below. |  |
 | **G12** | **Finance & research** | | | | | | |
 | 12.1 | Market research to buy | Pick many | month 1 | FSAE | none | Research is not free and not perfect. Each study costs money, carries a margin of error, and some arrive a month late. Buy what will change a decision you are about to make. |  |
 | 12.5 | Board memo | Text | month 1 | FSAE | none | A short note on what you are trying to achieve this month and why. Your instructor reads it; the model ignores it. |  |
 | 12.6 | Working capital loan | PKR | month 1 | FSAE | blank | How much the bank may lend you this month, at 22% a year, charged only on what the month draws. Your stock, marketing and other spending must fit your cash plus this loan: a month that spends more cannot be submitted. | Games on the loan rules (`game.loans_from`): new games from month 1; blank = no new borrowing |
 | 12.7 | Extra loan repayment | PKR | month 1 | FSAE | blank | Pay back more than the automatic repayment. Spare cash above a month of fixed costs repays the loan anyway; this pays down more, saving interest at the cost of a thinner cushion. | Games on the loan rules, as 12.6 |
 
-38 decisions in the registry. Enabled per preset: foundation 20, standard 33, advanced 37, expert 37. Presets: F foundation, S standard, A advanced, E expert.
+41 decisions in the registry. Enabled per preset: foundation 20, standard 35, advanced 40, expert 40. Presets: F foundation, S standard, A advanced, E expert.
 
 <!-- registry:end -->
 
@@ -123,10 +126,14 @@ The founding round (month 0) has its own decision set: see `05-start-mode.md`.
   ordered at once (a month of expected sales, normal supplier terms) and goes
   on sale when it lands; a dropped product stops selling at once and its stock
   goes back refunded less a 20% restocking fee. The range stays 12-18 products.
+  In games on the positioning rules the range also sets how many items an order
+  holds (`03`, mechanism 13), and the form says so in those games only.
 - **2.4 Free-delivery threshold.** A trade-off, not a free lift: free delivery
   on everything lifts conversion 4% and shrinks baskets 3%; a bar up to half a
   basket above a typical order lifts basket size; beyond that small buyers walk
-  away; items added to reach the bar carry their cost of goods (2026-10-07).
+  away; items added to reach the bar carry their cost of goods (2026-10-07). In
+  games on the positioning rules the bar is judged against the store's own basket
+  and orders under it pay a fee (`03`, mechanism 12).
 - **3.10 Campaign setup.** Splits each Meta, TikTok and Google budget into up to
   three campaigns aimed by product, age, gender, city tier, interests, language
   and format. The report shows CTR, CPC, CVR, ROAS and CAC per campaign, and

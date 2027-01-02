@@ -21,6 +21,8 @@ from datetime import datetime
 import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name
 
+from . import mix
+
 FONT = "Arial"
 BLUE, GREEN, INK, MUTED, RULE = "#0000FF", "#008000", "#131316", "#6B6B76", "#C9C9D1"
 FMT = {
@@ -215,7 +217,7 @@ def build(team, params, name: str, round_: int, hidden: dict | None = None) -> b
     off = lambda m, key: key in hidden.get(m, ())
     buf = io.BytesIO()
     book = Book(buf)
-    _readme(book, name, months)
+    _readme(book, name, months, history[-1])
     pl = _pnl(book, params, history, months)
     _kpis(book, params, history, months, pl)
     latest = history[-1]
@@ -232,7 +234,7 @@ def build(team, params, name: str, round_: int, hidden: dict | None = None) -> b
     return buf.getvalue()
 
 
-def _readme(book, name, months):
+def _readme(book, name, months, latest):
     ws = book.sheet("Read me")
     ws.set_column(0, 0, 30)
     ws.set_column(1, 1, 110)
@@ -245,7 +247,7 @@ def _readme(book, name, months):
         ("P&L", "The profit and loss, month by month. Every subtotal and margin is a formula over the lines above it."),
         ("KPIs", "Every measure in the monthly report, in the same blocks. Where a KPI can be rebuilt from other lines it is a formula you can click on to see how it is made."),
         ("Products", "Last month, product by product: units, sales, gross margin, contribution before and after marketing, and why each line sold the way it did."),
-        ("Stock", "Last month's stock movement by product: opening + received + back from failed deliveries - sold = closing. Weeks of cover, stock value and what is on order."),
+        ("Stock", f"Last month's stock movement by product: opening + received + {_back(latest)} - sold = closing. Weeks of cover, stock value and what is on order."),
         ("Products by month", "The same product and stock figures for every month, as one table - filter it, or build a pivot table from it."),
         ("Cash", "Why cash and profit differ: what came in, what went out, and what is still with couriers or owed to suppliers."),
         ("Campaigns", "Paid media campaign by campaign, every month."),
@@ -259,6 +261,11 @@ def _readme(book, name, months):
     for i, (a, b) in enumerate(rows, start=3):
         ws.write(i, 0, a, book.f("label_b"))
         ws.write(i, 1, b, book.f("wrap"))
+
+
+def _back(h) -> str:
+    label = mix.back_label(h)
+    return label[0].lower() + label[1:]
 
 
 # --- P&L -----------------------------------------------------------------------------
@@ -287,6 +294,8 @@ def _pnl_lines(h, params) -> dict:
         # Full-cost games only (m14); nothing in a month that predates them.
         "quality_premium": -_p(h, "quality_premium"),
         "packaging": -_p(h, "packaging"), "tpl": -_p(h, "tpl"),
+        "delivery_fees": _p(h, "delivery_fees"),
+        "order_checks": -_p(h, "order_checks"),
     }
     if "cogs_sold" in p:
         out.update(cogs_sold=-_p(h, "cogs_sold"), write_off=-_p(h, "write_off"),
@@ -294,7 +303,7 @@ def _pnl_lines(h, params) -> dict:
                    return_ship=-_p(h, "return_shipping"),
                    marketing=-_p(h, "marketing_spend"), affiliate=-_p(h, "affiliate"))
         for k in ("payroll", "service_team", "warehouse", "technology", "website",
-                  "quality_assurance"):
+                  "quality_assurance", "ops_change"):
             out[k] = -_p(h, k)
         out["unsplit"] = None
     else:
@@ -311,7 +320,7 @@ def _pnl_lines(h, params) -> dict:
                    return_ship=-ret_ship, marketing=-(_p(h, "marketing") - affiliate),
                    affiliate=-affiliate)
         for k in ("payroll", "service_team", "warehouse", "technology", "website",
-                  "quality_assurance"):
+                  "quality_assurance", "ops_change"):
             out[k] = None
         out["unsplit"] = -(_p(h, "below_line") - _p(h, "research") - _p(h, "holding")
                            - _p(h, "ageing") - _p(h, "restocking"))
@@ -320,6 +329,8 @@ def _pnl_lines(h, params) -> dict:
 
 def _pnl(book, params, history, months):
     lines = [_pnl_lines(h, params) for h in history]
+    repairs = any(h.get("engine_repairs") for h in history)
+    checks = any(h.get("cod") for h in history)
     col = lambda k: [ln[k] for ln in lines]
     s = Sheet(book, "P&L", months, "Profit and loss",
               "Read top to bottom: each subtotal is the sum of the lines above it. "
@@ -343,8 +354,12 @@ def _pnl(book, params, history, months):
     s.section("Cost of goods")
     cg = s.line("cogs_sold", "Cost of goods kept by customers", col("cogs_sold"),
                 note="Landed cost of the units that stayed sold, product by product")
-    wo = s.line("write_off", "Returned stock that cannot be resold", col("write_off"),
-                note="Returns that are damaged or used are written off at cost")
+    wo = s.line("write_off", "Stock written off" if repairs else "Returned stock that cannot be resold",
+                col("write_off"),
+                note=(f"At cost: {1 - params['rto_recovery']:.0%} of refused and failed units, and "
+                      f"{1 - params['resell_rate']:.0%} of customer returns. The rest go back on the "
+                      "shelf. Already paid for when bought, so no cash leaves"
+                      if repairs else "Returns that are damaged or used are written off at cost"))
     qp = s.line("quality_premium", "Sourcing to your quality positioning", col("quality_premium"),
                 note="Full-cost games: what claiming a higher tier (1.5) costs over the tier "
                      "your products are sourced at, or saves for a lower one")
@@ -362,7 +377,14 @@ def _pnl(book, params, history, months):
                note=f"Full-cost games: PKR {params['tpl_cost_per_order']:,.0f} an order "
                     f"shipped through the 3PL (8.2)"),
         s.line("courier", "Outbound courier", col("courier"),
-               note="Orders x each courier's cost per parcel, by your courier mix"),
+               note=("Delivered orders x each courier's cost per parcel, by your courier mix"
+                     if repairs else "Orders x each courier's cost per parcel, by your courier mix")),
+        *([s.line("order_checks", "Confirming cash-on-delivery orders", col("order_checks"),
+                  note="Each message or call, on every cash-on-delivery order placed (9.4)")]
+          if checks else []),
+        s.line("delivery_fees", "Delivery fees paid by customers", col("delivery_fees"),
+               note=f"PKR {params['delivery_fee']:,.0f} on each order under your free-delivery "
+                    f"bar (2.4) that was accepted; only in games that charge it"),
         s.line("rto_cost", "Failed and refused parcels: courier out and back", col("rto_cost"),
                note="Every failed or refused parcel pays the courier twice"),
         s.line("return_ship", "Customer returns: courier back", col("return_ship")),
@@ -386,12 +408,14 @@ def _pnl(book, params, history, months):
            note="Contribution / net revenue: the report's Contribution margin")
 
     s.section("Overheads (below the line)")
-    keys = [("payroll", "Payroll", "Fixed team cost"),
+    keys = [("payroll", "Payroll", "Fixed team cost, at the way you run the business (10.5)"),
             ("service_team", "Customer service team", "Grows with orders and the service backlog"),
-            ("warehouse", "Warehouse", "Fixed"),
+            ("warehouse", "Warehouse", "Fixed, at the way you run the business (10.5)"),
             ("technology", "Technology", "Fixed platform cost plus running cost of AI modules you bought"),
             ("website", "Website and UX spend", "Decision 5.1"),
             ("quality_assurance", "Quality assurance", "Decision 7.4")]
+    if any(col("ops_change")):
+        keys.append(("ops_change", "Changing how you run the business", "One-time cost of a new choice in 10.5"))
     over = []
     if any(ln["unsplit"] is not None for ln in lines):
         over.append(s.line("unsplit", "Overheads (not split for this month)",
@@ -469,6 +493,25 @@ def _kpis(book, params, history, months, pl):
                note="What customers believe the brand is worth. Earned from quality, creatives, "
                     "brand spending and delivery together; raises the price they accept")
 
+    views = [h.get("price_view") or {} for h in history]
+    if any(views):
+        s.section("Your price against the fair one")
+        price = s.line("price_level", "Your price against the catalogue",
+                       [v.get("price") for v in views], kind="pct",
+                       note="Net of discounts, averaged over your range by rupees. 100% is the "
+                            "catalogue price")
+        fair = s.line("fair_price", "Fair price for a store like yours",
+                      [round(v["fair"], 2) if v else None for v in views], kind="pct",
+                      note="What shoppers expect, from your product quality, your brand standing "
+                           "and what similar stores charge. To the nearest percent")
+        s.line("price_gap", "Your price against the fair one", (price - fair) / fair, kind="pct",
+               note="(Your price - fair price) / fair price. Each category is judged on its own, "
+                    "so a dear one costs orders even when this is zero or below. Ignore it in "
+                    "a month with no fair price: the rule had not started")
+        s.line("price_lost", "Orders lost to price, about", [v.get("orders_lost") for v in views],
+               kind="int", note="Estimated. Customers remember for a year, so a price above the "
+                                "fair one costs more orders each month it lasts")
+
     s.section("Commercial")
     s.line("gm", "Gross margin", link("gm"), kind="pct", link=True, note="From the P&L")
     s.line("cm", "Contribution margin", link("cm_pct"), kind="pct", link=True, note="From the P&L")
@@ -477,9 +520,13 @@ def _kpis(book, params, history, months, pl):
     s.line("ebitda", "EBITDA", link("ebitda"), link=True, note="From the P&L")
     s.line("disc", "Discount rate", _v(history, "discount_rate"), kind="pct",
            note="Your discounts averaged across products, weighted by how much of each sells")
-    s.line("fulfil", "Fulfilment cost", -(link("pick_pack") + link("packaging") + link("tpl")
-                                          + link("courier")), link=True,
-           note="Pick and pack, packaging, 3PL handling and outbound courier, from the P&L")
+    served = (link("pick_pack") + link("packaging") + link("tpl") + link("courier")
+              + link("delivery_fees"))
+    if any(h.get("cod") for h in history):
+        served = served + link("order_checks")
+    s.line("fulfil", "Fulfilment cost", -served, link=True,
+           note="Pick and pack, packaging, 3PL handling and outbound courier, less delivery "
+                "fees paid by customers, from the P&L")
     s.line("pay", "Payment costs", -link("payment"), link=True, note="From the P&L")
 
     s.section("Operations")
@@ -500,7 +547,10 @@ def _kpis(book, params, history, months, pl):
                    [float(h.get("units_sold") or (h.get("orders") or 0) * params["units_per_order"])
                     for h in history], kind="int",
                    note="Units shipped, packs counted as three")
-    s.line("upo", "Units per order", units / orders, kind="num2", note="Units sold / orders")
+    s.line("upo", "Units per order", units / orders, kind="num2", note="Units sold / orders" + (
+               ". Shoppers bring a budget to each category, so a range of only its dearer "
+               "products sells fewer items per order"
+               if any(h.get("shopper_budget") for h in history) else ""))
     stock = s.line("stock", "Units in stock at month end", _v(history, "inventory_units"), kind="int")
     s.line("cover", "Weeks of cover", stock * 4.33 / units, kind="num1",
            note="Units in stock x 4.33 weeks / units sold this month: how long stock lasts at this pace")
@@ -627,7 +677,8 @@ def _products(book, h, month):
     notes = [
         "Net sales: units x net price, less pack savings, less this line's share of returns (weighted by how often it is "
         "sent back), failed deliveries and the prepaid discount.",
-        "Product cost: the landed cost of the units that stayed sold, plus write-off of unsellable returns.",
+        "Product cost: the landed cost of the units that stayed sold, plus "
+        + ("stock written off." if h.get("engine_repairs") else "write-off of unsellable returns."),
         "Delivery and packing: shared by items in the parcel, so a cheap item carries as much as a dear one; a 3-pack is one item.",
         "Payment and marketplace fees: shared by net sales. Marketing: a product campaign's spend goes to the products it named; "
         "the rest is shared by net sales.",
@@ -656,7 +707,7 @@ def _stock(book, h, month):
         ws.write(1, 0, "Stock detail by product is not available for this month. "
                        f"Units in stock at month end: {h.get('inventory_units', 0):,.0f}.", book.f("intro"))
         return
-    ws.write(1, 0, "Opening + received + back from failed deliveries - sold - returned to supplier = closing. "
+    ws.write(1, 0, f"Opening + received + {_back(h)} - sold - returned to supplier = closing. "
                    "A total purchase is split "
                    "across products by last month's demand, topping up lines that ran short first; a purchase "
                    "made product by product lands as entered."
@@ -671,7 +722,7 @@ def _stock(book, h, month):
         ("Product", "text", lambda r, x: x["name"], None),
         ("Opening stock", "int", lambda r, x: x["open"], "sum"),
         ("Received (purchases landed)", "int", lambda r, x: x["received"], "sum"),
-        ("Back from failed deliveries", "int", lambda r, x: x["returned"], "sum"),
+        (mix.back_label(h), "int", lambda r, x: x["returned"], "sum"),
         ("Sold", "int", lambda r, x: x["sold"], "sum"),
         ("Returned to supplier", "int", lambda r, x: x.get("to_supplier", 0.0), "sum"),
         ("Closing stock", "int", lambda r, x: (f"B{r}+C{r}+D{r}-E{r}-F{r}", x["close"]), "sum"),
@@ -702,8 +753,11 @@ def _stock(book, h, month):
     notes = [
         "Weeks of cover: closing stock x 4.33 weeks / units sold this month - how long the stock lasts at this pace.",
         "Landed cost: catalogue cost x your supplier's cost index x your sourcing choice. Stock value = closing x landed cost.",
-        "Back from failed deliveries: last month's refused and failed parcels, back on the shelf this month (a few are "
-        "damaged in transit). Back next month: this month's, still on the way back.",
+        ("Back from refusals, failures and returns: last month's refused and failed parcels and customer returns "
+         "that can be resold, back on the shelf this month. The rest were written off. "
+         if h.get("engine_repairs") else
+         "Back from failed deliveries: last month's refused and failed parcels, back on the shelf this month (a few are "
+         "damaged in transit). ") + "Back next month: this month's, still on the way back.",
         "On order: purchases placed and not yet landed, this month's included. Lead time depends on your supplier and sourcing.",
     ]
     for i, t in enumerate(notes):
@@ -741,7 +795,7 @@ def _products_by_month(book, history, months, off=lambda m, key: False):
         ("Contribution after mktg", "pkr", lambda r, x: (f"I{r}-J{r}", x[1]["cm"]), None),
         ("Opening stock", "int", lambda r, x: x[2].get("open"), None),
         ("Received", "int", lambda r, x: x[2].get("received"), None),
-        ("Back from failed deliveries", "int", lambda r, x: x[2].get("returned"), None),
+        (mix.back_label(history[-1]), "int", lambda r, x: x[2].get("returned"), None),
         ("Returned to supplier", "int", lambda r, x: x[2].get("to_supplier"), None),
         ("Closing stock", "int", lambda r, x: x[2].get("close"), None),
         ("On order", "int", lambda r, x: x[2].get("on_order"), None),

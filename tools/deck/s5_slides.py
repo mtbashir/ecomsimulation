@@ -304,7 +304,7 @@ Bundles: each pack is judged against three singles at your own price. The saving
 Free delivery: a typical basket is about PKR 3,000. A bar between there and about PKR 4,500 makes customers add items; beyond that, conversion falls. Free delivery on everything lifts orders about 4% and shrinks baskets about 3%.
 
 Line discounts: discounting a best-seller costs far more than the same discount on a slow line; the "discount rate" in your report is the sales-weighted average.""",
-  footer="Decision rules from the simulation &middot; not market data")
+  footer="Decision rules from the simulation &middot; Fall-2026 game &middot; not market data")
 
 tests5 = [("No change", "849k", "PKR 2,963 &middot; 39.3%"),
           ("3 packs at 5% off three singles", "938k &nbsp;(+10%)", "PKR 3,086 &middot; 38.8%"),
@@ -322,7 +322,7 @@ S["sim-tests"] = sec("sim-tests", "#f5f5f6", "In the simulation", "What the leve
 Read across: a pack with a small saving helped most; 10% helped less, because the saving is given away on every unit sold in packs, most of which would have sold anyway; 30% destroyed margin. A pack priced 15% above three singles did nothing at all (849k, identical to no change) and one priced at three singles added only about 3%. A free-delivery bar just above a typical basket was the best single move here. A blanket 10% discount wiped out nearly all the month's contribution — the Session 3 lesson again. The same 10% aimed at the three slowest lines cost far less than on the three best-sellers, because the weighted average discount was smaller (1.4% against 3.1%).
 
 Results depend on each team's own prices, range and segments; these are directions, not forecasts.""",
-  footer="Simulation test run, month 1, all else default &middot; not market data")
+  footer="Simulation test run, month 1, all else default &middot; Fall-2026 game &middot; not market data")
 
 S["checks"] = sec("checks", "#fdeceb", "Before month 4 runs", "Four questions before you submit",
   grid([

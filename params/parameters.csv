@@ -41,16 +41,51 @@ category_depth_exponent,M7,0.5,0.25,1.0,0.0,2.0,exponent,,Category pools: how fa
 homecare_market_ratio,M7,0.5,0.35,0.7,0.1,2.0,ratio,,Category pools: homecare market value as a share of personal care (skincare plus haircare plus hygiene). Instructor estimate Dec 2026
 basket_homecare,M9,1.5,1.0,2.0,0.5,3.0,multiplier,,Category pools: items in a homecare order against units_per_order. Assumption to be calibrated
 basket_hygiene,M9,1.5,1.0,2.0,0.5,3.0,multiplier,,Category pools: items in a hygiene order against units_per_order. Assumption to be calibrated
+shopper_budget,M9,1.0,0.6,1.0,0.0,1.0,exponent,,Positioning games: how far items per order follow a fixed budget when a store carries only the dearer or cheaper lines of a category. 1 = same value at catalogue prices; 0 = same item count. Assumption
 price_drop_curve,M7,6.4,3.0,10.0,0.0,20.0,coefficient,,Category pools: how fast shoppers leave as net price rises above the rest of the market. The loss accelerates with the square of the gap
 price_drop_tolerance,M7,0.5,0.0,1.0,0.0,1.0,ratio,,Category pools: how much of a segment's extra willingness to pay delays the price drop
+profit_scoring,M17,0,0,1,0,1,switch,,Score rupees earned and profitable orders beside margins. A team that stops trading or ends insolvent is held back. On for new web games
+max_units_per_line,M3,50000,20000,100000,5000,1000000,units,,The most units of one product a team may order in a month. Anything larger is a typing mistake
+engine_repairs,M0,0,0,1,0,1,switch,,Repaired profit statement and set-up choices that hold (engine 2.16.0) for engine-only runs. Web games set it per game. On for new web games
 positioning_rules,M7,0,0,1,0,1,switch,,Judge price once against what each brand has earned (positioning.py). Needs category pools. On for new web games
-standing_brand_spend,M7,500000,300000,800000,100000,2000000,PKR,,Positioning: monthly brand spending (3-month average) that earns full marks for brand
+standing_brand_spend,M7,250000,150000,800000,100000,2000000,PKR,,Positioning: monthly brand spending (3-month average) that earns full marks for brand
 standing_build,M7,0.40,0.25,0.55,0.1,0.9,ratio,,Positioning: share of the gap to its deserved standing a brand closes each month. 0.40 earns a premium in about four months
 standing_fade,M7,0.25,0.15,0.40,0.05,0.9,ratio,,Positioning: share of the gap lost each month when a brand stops earning its standing
 over_price_curve,M7,4.0,2.0,7.0,0.5,20.0,coefficient,,Positioning: how fast a segment leaves above its acceptable price. The loss accelerates with the square of the excess
 offer_conversion,M8,0.5,0.25,0.75,0.0,1.0,exponent,,Positioning: how far a store's conversion follows the pull of its offer (worth and price together) against an ordinary store's
+steady_standing,M8,0.45,0.25,0.75,0.0,1.0,ratio,,Positioning: the standing of an ordinary store whose offer converts at the usual rate
+offer_conversion_cap,M8,1.0,0.9,1.2,0.5,2.0,multiplier,,Positioning: the most a strong offer can lift conversion. Kept low so visitors still have to be won
 price_anchor,M7,0.5,0.25,0.75,0.0,1.0,ratio,,Positioning: weight of the usual (catalogue) price in the market price shoppers compare with. The rest is what other sellers charge now
+supplier_quality_pull,M5,2.0,1.0,3.0,0.0,4.0,coefficient,,Positioning: how strongly a supplier better or worse than the baseline shows in product quality
+low_price_lift,M8,1.8,1.0,3.0,0.0,4.0,exponent,,Positioning: how strongly a price under the market turns visitors into buyers whatever the brand. 10% cheaper brings 21% more
+bulk_discount_max,M3,0.12,0.05,0.18,0.0,0.3,ratio,,Low-cost operation: the most a supplier takes off for large regular orders
+bulk_units_from,M3,300,200,500,0,5000,units,,Low-cost operation: units per product per month (3-month average) where the discount starts
+bulk_units_full,M3,1100,800,2000,100,10000,units,,Low-cost operation: units per product per month that earn the whole discount
+ops_lean_saving,M14,0.45,0.25,0.55,0.0,0.7,ratio,,How you run the business (10.5): payroll and warehouse saved by running lean
+ops_full_extra,M14,0.35,0.2,0.5,0.0,1.0,ratio,,How you run the business (10.5): extra payroll and warehouse for full service
+ops_change_cost,M14,400000,200000,800000,0,3000000,PKR,,How you run the business (10.5): one-time cost of changing the model
+ops_service_lean,M7,0.25,0.1,0.4,0.0,1.0,ratio,,Positioning: what lean service earns towards brand standing
+ops_service_standard,M7,0.65,0.5,0.8,0.0,1.0,ratio,,Positioning: what standard service earns towards brand standing
+ops_service_full,M7,1.0,0.9,1.0,0.0,1.0,ratio,,Positioning: what full service earns towards brand standing
+delivery_fee,M14,200,100,300,0,1000,PKR/order,,Positioning games: what a customer pays for delivery on an order under the free-delivery bar (2.4). Assumption
+delivery_fee_weight,M7,2.5,1.0,3.5,0.0,5.0,ratio,,Positioning games: how much a rupee of delivery fee puts shoppers off against a rupee of price. Assumption
+basket_spread,M9,0.5,0.3,0.8,0.1,1.5,ratio,,Positioning games: how widely baskets spread around a store's typical one (log-normal sigma). Assumption
+topup_reach,M9,0.40,0.2,0.5,0.0,0.9,ratio,,Positioning games: shoppers within this share of the free-delivery bar may add items to reach it. Assumption
+topup_share,M9,0.40,0.2,0.6,0.0,1.0,ratio,,Positioning games: share of those shoppers who do add items. Assumption
+market_lift,M1,1.15,0.9,1.4,0.5,2.0,multiplier,,Positioning games: size of the whole market against the calibrated one. Lifts every store alike
 cheap_doubt,M7,6.0,2.0,10.0,0.0,20.0,coefficient,,Positioning: how strongly quality buyers distrust a little-known brand priced more than 15 percent under the market
+price_memory_strength,M7,6.0,3.0,9.0,0.0,15.0,coefficient,,Positioning games: how many customers a price above the fair one costs as months go by (positioning.judge_prices). 0 turns price memory off. Assumption fitted to the instructor's estimate
+price_memory_months,M7,12,6,12,1,24,months,,Positioning games: how long customers remember a price above the fair one. Assumption
+price_slow_part,M7,0.14,0.05,0.15,0.0,1.0,ratio,,Positioning games: how far above fair a price can go before customers notice at once. Assumption
+price_shock,M7,4.0,2.0,8.0,0.0,20.0,coefficient,,Positioning games: customers lost at once on the part of a price beyond price_slow_part. Assumption
+price_worth_economy,M7,-0.05,-0.15,0.0,-0.3,0.1,ratio,,Positioning games: fair price of an economy store against the catalogue. Assumption
+price_worth_standard,M7,0.10,0.05,0.20,0.0,0.4,ratio,,Positioning games: the most a fully proven standard-quality store can fairly add to the catalogue price. Assumption
+price_worth_premium,M7,0.40,0.25,0.60,0.0,1.0,ratio,,Positioning games: the most a fully proven premium store can fairly add to the catalogue price. Assumption
+price_worth_from,M7,0.30,0.2,0.4,0.0,0.5,ratio,,Positioning games: brand standing where a fair premium starts. Assumption
+price_worth_full,M7,0.85,0.75,0.95,0.55,1.0,ratio,,Positioning games: brand standing that earns the whole fair premium. Assumption
+price_peer_similarity,M7,0.15,0.08,0.25,0.03,1.0,ratio,,Positioning games: how close in brand standing another store must be to count as similar. Assumption
+price_peer_other_tier,M7,0.4,0.2,0.7,0.0,1.0,ratio,,Positioning games: how much a store of another quality tier counts as similar. Assumption
+price_peer_weight,M7,0.5,0.25,0.75,0.0,1.0,ratio,,Positioning games: the most weight similar stores' prices carry in a fair price. Assumption
 price_index_floor,M7,0.5,0.3,0.8,0.1,0.9,ratio,,Lower clamp on price index
 price_index_cap,M7,2.0,1.4,3.0,1.1,5.0,ratio,,Upper clamp on price index
 redistribution_iterations,M7,2,1,3,1,5,count,,Unmet demand redistribution passes; not to convergence
@@ -171,3 +206,40 @@ interest_pool_share,M6,0.18,0.12,0.25,0.08,0.40,share,,Share of a platform's use
 retarget_pool,M6,0.008,0.004,0.015,0.002,0.03,share,,Share of the platform's audience that recently visited a typical store - the whole of a retargeting pool. Sized so about a third of a channel's typical budget is all it can use well
 retarget_boost,M6,2.5,1.8,3.2,1.0,5.0,ratio,,Buyer concentration of a retargeting audience against broad
 brand_search_boost,M6,3.0,2.0,4.0,1.0,6.0,ratio,,Buyer concentration of people searching for your brand name against generic search
+cod_rules,M0,0,0,1,0,1,switch,,Cash on delivery as it works in Pakistan (engine 2.17.0) for engine-only runs. Needs engine_repairs. Web games set it per game. On for new web games
+cod_share_real,M0,0.85,0.6,0.95,0.6,0.95,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of orders paid on delivery before the online discount. Assumption
+cod_discount_shift,M0,2.4,0,5,0,5,coefficient,,Cash-on-delivery rules (engine 2.17.0): Share of orders moved to online payment by each point of online discount. Assumption
+cod_off_kept,M8,0.25,0.05,0.3,0.05,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of orders a store keeps when it refuses cash on delivery. The instructor says over 70% are lost; 75% is an assumption
+cod_pay_lift,M8,0.18,0,0.4,0,0.4,coefficient,,Cash-on-delivery rules (engine 2.17.0): Conversion uplift of a store that takes cash on delivery. Assumption
+gateway_reference,M8,0.91,0.8,1,0.8,1,ratio,,Cash-on-delivery rules (engine 2.17.0): Payment success the conversion rate was calibrated on: gateway A
+refusal_weak,M10,0.19,0.1,0.2,0.1,0.2,ratio,,Cash-on-delivery rules (engine 2.17.0): Refusal rate at a low rating. Assumption inside the instructor's 10-20% band
+refusal_strong,M10,0.11,0.1,0.2,0.1,0.2,ratio,,Cash-on-delivery rules (engine 2.17.0): Refusal rate at a high rating. Assumption inside the instructor's 10-20% band
+refusal_rating_low,M10,3.5,3,4,3,4,rating,,Cash-on-delivery rules (engine 2.17.0): Rating at or below which refusals are highest. Assumption
+refusal_rating_high,M10,4.6,4.2,5,4.2,5,rating,,Cash-on-delivery rules (engine 2.17.0): Rating at or above which refusals are lowest. Assumption
+refusal_floor,M10,0.1,0.05,0.15,0.05,0.15,ratio,,Cash-on-delivery rules (engine 2.17.0): Lowest refusal rate. The instructor's
+refusal_ceiling,M10,0.2,0.15,0.3,0.15,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Highest refusal rate without an event. The instructor's
+refusal_event_ceiling,M10,0.25,0.2,0.4,0.2,0.4,ratio,,Cash-on-delivery rules (engine 2.17.0): Highest refusal rate while an event raises refusals. Assumption
+refusal_basket_ref,M10,3000,1000,6000,1000,6000,PKR,,Cash-on-delivery rules (engine 2.17.0): Order value at which the basket leaves refusals alone. Assumption
+refusal_basket_exp,M10,0.2,0,0.5,0,0.5,coefficient,,Cash-on-delivery rules (engine 2.17.0): How much dearer baskets raise refusals. Assumption
+refusal_basket_cap,M10,0.1,0,0.3,0,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): The most the basket moves refusals either way. Assumption
+refusal_day_coef,M10,0.05,0,0.15,0,0.15,coefficient,,Cash-on-delivery rules (engine 2.17.0): Rise in refusals for each extra delivery day. Assumption
+refusal_days_ref,M10,3.31,1,6,1,6,days,,Cash-on-delivery rules (engine 2.17.0): Delivery days at which speed leaves refusals alone: the default courier mix
+prepaid_refusal,M10,0.02,0,0.05,0,0.05,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of parcels paid online that are refused. Assumption
+confirm_cost_whatsapp,M14,5,0,50,0,50,PKR,,Cash-on-delivery rules (engine 2.17.0): Cost of a WhatsApp confirmation per cash-on-delivery order. Assumption
+confirm_cost_calls,M14,10,0,50,0,50,PKR,,Cash-on-delivery rules (engine 2.17.0): Cost of a confirmation call per cash-on-delivery order. Assumption
+confirm_catch_whatsapp,M8,0.2,0,0.7,0,0.7,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of refusals a WhatsApp confirmation prevents. Assumption
+confirm_catch_calls,M8,0.4,0,0.7,0,0.7,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of refusals a confirmation call prevents. Assumption
+confirm_loss_whatsapp,M8,0.005,0,0.05,0,0.05,ratio,,Cash-on-delivery rules (engine 2.17.0): Good orders lost to WhatsApp confirmation. Assumption
+confirm_loss_calls,M8,0.01,0,0.05,0,0.05,ratio,,Cash-on-delivery rules (engine 2.17.0): Good orders lost to confirmation calls. Assumption
+confirm_conversion_calls,M8,0.25,0,0.6,0,0.6,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of orders a call catches that become accepted sales. Assumption
+confirm_contacts_whatsapp,M13,0.03,0,1,0,1,ratio,,Cash-on-delivery rules (engine 2.17.0): Service contacts per WhatsApp confirmation. Assumption
+confirm_contacts_calls,M13,0.45,0,1,0,1,ratio,,Cash-on-delivery rules (engine 2.17.0): Service contacts per confirmation call. Assumption
+confirm_contacts_in_base,M13,0.1,0,0.3,0,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Confirmation contacts already inside ticket_rate. Assumption
+confirm_rating_calls,M13,0.03,0,0.1,0,0.1,rating,,Cash-on-delivery rules (engine 2.17.0): Rise in the rating target from calls a service team keeps up with. Assumption
+advance_bar,M8,5000,2000,15000,2000,15000,PKR,,Cash-on-delivery rules (engine 2.17.0): Order value above which an advance is asked. Assumption
+advance_share,M15,0.2,0.05,0.5,0.05,0.5,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of a large order paid in advance. Refunded if refused. Assumption
+advance_cut,M8,0.7,0,0.9,0,0.9,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of large-order refusals an advance prevents. Assumption
+advance_conversion,M8,0.5,0,0.8,0,0.8,ratio,,Cash-on-delivery rules (engine 2.17.0): Share of large orders an advance catches that become accepted sales. Assumption
+advance_loss_weak,M8,0.12,0,0.3,0,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Good large orders lost to an advance at a low rating. Assumption
+advance_loss_strong,M8,0.05,0,0.3,0,0.3,ratio,,Cash-on-delivery rules (engine 2.17.0): Good large orders lost to an advance at a high rating. Assumption
+advance_contacts,M13,0.5,0,2,0,2,ratio,,Cash-on-delivery rules (engine 2.17.0): Service contacts per large order asked for an advance. Assumption

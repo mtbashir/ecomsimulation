@@ -276,8 +276,8 @@ def test_a_study_cannot_be_commissioned_before_it_opens(game):
     con = db.connect(path)
     db.set_game(con, open_round=1)
     team = _client(app, "team_01", pw["team_01"])
-    # MR-20 Q-Commerce Readiness does not open until month 4.
-    team.post("/research/commission", data={"study": ["MR-20", "MR-01"]},
+    # MR-13 Marketplace Ranking Report does not open until month 3.
+    team.post("/research/commission", data={"study": ["MR-13", "MR-01"]},
               follow_redirects=True)
     assert db.submission(con, 1, "team_01")["12.1"] == ["MR-01"]
 
@@ -652,7 +652,7 @@ def test_the_playbook_covers_every_pillar_in_scorecard_order(game):
              "cash-capital", "decision-quality"]
     at = [page.index(f'id="{i}"') for i in order]
     assert at == sorted(at)
-    for name, _, _, measures in scoring.SCORECARD:
+    for name, _, _, measures in scoring.PROFIT_CARD:
         for _, label, *_ in measures:
             assert label in page, f"{name}: {label}"
     assert page.count("Levers by Measure") == 6
@@ -691,7 +691,8 @@ def test_the_scoring_guide_links_every_measure_to_its_decisions(game):
     from ecomsim.web import handbook as hb
     app, pw, path = game
     page = _client(app, "team_01", pw["team_01"]).get("/guide/scoring").get_data(as_text=True)
-    for key in scoring.PILLAR_OF:
+    replaced = {"order_growth", "share_pp", "ebitda", "repeat", "runway", "free_cash"}
+    for key in set(scoring.PILLAR_OF) - replaced:       # the new-game card
         assert f'id="m-{key}"' in page, key
         row = page[page.index(f'id="m-{key}"'):]
         row = row[:row.index("</tr>")]

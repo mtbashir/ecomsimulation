@@ -7,6 +7,7 @@ dominates every other decision in the sim (docs/04).
 from __future__ import annotations
 
 from .. import marketplace, targeting
+from ..decisions import REGISTRY
 
 CHANNEL_DECISIONS = {
     "meta": "3.1",
@@ -15,7 +16,27 @@ CHANNEL_DECISIONS = {
 }
 
 
-def _returning_sessions(team, params) -> float:
+def _dearer_ads(market_spend: dict, n_teams: int, phi: float, ctx) -> dict[str, float]:
+    """How much dearer events make each paid channel this month (1.0: no event).
+
+    EV-01 raises the price of every channel. EV-04 raises it by how much the
+    field bids: at the usual budgets by (its multiplier - 1) x phi, and by more
+    when the class spends more. It is applied on top of the ordinary inflation,
+    because multiplying phi itself made ads cheaper: ordinary spending is far
+    below that formula's reference. EV-22 makes one channel work less well.
+    """
+    events = ctx.get("events", {})
+    bidding = (events.get("cpm_inflation_mult", 1.0) - 1) * phi
+    out = {}
+    for code, dec in CHANNEL_DECISIONS.items():
+        usual = float(REGISTRY[dec].default_when_disabled) * n_teams
+        out[code] = (events.get("cpm_mult", 1.0)
+                     * (1 + bidding * market_spend.get(code, 0.0) / max(usual, 1.0))
+                     / ctx.get("event_targets", {}).get("EV-22", {}).get(code, 1.0))
+    return out
+
+
+def _returning_sessions(team, params, repeat_mult: float = 1.0) -> float:
     """Direct traffic from customers who already bought.
 
     Sized so that, at the team's conversion rate, it produces the repeat demand
@@ -27,7 +48,7 @@ def _returning_sessions(team, params) -> float:
         if not marketplace.is_marketplace(c)     # they come back via the marketplace
     )
     effective_cr = params["cr_base"] * params["repeat_cr_multiplier"]
-    return expected_repeat / max(effective_cr, 1e-6)
+    return expected_repeat * repeat_mult / max(effective_cr, 1e-6)
 
 
 def run(world, params, resolved, ctx) -> None:
@@ -46,6 +67,8 @@ def run(world, params, resolved, ctx) -> None:
     world.market_spend = market_spend
 
     n_teams = max(1, len(world.teams))
+    dearer = (_dearer_ads(market_spend, n_teams, phi, ctx)
+              if getattr(world, "engine_repairs", False) else {})
     for team in world.teams.values():
         team_resolved = ctx["resolved"][team.team_id]
         paid = 0.0
@@ -72,7 +95,7 @@ def run(world, params, resolved, ctx) -> None:
 
             ref = float(ch["k_base"]) * 2_000 * n_teams
             inflation = 1 + phi * (market_spend.get(code, 0.0) / max(ref, 1) - 1)
-            inflation = max(0.6, inflation)
+            inflation = max(0.6, inflation) * dearer.get(code, 1.0)
 
             creative_lift = 1 + float(ch["creative_sensitivity"]) * (
                 team.creative_quality - 0.5
@@ -105,7 +128,8 @@ def run(world, params, resolved, ctx) -> None:
                          * (equiv / 1_000) ** sigma)
             organic = max(0.0, organic - params["affiliate_cannibalisation"] * affiliate)
 
-        returning = _returning_sessions(team, params)
+        returning = _returning_sessions(
+            team, params, ctx.get("repeat_mult", {}).get(team.team_id, 1.0))
         sessions = paid + organic + returning + affiliate
         ctx.setdefault("sessions_returning", {})[team.team_id] = returning
         if active_channels > 1:

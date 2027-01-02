@@ -11,7 +11,7 @@ def _new_games_on(monkeypatch):
     monkeypatch.setattr(db, "POSITIONING_FOR_NEW_GAMES", True)
 
 
-EARN = {"1.5": "premium", "3.8": 400_000, "3.9": 550_000, "7.4": 250_000}
+EARN = {"1.5": "premium", "10.5": "full", "3.8": 400_000, "3.9": 550_000, "7.4": 250_000}
 
 
 def _seg(p, code):
@@ -46,7 +46,7 @@ def test_accepted_price_slides_from_unproven_to_earned():
 def test_the_weakest_pillar_holds_standing_back():
     full = dict.fromkeys(positioning.PILLARS, 1.0)
     assert positioning.earned(full) == 1.0
-    assert positioning.earned(full | {"creatives": 0.0}) == pytest.approx(0.375)
+    assert positioning.earned(full | {"creatives": 0.0}) == pytest.approx(0.4)
 
 
 def test_a_premium_is_earned_in_about_four_months_and_fades():

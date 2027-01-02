@@ -87,7 +87,8 @@ is in force: **Working capital loans**, **Full costs**, **Working affiliates**,
 month not yet run; the months before it stay exactly as played. Tell the teams
 before they submit that month - for loans especially, because an unapproved
 month has its stock order cut. A new game starts on all of them from month 1
-and shows none.
+and shows none. New games also have rules with no card, such as positioning, price memory
+and the repaired accounts and events: `04` lists them.
 
 The Overview also lists **stock outside each team's range** (products a team
 does not sell, from a going-concern opening order) with one button to send it
@@ -103,7 +104,7 @@ all back for a full refund the next month; it can be cancelled until then.
 | Strategy | Every team's founding choices and each month's decisions side by side, with changes on last month - the quickest way to see who is doing what |
 | Scoring playbook | The pillars, the levers that move each measure and the trade-offs, for coaching |
 | Configure → Decisions | Decision windows: open a lever early or hold it back, month by month (`15-course-map.md` has the recommended sequence) |
-| Configure → Economics | Parameter overrides within their bands; anything outside default marks the configuration unvalidated |
+| Configure → Economics | Parameter overrides within their bands, event strength (`event_severity`) and events on or off among them; anything outside default marks the configuration unvalidated |
 | What students read | The handbook, marketing guide and *How You Are Scored*, as teams see them |
 | Games | Start a new game (the running one is archived, complete, under Past games) |
 

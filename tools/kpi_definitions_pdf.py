@@ -85,7 +85,7 @@ section(story, 1, "Growth", "How big the business is this month, and where the o
   "Traffic capacity = new-visitor sessions × conversion + returning sessions × conversion × 2.6", UP),
  ("Sessions", "Visits to your store and listings.",
   "Paid sessions (each ad channel, with diminishing returns on spend) + organic sessions (brand equity, store "
-  "experience, size of customer base) + returning-customer sessions + marketplace sessions", UP),
+  "experience) + returning-customer sessions. Marketplace visits are counted separately", UP),
  ("Conversion rate", "Share of visits that became an order.",
   "Orders ÷ Sessions<br/>Driven by: price against market × store experience × last month's rating × in-stock × "
   "payment success (gateway, +18% with COD) × delivery reliability × range fit", UP),
@@ -145,7 +145,7 @@ section(story, 4, "Operations", "Whether the business can deliver what it sells.
   "18% × (1 + 0.5 × (1 − SLA attainment)) × (1 − 0.6 × min(1, prepaid discount ÷ 10%)) × event effect<br/>"
   "capped at 90%; SLA attainment falls when orders exceed warehouse capacity", DOWN),
  ("Return rate", "Share of last month's deliveries sent back.",
-  "9% × (1 + 0.8 × (1 − actual quality)) × returns-policy factor × product-mix factor × event effect<br/>"
+  "9% × (1 + 0.8 × (1 − actual quality)) × returns-policy factor × product-mix factor × over-promising penalty<br/>"
   "Policy factor: free returns 1.35 · customer pays 0.85 · restocking fee 0.70; capped at 60%", DOWN),
  ("Weeks of cover", "How long the stock on hand would last.",
   "Units in stock × 4.33 ÷ (Orders × 2.424 units per order)", "Balanced"),
@@ -174,13 +174,13 @@ section(story, 6, "Finance", "Whether the business can pay its bills.", [
  ("Cash", "Money in the bank at the end of the month.",
   "Last month's cash + cash received − cash paid out<br/>Received: prepaid sales (settle in 3 days), COD remitted by "
   "couriers (after 16 days), marketplace payouts. Paid: suppliers (on their terms), every P&amp;L cost, interest, "
-  "investments. If cash falls below zero, credit is drawn automatically", UP),
+  "investments. If cash falls short, the loan covers bills already owed, up to its limit", UP),
  ("Runway (months)", "How many months the cash lasts at this month's burn.",
   "Cash ÷ |operating cash flow| when cash flow is negative<br/>shown as 99 when the business is not burning cash", UP),
- ("COD in transit", "Cash collected by couriers but not yet paid to you.",
-  "Σ COD receivables not yet remitted (about 16 days of COD sales)", "Context"),
+ ("COD in transit", "Sales money on its way to you, most of it held by couriers.",
+  "Σ sales not yet paid out (COD 16 days, marketplace 15, online payments 3)", "Context"),
  ("Credit drawn", "How much of the working-capital facility is in use.",
-  "Running total of automatic draws, up to PKR 24,000,000", DOWN),
+  "Loan drawn less loan repaid, up to PKR 24,000,000", DOWN),
  ("Net profit", "Profit after financing costs.",
   "EBITDA − Interest", UP),
  ("Interest paid", "Cost of the credit you have drawn.",
@@ -203,7 +203,7 @@ pl = [
  ("− Payment costs", "2.9% of prepaid revenue + 1.2% of COD revenue"),
  ("= Contribution before marketing", "The economics of fulfilling an order, before winning it"),
  ("− Marketing", "Paid channels, creative, brand, CRM, affiliate commission"),
- ("− Marketplace commission", "14.5% of the marketplace share of revenue (35%) when selling on Daraz"),
+ ("− Marketplace commission", "14.5% of marketplace order revenue when selling on Daraz"),
  ("= Contribution", "Contribution margin % = Contribution ÷ Net revenue"),
  ("− Below the line", "Payroll, service team, warehouse, technology, research, website, QA, stock holding"),
  ("= EBITDA", ""),
