@@ -124,11 +124,12 @@ that ends insolvent scores at most 50.
 **How it was tested.** Each of six positions was run well and run badly against
 random mixes of rivals, 32 games a position on mixes not used to set the anchors.
 Run badly, none reached the top two in 96 games. Run well, five of the six did.
-The home and hygiene specialist did not. It was first thought to lose money whatever
-it did. That was wrong: with Supplier A, economy quality, lean overheads and, since
-engine 2.13.0, free delivery, it makes about PKR 7M a year (on 2.14.0). It still finishes fifth on
-average, mostly on growth and delivery, so the question left is its score, not its
-profit.
+The home and hygiene specialist did not, because it was played on economy quality.
+On engine 2.15.0, sold as premium quality with a facewash and a shampoo beside its
+home range, it makes about PKR 11M a year and reached the top two in 24 of 34 mixed
+games; badly run, in none of 8. With home and hygiene goods only it did in 1 of 10:
+skincare and haircare are about half of all orders, so a store without them has
+fewer shoppers to win.
 
 ## Two structural decisions
 

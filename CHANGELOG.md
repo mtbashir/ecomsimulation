@@ -57,7 +57,9 @@ already running on those rules from 2.13.0 picks it up from its next month.
 - The set-up page, the handbook (1.1, 1.3), MR-01 and the workbook explain it. The
   debrief's stock warning reads the units shoppers wanted, not a fixed basket.
 - The re-run workbook uses the rule, because it plays on the positioning rules.
-- Known: the home and hygiene specialist still does not reach the top two.
+- Found later (2 January 2027): the home and hygiene store can reach the top two. Sold as
+  premium quality with a facewash and a shampoo beside its home range, it did so in 24 of
+  34 mixed games on 2.15.0. With home and hygiene goods only, it did in 1 of 10. No rule changed.
 - Known: one more check in `tools/position_check.py` fails, "an ordinary one loses a
   little, not a lot": PKR -5.6M a year against a bound of -5M (-0.4M on 2.13.0). The
   scripted stores' only homecare product is laundry liquid, so they sell about 9%
